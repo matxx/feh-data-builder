@@ -1,0 +1,246 @@
+# Skill effect model: design
+
+This repo turns the skills of Fire Emblem Heroes into a typed, executable model of their effects. It reads a checkout
+of [feh-assets-json](https://github.com/matxx/feh-assets-json) and writes `skill-effects.json`.
+
+Two programs consume the model:
+
+- the **renderer** of short descriptions (bullet lists with icons), shown in feh-peeler;
+- the **combat engine** (`feh-battle-simulator`, TypeScript), which takes two teams, their skills and their positions
+  on a map, and computes every bonus, penalty and the course of a combat, without typing buffs by hand.
+
+## Sources
+
+- **Text**: the official English description of each skill, `MSID_H_<skill>` in `files/assets/USEN/Message/Data/`.
+  It is the only full source of the logic: most recent skills are coded in the game program, not in the data.
+- **Records**: `files/assets/Common/SRPG/Skill/`. Their fields (`stats`, `combat_buffs`, `skill_params`,
+  `limit1_params`…) hold most numbers of the text. They check what the parser reads, and give the numbers of skills
+  whose text is generic.
+- The text is parsed once per distinct description (4,911 for 10,152 skills), then attached to every skill using it.
+
+## Principles
+
+1. **Closed vocabulary.** Every node has a `type` from a fixed list, with typed fields. A node the engine does not
+   know makes the skill not executable; it is never guessed.
+2. **Text is a fallback for display only.** A part the parser does not understand stays as `{"type": "text"}`. The
+   renderer shows it; the engine marks the skill `executable: false`.
+3. **Implement types, not skills.** The engine implements each effect type once. A new skill written with known
+   phrases works without code.
+4. **Checked numbers.** Every number read in the text is looked up in the record; `check` counts the ones found.
+5. **Stable ids.** Types and fields are part of the contract with the engine: rename only with a schema version bump.
+
+## Output
+
+```json
+{
+  "schema": 1,
+  "skills": {
+    "SID_...": {
+      "description": "MSID_H_...",
+      "effects": [ <Clause> ],
+      "glossary": { "Potent Follow X%": [ <Clause> ] },
+      "simplified": "- if {unit}{initiates} or {foe} HP ≥ 75%:\n  - ...",
+      "executable": true,
+      "unknown": [],
+      "check": { "checked": 8, "found": 8, "missing": [] }
+    }
+  }
+}
+```
+
+`unknown` lists the text parts not understood; `executable` is true when it is empty.
+
+## Clause
+
+A sentence of the description is one clause, or several joined by "and also".
+
+```json
+{
+  "when": <Trigger>,
+  "if": <Condition>,
+  "for": <Target>,
+  "effects": [ <Effect> ],
+  "scope": "combat",
+  "notes": [ <Note> ]
+}
+```
+
+- `when`: when the clause is evaluated. Default `combat` for combat skills.
+- `if`: an optional condition tree.
+- `for`: who the clause speaks for ("For allies within 2 spaces, …"); default `unit`.
+- `scope`: how long the effects last.
+- Effects may hold nested clauses (`"type": "clause"`) for conditions inside an effect list.
+
+## Triggers (`when`)
+
+| Type | Text |
+| --- | --- |
+| `turn_start` | At start of turn |
+| `turn_start_odd`, `turn_start_even`, `turn_start_n` | At start of odd/even turns, of turn 1 |
+| `enemy_phase_start` | At start of enemy phase |
+| `after_action` | after unit acts (if Canto triggers, after Canto) |
+| `combat_start` | At start of combat (stats known before combat) |
+| `combat` | during combat (default) |
+| `before_first_attack` | before unit's first attack |
+| `per_attack` | per attack / when unit deals damage |
+| `after_combat` | After combat |
+| `assist_used` | If unit uses an Assist skill… |
+| `special_triggered` | when Special triggers |
+| `movement` | movement phase (Pass, Obstruct, warp) |
+| `passive` | always on (stats, effective against, cannot be…) |
+
+## Scopes
+
+`combat`, `next_action` ("through its next action"), `one_turn`, `enemy_phase`, `permanent`.
+
+## Conditions (`if`)
+
+A tree of `all`, `any`, `not`, and atoms:
+
+| Type | Fields | Text |
+| --- | --- | --- |
+| `initiates` | `who` | unit initiates combat |
+| `hp_percent` | `who`, `op`, `value` | foe's HP ≥ 75% |
+| `hp_full` | `who` | at full HP |
+| `stat_compare` | `left`, `right`, `stat`, `op`, `delta` | unit's Spd > foe's Spd + 5 |
+| `allies_within` | `who`, `distance`, `count` | unit is within 2 spaces of an ally |
+| `foes_within` | `who`, `distance`, `count` | foes within 3 spaces of unit ≥ 2 |
+| `in_area` | `area`, `count` | foes in 3 rows or 3 columns centered on unit |
+| `status_active` | `who`, `status` | 【Bonus】 or 【Penalty】 is active on foe |
+| `weapon` | `who`, `weapon`, `range`, `move` | foe uses bow, magic, ranged, flier… |
+| `turn` | `op`, `value` / `parity` | turn ≤ 3, odd turns |
+| `special_ready` | `who` | Special cooldown is at its maximum value… |
+| `assist_used` | `who`, `assist` | unit uses Rally, Movement Assist |
+| `potent_check` | `delta` | decreasing the Spd difference necessary to make a follow-up attack by 25… |
+| `canto_triggered` | | if Canto triggers |
+| `attacked_this_turn` | `who` | unit attacked in this turn |
+| `count_compare` | `count`, `op`, `value` | number of allies within 2 spaces ≥ number of foes |
+| `transformed` | `who` | unit is transformed |
+| `support` | `who` | ally has a support with unit |
+
+`who` is a Target (below). `count` is a Count expression.
+
+## Targets
+
+| Type | Fields | Text |
+| --- | --- | --- |
+| `unit`, `foe`, `target` | | unit, foe, target of an assist |
+| `allies` / `foes` | `within`, `of` | allies within 2 spaces of unit |
+| `area` | `shape`, `size`, `center` | foes in cardinal directions, 3 rows or 3 columns |
+| `nearest` | `side`, `of` | closest foes, nearest allies |
+| `highest` / `lowest` | `side`, `stat`, `within` | ally with the highest Atk |
+| `and` | `items` | unit and target |
+| `where` | `base`, `if` | foes … with Res < unit's Res |
+
+## Effects
+
+Each effect has a `type`, its fields and an optional `who` (default: the clause `for`).
+
+**Stats**
+
+| Type | Fields |
+| --- | --- |
+| `bonus` | `stats`, `value` (Value) — visible buffs |
+| `penalty` | `stats`, `value` — visible debuffs |
+| `stat_change` | `stats`, `value` — in-combat change, not a bonus |
+| `permanent_stats` | `stats`, `value` — passive stats (Atk+3) |
+| `neutralize` | `what` (`bonuses`, `penalties`, `effective`, `follow_up_blockers`…), `stats` |
+| `bonus_doubler`, `penalty_reverse` | |
+
+**Damage**
+
+| Type | Fields |
+| --- | --- |
+| `extra_damage` | `value`, `per` (`attack`, `first_attack`, `special`) |
+| `damage_reduction` | `percent` or `value`, `on` (`first_attack`, `consecutive`, `special`, `all`) |
+| `true_damage` / `fixed_damage` | `value` |
+| `precombat_damage` | `value`, `who` |
+| `heal` | `value`, `when` |
+| `hp_loss` | `value` |
+
+**Combat flow**
+
+| Type | Fields |
+| --- | --- |
+| `follow_up` | `mode` (`guaranteed`, `prevented`) |
+| `potent_follow` | `percent` |
+| `counter` | `mode` (`any_range`, `prevented`) |
+| `vantage`, `desperation`, `brave` | |
+| `special_cooldown` | `value` (cooldown count change) |
+| `special_charge` | `value`, `per` (`attack`, `foe_attack`), `who` |
+| `special_charge_inhibit` | `value` |
+| `effective` | `against` |
+| `dodge` | `percent_of` (`stat_difference`) |
+
+**Map**
+
+| Type | Fields |
+| --- | --- |
+| `status` | `status` (keyword id: Guard, Exposure, Null Follow-Up…), `who`, `scope` |
+| `movement` | `value` |
+| `warp` | `to` (`adjacent_to`, `within`) |
+| `obstruct` | `distance` |
+| `pass` | |
+| `canto` | `kind`, `value` |
+| `cooldown_reset`, `refresh` | |
+
+Keyword statuses (`【Bonus】`, `【Penalty】` effects such as Gravity, Panic, Exposure) are ids with their own
+definition, listed once in a status table; the glossary of the description fills it.
+
+## Values
+
+A value is a number or a formula:
+
+```json
+{ "expr": [ "count", { "of": "foes", "in": { "area": "rows_or_columns", "size": 3 } } ], "times": 3, "plus": 5,
+  "max": 14 }
+```
+
+- Atoms: `const`, `stat` (`who`, `stat`, `percent`), `count` (targets or statuses), `difference` (two stats),
+  `hp_missing`, `turn`, `variable` (X, Y defined in the notes).
+- Operations: `times`, `plus`, `percent`, `max`, `min`, `floor`.
+- The renderer shows the cap, or ∞ when there is none, with the formula on hover.
+
+## Notes
+
+The parenthesis groups of the text: `highest_only` ("only highest value applied; does not stack"),
+`excluding_aoe`, `excluding_guaranteed`, `max`, `min`, variable definitions. The engine uses the stacking notes:
+`highest_only` effects of the same kind keep the largest value instead of adding.
+
+## Engine contract
+
+Inputs: two teams of up to 4 or 5 units (hero, merges, flowers, rarity, skills, blessings), positions on a map, the
+turn and phase, and the attacker and defender.
+
+The engine runs the phases in game order:
+
+1. `turn_start` and `enemy_phase_start` effects, then the visible bonuses and penalties they leave.
+2. `combat_start`: conditions on stats as shown, HP before combat.
+3. `combat`: in-combat stats, neutralizations, then the attack sequence (vantage, desperation, follow-ups,
+   specials), applying `per_attack` effects.
+4. `after_combat`: heal, damage, statuses.
+
+The game resolves some orders that the text does not state (for example neutralizations before bonuses, or the order
+of special charge changes). These rules are written in the engine, once, and documented there.
+
+## Coverage
+
+Two numbers measure the progress:
+
+- sentences fully understood (the renderer's need);
+- **skills executable** (the engine's need): every clause of the skill typed.
+
+At the time of writing: 74.8% of the 12,379 distinct sentences; 3,790 of the 10,152 skills fully understood; 91.8% of
+the numbers read in the text are found in the records.
+
+## Migration from the first parser
+
+The first parser lives in feh-extractor (`lib/feh_extractor/skills/description/`). It reads the text well but keeps
+loose node types made for display. The move:
+
+1. Copy it here under `FehSkillEffects::Description`; read the skills and messages from the feh-assets-json JSON
+   instead of the feh-extractor readers.
+2. Give every node of the tables above its type and fields, keeping the old renderer output unchanged (specs).
+3. Add `executable` and `unknown`, and a JSON schema of the model (`docs/schema.json`), from which the engine generates
+   its TypeScript types.
+4. Remove the parser from feh-extractor.

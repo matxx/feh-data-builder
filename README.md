@@ -1,0 +1,9 @@
+# feh-skill-effects
+
+Typed, executable model of the effects of Fire Emblem Heroes skills, parsed from the official English descriptions
+and checked against the skill records of [feh-assets-json](https://github.com/matxx/feh-assets-json).
+
+It feeds the short skill descriptions of feh-peeler and the combat engine feh-battle-simulator.
+
+See [docs/design.md](docs/design.md) for the model. The Claude skill `.claude/skills/grammar` continues the parser
+work, one batch at a time.
