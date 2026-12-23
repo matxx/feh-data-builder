@@ -1,0 +1,22 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Print the coverage of the parser, then the most frequent unknown parts of each kind.
+# Usage: bin/coverage [count per kind, default 15] [prefix filter]
+require_relative '../lib/feh_skill_effects'
+
+count = Integer(ARGV[0] || 15)
+prefix = ARGV[1]
+coverage = FehSkillEffects::Coverage.new(FehSkillEffects::Export.new.data)
+
+def percent(part, total) = format('%.1f%%', 100.0 * part / total)
+
+puts "sentences understood: #{coverage.understood}/#{coverage.sentences} " \
+     "(#{percent(coverage.understood, coverage.sentences)})"
+puts "skills understood: #{coverage.skills_understood}/#{coverage.skills} " \
+     "(#{percent(coverage.skills_understood, coverage.skills)})"
+coverage.unknown.each do |kind, parts|
+  parts = parts.select { |text, _| text.start_with?(prefix) } if prefix
+  puts "== #{kind} (#{parts.size} distinct, #{parts.values.sum})"
+  parts.sort_by { |_, n| -n }.first(count).each { |text, n| puts "#{n}\t#{text[0, 230]}" }
+end

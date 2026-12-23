@@ -1,0 +1,13 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Write out/skill-effects.json from a feh-assets-json checkout (see FehSkillEffects::Assets).
+require_relative '../lib/feh_skill_effects'
+
+entries = FehSkillEffects::Export.new.data
+out = File.expand_path('../out', __dir__)
+Dir.mkdir(out) unless Dir.exist?(out)
+File.write(File.join(out, 'skill-effects.json'), JSON.pretty_generate(entries))
+checks = entries.map { |entry| entry['check'] }
+puts "skill-effects.json: #{entries.size} skills; " \
+     "#{checks.sum { |check| check['found'] }}/#{checks.sum { |check| check['checked'] }} numbers confirmed"

@@ -230,7 +230,7 @@ Two numbers measure the progress:
 - sentences fully understood (the renderer's need);
 - **skills executable** (the engine's need): every clause of the skill typed.
 
-At the time of writing: 74.8% of the 12,379 distinct sentences; 3,790 of the 10,152 skills fully understood; 91.8% of
+At the time of writing: 74.8% of the 12,379 distinct sentences; 6,219 of the 10,152 skills fully understood; 91.8% of
 the numbers read in the text are found in the records.
 
 ## Migration from the first parser
@@ -238,9 +238,9 @@ the numbers read in the text are found in the records.
 The first parser lives in feh-extractor (`lib/feh_extractor/skills/description/`). It reads the text well but keeps
 loose node types made for display. The move:
 
-1. Copy it here under `FehSkillEffects::Description`; read the skills and messages from the feh-assets-json JSON
+1. (Done) Copy it here under `FehSkillEffects::Description`; read the skills and messages from the feh-assets-json JSON
    instead of the feh-extractor readers.
 2. Give every node of the tables above its type and fields, keeping the old renderer output unchanged (specs).
 3. Add `executable` and `unknown`, and a JSON schema of the model (`docs/schema.json`), from which the engine generates
    its TypeScript types.
-4. Remove the parser from feh-extractor.
+4. (Done) Remove the parser from feh-extractor.

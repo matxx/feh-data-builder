@@ -7,3 +7,13 @@ It feeds the short skill descriptions of feh-peeler and the combat engine feh-ba
 
 See [docs/design.md](docs/design.md) for the model. The Claude skill `.claude/skills/grammar` continues the parser
 work, one batch at a time.
+
+## Usage
+
+Ruby 3.4.1, then `bundle install`. The skills and messages are read from a feh-assets-json checkout: `FEH_ASSETS_JSON`
+if set, else `feh-assets-json` next to this repo.
+
+- `bin/export`: writes `out/skill-effects.json`, one entry per skill with a description (`effects`, `simplified`,
+  `check`).
+- `bin/coverage [count] [prefix]`: sentences and skills fully understood, then the most frequent unknown parts.
+- `bundle exec rspec`, `bundle exec rubocop`.
