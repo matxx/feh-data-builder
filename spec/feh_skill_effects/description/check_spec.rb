@@ -12,7 +12,8 @@ RSpec.describe FehSkillEffects::Description::Check do
 
   it 'lists the numbers found nowhere' do
     expect(described_class.call(parsed, { 'combat_buffs' => { 'atk' => 5 } })['missing'])
-      .to contain_exactly({ 'stats' => ['atk'], 'value' => 6 }, hash_including('type' => 'hp_percent'))
+      .to contain_exactly({ 'type' => 'stat_change', 'stats' => ['atk'], 'value' => 6 },
+                          hash_including('type' => 'hp_percent'),)
   end
 
   it 'looks in the base weapon of a refine' do

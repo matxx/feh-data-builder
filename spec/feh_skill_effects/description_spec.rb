@@ -22,7 +22,8 @@ RSpec.describe FehSkillEffects::Description do
     it('reads the scope') { expect(node['scope']).to eq('combat') }
 
     it 'reads the bonus' do
-      expect(node['effects']).to eq([{ 'type' => 'grant', 'items' => [{ 'stats' => ['atk'], 'value' => 6 }],
+      expect(node['effects']).to eq([{ 'type' => 'grant',
+                                       'items' => [{ 'type' => 'stat_change', 'stats' => ['atk'], 'value' => 6 }],
                                        'target' => { 'who' => 'unit' }, }])
     end
   end
@@ -39,6 +40,27 @@ RSpec.describe FehSkillEffects::Description do
     expect(node['if']['any'].map { |part| part['type'] }).to eq(%w[only_beast_dragon_adjacent near_ally])
   end
 
+  describe 'the type of the stat items' do
+    def item_types(text)
+      sentence(text)['effects'].first['items'].map { |item| item['type'] }
+    end
+
+    it('reads the stats of a passive') {
+      expect(item_types('Grants HP+3, Spd/Def+1.')).to eq(%w[permanent_stats permanent_stats])
+    }
+
+    it 'reads a visible bonus' do
+      expect(item_types('At start of turn, grants Atk+6 to allies within 2 spaces of unit for 1 turn.'))
+        .to eq(%w[bonus])
+    end
+
+    it 'reads an in-combat change without scope in a conditional sentence' do
+      expect(item_types('If unit is within 2 spaces of support partner, inflicts Atk/Spd-6 on foe and grants ' \
+                        'Special cooldown charge +1 to unit per attack during combat.'))
+        .to eq(%w[stat_change])
+    end
+  end
+
   describe 'a list of statuses on an area' do
     subject(:node) do
       sentence('At start of player phase or enemy phase, inflicts Spd/Def-7,【Discord】, and Deep Wounds on ' \
@@ -49,8 +71,9 @@ RSpec.describe FehSkillEffects::Description do
     it('reads the scope') { expect(node['scope']).to eq('next_action') }
 
     it 'reads the items' do
-      expect(node['effects'].first['items']).to eq([{ 'stats' => %w[spd def], 'value' => -7 },
-                                                    { 'status' => 'Discord' }, { 'status' => 'Deep Wounds' },])
+      expect(node['effects'].first['items'])
+        .to eq([{ 'type' => 'penalty', 'stats' => %w[spd def], 'value' => -7 },
+                { 'type' => 'status', 'status' => 'Discord' }, { 'type' => 'status', 'status' => 'Deep Wounds' },])
     end
 
     it 'reads the target' do

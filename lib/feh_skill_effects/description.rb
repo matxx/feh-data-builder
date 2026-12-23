@@ -95,10 +95,10 @@ module FehSkillEffects
     # => { 'body' => [[sentence, ...], ...], 'glossary' => { term => [sentence, ...] } }
     def parse(text)
       segments = Text.segment(text)
-      {
+      Typing.call(
         'body' => segments[:body].map { |paragraph| paragraph(paragraph) },
         'glossary' => segments[:glossary].transform_values { |definition| paragraph(definition) },
-      }
+      )
     end
 
     STYLE_FRAME = /^―{3,}(?: (?<name>.+?) ―{3,})?$/
