@@ -15,13 +15,17 @@ Lint/NonAtomicFileOperation:
 Metrics/AbcSize:
   Exclude:
     - 'lib/feh_skill_effects/description.rb'
+    - 'lib/feh_skill_effects/description/note_data.rb'
     - 'lib/feh_skill_effects/description/renderer.rb'
     - 'lib/feh_skill_effects/description/targets.rb'
+    - 'lib/feh_skill_effects/description/text.rb'
+    - 'lib/feh_skill_effects/description/values.rb'
 
 # Configuration parameters: AllowedMethods, AllowedPatterns, Max.
 Metrics/CyclomaticComplexity:
   Exclude:
     - 'lib/feh_skill_effects/description.rb'
+    - 'lib/feh_skill_effects/description/note_data.rb'
     - 'lib/feh_skill_effects/description/renderer.rb'
     - 'lib/feh_skill_effects/description/targets.rb'
 
@@ -29,8 +33,11 @@ Metrics/CyclomaticComplexity:
 Metrics/MethodLength:
   Exclude:
     - 'lib/feh_skill_effects/description.rb'
+    - 'lib/feh_skill_effects/description/note_data.rb'
     - 'lib/feh_skill_effects/description/renderer.rb'
     - 'lib/feh_skill_effects/description/targets.rb'
+    - 'lib/feh_skill_effects/description/text.rb'
+    - 'lib/feh_skill_effects/description/values.rb'
 
 # Configuration parameters: CountComments, Max, CountAsOne.
 Metrics/ModuleLength:
@@ -46,3 +53,13 @@ Metrics/PerceivedComplexity:
     - 'lib/feh_skill_effects/description.rb'
     - 'lib/feh_skill_effects/description/renderer.rb'
     - 'lib/feh_skill_effects/description/targets.rb'
+
+# Configuration parameters: Max, CountAsOne.
+RSpec/ExampleLength:
+  Exclude:
+    - 'spec/feh_skill_effects/description_spec.rb'
+
+# Configuration parameters: Max.
+RSpec/MultipleExpectations:
+  Exclude:
+    - 'spec/feh_skill_effects/description_spec.rb'

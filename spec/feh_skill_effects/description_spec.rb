@@ -5,6 +5,12 @@ RSpec.describe FehSkillEffects::Description do
     described_class.parse(text)['body'].first.first
   end
 
+  it 'keeps every paragraph of a definition' do
+    parsed = described_class.parse("Grants【Radiant Hero】to unit.\n\n【Radiant Hero】\nUnit can counterattack " \
+                                   "regardless of foe's range.\n\nGrants Atk+5 to unit during combat.")
+    expect(parsed['glossary']['Radiant Hero'].size).to eq(2)
+  end
+
   describe 'segmentation' do
     subject(:parsed) do
       described_class.parse("$aIf unit initiates combat,\ngrants Atk+6 to unit during combat.\n\n" \
@@ -113,11 +119,32 @@ RSpec.describe FehSkillEffects::Description do
       .to eq([{ 'type' => 'special_cooldown', 'value' => -1 }])
   end
 
-  it 'keeps the maximum of a formula' do
+  it 'reads a formula and its maximum' do
     node = sentence("If foe's HP ≥ 75% at start of combat, grants bonus to unit's Atk/Spd = " \
                     'number of foes within 2 spaces of unit × 3, + 5 (max 14) during combat.')
     expect(node['effects'].first['items'].first['value'])
-      .to eq('expr' => 'number of foes within 2 spaces of unit × 3, + 5', 'max' => 14)
+      .to eq('expr' => 'number of foes within 2 spaces of unit × 3, + 5', 'max' => 14,
+             'formula' => { 'term' => { 'count' => { 'who' => 'foes', 'within' => 2 } }, 'times' => 3, 'plus' => 5 },)
+  end
+
+  describe 'the variables of the notes' do
+    it 'reads one case per target' do
+      node = sentence('At start of combat, grants Atk/Spd/Def/Res+X to unit during combat ' \
+                      '(for unit, X = 10; for allies, X = 5).')
+      expect(node['variables']['X']['cases'])
+        .to eq([{ 'for' => { 'who' => 'unit' }, 'value' => { 'expr' => '10', 'formula' => 10 } },
+                { 'for' => { 'who' => 'allies' }, 'value' => { 'expr' => '5', 'formula' => 5 } },])
+    end
+
+    it 'reads a conditional case, the default case, the maximum and the uses' do
+      node = sentence("If foe initiates combat, reduces damage from foe's attacks by X during combat (if foe's " \
+                      "Def > unit's Def, X = 10 + difference between Def stats × 2; otherwise, X = 10; max 30; " \
+                      'once per combat).')
+      expect(node).to include('uses' => 1, 'uses_per' => 'combat')
+      expect(node['variables']['X']).to include('max' => 30)
+      expect(node['variables']['X']['cases'].map { |entry| entry['value']['formula'] })
+        .to eq([{ 'term' => { 'difference' => 'def' }, 'times' => 2, 'plus' => 10 }, 10])
+    end
   end
 
   it 'leaves what it does not understand as text' do

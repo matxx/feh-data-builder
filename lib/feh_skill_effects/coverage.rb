@@ -7,7 +7,7 @@ module FehSkillEffects
   # sentences are. Unknown parts are counted per kind, by distinct description.
   class Coverage
     KINDS = { 'if' => 'condition', 'notes' => 'note', 'target' => 'target', 'effects' => 'effect',
-              'also' => 'effect', }.freeze
+              'also' => 'effect', 'variables' => 'variable', }.freeze
 
     attr_reader :sentences, :understood, :skills, :skills_understood, :unknown
 

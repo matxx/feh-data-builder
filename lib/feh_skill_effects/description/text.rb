@@ -20,11 +20,16 @@ module FehSkillEffects
       end
 
       # => { body: [paragraph, ...], glossary: { term => definition } }
+      # A definition can hold several paragraphs: the ones after a `【Term】` paragraph belong to it.
       def segment(text)
         result = { body: [], glossary: {} }
+        term = nil
         normalize(text).split(/\n{2,}/).each do |paragraph|
           if paragraph =~ /\A【([^】]+)】\n(.*)\z/m
-            result[:glossary][::Regexp.last_match(1)] = unwrap(::Regexp.last_match(2))
+            term = ::Regexp.last_match(1)
+            result[:glossary][term] = unwrap(::Regexp.last_match(2))
+          elsif term
+            result[:glossary][term] = "#{result[:glossary][term]} #{unwrap(paragraph)}"
           else
             result[:body] << unwrap(paragraph)
           end
