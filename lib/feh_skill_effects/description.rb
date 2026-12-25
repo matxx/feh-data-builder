@@ -96,6 +96,13 @@ module FehSkillEffects
       'The distance of the movement is the remaining movement the unit had before the actions listed above+1' =>
         'canto_remaining_plus_1',
       'Calculates damage from staff like other weapons' => 'staff_full_damage',
+      'This skill is treated as a Rally Assist skill' => 'counts_as_rally',
+      'This skill is treated as a movement skill only when movement takes place' => 'counts_as_movement_when_moved',
+      'If ally cannot move to the target space (if another ally or foe is occupying the space), ally will not move' =>
+        'move_if_free',
+      'If unit or ally cannot move to the target space (if another ally or foe is occupying the space), unit and ' \
+      'ally will not move' => 'move_if_free',
+      'Range = 2' => 'range_2',
       'Unit can use the following【Style】:' => 'style_intro',
       'Unit can use the following Style:' => 'style_intro',
       'Unit can use the following【Range+ Style】:' => 'style_intro',
@@ -140,7 +147,7 @@ module FehSkillEffects
     DISADVANTAGE = /, and (?=if unit has weapon-triangle disadvantage)/
 
     def paragraph(text)
-      text = text.gsub(DISADVANTAGE, '. ').gsub('. if unit has weapon', '. If unit has weapon')
+      text = Assists.normalize(text).gsub(DISADVANTAGE, '. ').gsub('. if unit has weapon', '. If unit has weapon')
       return Text.sentences(text).map { |sentence| sentence(sentence) } unless text.match?(STYLE_FRAME)
 
       before, name, inside, after = text.split(STYLE_FRAME, 3).then { |head, _rest| [head, *rest_frame(text)] }
@@ -325,6 +332,10 @@ module FehSkillEffects
 
     def note(text)
       return { 'type' => NOTES[text] } if NOTES.key?(text)
+
+      assist = Assists.note(text)
+      return { 'type' => assist } if assist
+
       return { 'type' => 'divine_vein_rules' } if text.start_with?('Divine Vein effects do not stack; ')
 
       { 'type' => 'text', 'text' => text }

@@ -18,6 +18,7 @@ module FehSkillEffects
         'those_allies' => '{allies}', 'those_foes' => '{foes}', 'adjacent' => '{allies}',
         'unit_or_ally' => '{unit}/{ally}', 'nearest_foes' => 'closest {foes}', 'nearest_ally' => 'closest {ally}', 'pair_up_cohort' => 'Pair Up cohort', 'support_partner' => 'support partner',
         'most_damaged_ally' => 'most damaged {ally}', 'those_units' => 'them',
+        'unit_and_target' => '{unit} and {target}',
       }.freeze
       TIMINGS = {
         'start_of_turn' => 'start of turn', 'start_of_turn_and_after_action' => 'start of turn and after action',
@@ -31,6 +32,11 @@ module FehSkillEffects
         'after_action_or_raid_defense' => 'after action (or start of enemy phase in Aether Raids defense)',
         'after_action_and_canto' => 'after action and after Canto',
         'after_start_of_enemy_phase' => 'after start-of-turn effects (enemy phase)',
+      }.freeze
+      ASSIST_MOVES = {
+        'reposition' => '{ally} moves to the opposite side of {unit}', 'push' => '{ally} pushed N away',
+        'pivot' => '{unit} moves to the opposite side of {ally}', 'draw_back' => '{unit} moves 1 away from {ally}',
+        'follow' => "{ally} takes {unit}'s previous space",
       }.freeze
       SCOPES = { 'combat' => nil, 'next_action' => 'until next action', 'turn' => 'for 1 turn',
                  'after_combat' => 'after combat', }.freeze
@@ -160,6 +166,7 @@ module FehSkillEffects
         when 'special_damage' then "+#{value(node['value'])} Special damage"
         when 'damage_reduction' then damage_reduction(node)
         when 'heal' then "#{target(node['target'])} heal #{value(node['value'])}"
+        when 'assist_move' then ASSIST_MOVES.fetch(node['kind']).sub('N', node['spaces'].to_s)
         when 'effective' then "effective vs #{node['against'].join('/')}"
         when 'phantom_stat' then "#{WHO[node['who']]} #{stat_name(node['stat'])} counts as +#{node['value']} when compared"
         when 'prevent_counter', 'prevent_follow_up', 'follow_up', 'attacks_twice', 'prevent_special'
@@ -260,6 +267,7 @@ module FehSkillEffects
         who = WHO.fetch(node['who'], node['who'])
         area = if node['rows'] then " #{node['rows']}×#{node['columns']}"
                elsif node['within'] then " ≤#{node['within']}"
+               elsif node['cardinal'] then ' in line'
                end
         include = node['include'] ? "#{WHO[node['include']]}+" : ''
         move = node['move'] && "#{Array(node['move']).join('/')} "

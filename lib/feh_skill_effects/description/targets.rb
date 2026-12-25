@@ -61,7 +61,7 @@ module FehSkillEffects
       module_function
 
       def parse(text)
-        text = text.strip.sub(/\s*;\z/, '')
+        text = text.strip.sub(/\s*;\z/, '').sub(/ (for 1 turn|through their next actions) after movement\z/, ' after movement \1')
         if (scope = /\A(?<target>.+?) after their combat\z/.match(text))
           return parse(scope[:target]).merge('scope' => 'after_their_combat')
         end
@@ -78,7 +78,7 @@ module FehSkillEffects
           target = match && (builder.is_a?(Symbol) ? send(builder, match) : builder.call(match))
           return target if target
         end
-        { 'who' => 'text', 'text' => text }
+        Pairs.parse(text) || { 'who' => 'text', 'text' => text }
       end
 
       def area(match)

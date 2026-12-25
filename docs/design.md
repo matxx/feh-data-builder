@@ -204,6 +204,18 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `canto` | `kind`, `value` |
 | `cooldown_reset`, `refresh` | |
 
+**Assists**
+
+`assist_move` has a `kind`: `reposition`, `push` (with `spaces`), `pivot`, `draw_back` and `follow` (its second half);
+Swap is `swap`. The other types only found in Assist skills: `swap_hp`, `rehabilitate` (with `min`), `lose_restored_hp`,
+`penalties_to_bonuses`. The formula `{ "hp_restored": "target" }` is the HP the skill restored.
+
+The targets around both units have `of: "unit_and_target"`, and `include: "unit_and_target"` when both have the effect. The
+area is the one after movement; `target` is the other unit, whoever used the Assist.
+
+How the skill counts is a note or a rule: `sing_or_dance`, `counts_as_rally`, `counts_as_movement_when_moved`,
+`no_special_charge`, `rally_without_special_charge`.
+
 **Divine Veins**
 
 `apply_vein` has `vein` (`Stone`), `turns`, `area` and the spaces it leaves out: `exclude` (`foes`, `destructible`,

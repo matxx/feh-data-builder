@@ -61,6 +61,9 @@ module FehSkillEffects
          },],
         [/\A(?:the )?number of allies adjacent to unit #{COMPARE} (?<value>\d+)\z/o,
          ->(m) { { 'type' => 'adjacent_allies', 'op' => m[:op], 'value' => m[:value].to_i } },],
+        [/\Aused on turn (?<n>\d+) onward\z/, ->(m) { { 'type' => 'turn', 'op' => '≥', 'value' => m[:n].to_i } }],
+        [/\Atarget is an (?<move>infantry) or (?<move2>flying) ally\z/,
+         ->(m) { { 'any' => [m[:move], m[:move2]].map { |move| { 'type' => 'move', 'who' => 'target_ally', 'move' => move } } } },],
         [/\Aany space within (?<spaces>\d+) spaces of (?<who>unit or foe|unit) has a Divine Vein effect applied(?<defensive>, is defensive terrain)?,? or counts as difficult (?:terrain, excluding impassable terrain|or impassable terrain for units other than flying)\z/,
          lambda { |m|
            { 'type' => 'near_terrain', 'who' => m[:who].tr(' ', '_'), 'within' => m[:spaces].to_i,
@@ -133,7 +136,7 @@ module FehSkillEffects
          ->(_) { { 'type' => 'aether_raids_defense_transform' } },],
         [/\A#{WHO} is within (?<spaces>\d+) spaces of an ally with HP #{COMPARE} (?<value>\d+)%\z/o,
          ->(m) { { 'type' => 'near_ally', 'who' => m[:who], 'within' => m[:spaces].to_i, 'ally_hp' => { 'op' => m[:op], 'value' => m[:value].to_i } } },],
-        [/\ACanto has already been triggered(?: by (?<who>target ally|unit))?\z/, ->(m) { { 'type' => 'canto_triggered', 'who' => m[:who] || 'unit' } }],
+        [/\ACanto has already been triggered(?: by (?<who>target ally|unit))?\z/, ->(m) { { 'type' => 'canto_triggered', 'who' => (m[:who] || 'unit').tr(' ', '_') } }],
         [/\A#{WHO} triggers the "(?:unit |foe )?attacks twice" effect\z/o, ->(m) { { 'type' => 'attacks_twice', 'who' => m[:who] } }],
         [/\Ain combat against an? (?<what>[a-z]+) foe(?: or (?<what2>[a-z]+) foe)?\z/, ->(m) { { 'type' => 'foe_kind', 'kinds' => [m[:what], m[:what2]].compact } }],
         [/\Ait is an (?<parity>odd|even)-numbered turn\z/, ->(m) { { 'type' => "#{m[:parity]}_turn" } }],

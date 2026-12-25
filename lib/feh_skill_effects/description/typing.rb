@@ -14,6 +14,8 @@ module FehSkillEffects
     module Typing
       VISIBLE = %w[next_action turn after_combat].freeze
       NAMED = %w[effect status].freeze
+      # conditions met outside combat: their stat changes are visible, even without `for 1 turn`
+      ASSISTS = %w[assist_used refresh_used staff_heal].freeze
       CLAUSE_KEYS = %w[if timing for also scope gain style].freeze
 
       module_function
@@ -33,7 +35,7 @@ module FehSkillEffects
       end
 
       def walk_node(node, scope, inside, permanent)
-        scope = node['scope'] || scope
+        scope = scope(node, scope)
         if node.key?('effects')
           permanent = !inside && permanent?(node)
           inside = true
@@ -43,6 +45,16 @@ module FehSkillEffects
           # the sentences of a Style or of a skill given to allies start again
           walk(child, scope, inside && !%w[body skill].include?(key), permanent:)
         end
+      end
+
+      def scope(node, outer)
+        node['scope'] || node.dig('target', 'scope') || outer || ('turn' if assist?(node['if']))
+      end
+
+      def assist?(condition)
+        return false unless condition
+
+        ASSISTS.include?(condition['type']) || Array(condition['all']).any? { |part| assist?(part) }
       end
 
       def type_node(node, scope, permanent)

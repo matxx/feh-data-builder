@@ -398,7 +398,7 @@ module FehSkillEffects
           node = builder.call(match) if match
           return node if node
         end
-        { 'type' => 'text', 'text' => text }
+        Assists.parse(text) || { 'type' => 'text', 'text' => text }
       end
 
       # the game often glues a keyword to the next or previous word (`grants【Gallop】to unit`)
