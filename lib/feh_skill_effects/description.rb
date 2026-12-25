@@ -136,10 +136,21 @@ module FehSkillEffects
         return { 'notes' => [note(body[1...close])], **sentence(body[(close + 1)..].strip) }
       end
 
+      return gain(body) if body.match?(GAIN)
+
       body, notes = split_notes(body)
       node = RULES.key?(body.sub(' + 1', '+1')) ? { 'rule' => RULES[body.sub(' + 1', '+1')] } : clause(body)
       node['notes'] = notes.map { |group| note(group) } if notes.any?
       node
+    end
+
+    # `Allies within 2 spaces gain: "<sentences>"`: a skill given to other units
+    GAIN = /\A(?<target>[A-Z][^:"]+?) gains?: "(?<skill>.+)"\z/
+
+    def gain(text)
+      match = GAIN.match(text)
+      { 'gain' => Targets.parse(match[:target].sub(/\A./, &:downcase)),
+        'skill' => Text.sentences(match[:skill]).map { |sentence| sentence(sentence) }, }
     end
 
     # `[At start of combat, ][if <conditions>, ]<effects>[, and also, <clause>]`

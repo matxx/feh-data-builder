@@ -39,6 +39,7 @@ module FehSkillEffects
       def sentence(node, depth)
         return [] if node['rule'] || (node['notes'] && !node.key?('effects'))
         return style(node, depth) if node.key?('style')
+        return gain(node, depth) if node.key?('gain')
 
         header = [TIMINGS[node['timing']], node['if'] && "if #{condition(node['if'])}",
                   node['for'] && "for #{target(node['for'])}",].compact
@@ -59,6 +60,10 @@ module FehSkillEffects
         scope = SCOPES[node['scope']]
         lines[-1] = "#{lines[-1]} (#{scope})" if scope && lines.any?
         lines
+      end
+
+      def gain(node, depth)
+        [bullet("#{target(node['gain'])} gain:", depth), *node['skill'].flat_map { |child| sentence(child, depth + 1) }]
       end
 
       def style(node, depth)

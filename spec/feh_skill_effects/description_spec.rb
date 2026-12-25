@@ -158,6 +158,12 @@ RSpec.describe FehSkillEffects::Description do
         .to eq("- if {unit}{initiates}:\n  - {unit} Special charge +1/attack")
     end
 
+    it 'reads a skill given to allies' do
+      expect(render('Allies within 2 spaces gain: "If foe uses bow, dagger, magic, or staff, grants Def/Res+2 ' \
+                    'during combat."'))
+        .to eq("- {allies} ≤2 gain:\n  - if {foe} bow/dagger/magic/staff:\n    - {unit} Def/Res+2")
+    end
+
     it 'reads the after-action timing' do
       expect(render('After unit acts (if Canto triggers, after Canto), grants【Canto (1)】to unit.'))
         .to eq("- after action:\n  - {unit} [Canto (1)]")
