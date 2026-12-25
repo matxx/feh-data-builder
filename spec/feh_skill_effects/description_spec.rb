@@ -164,6 +164,21 @@ RSpec.describe FehSkillEffects::Description do
         .to eq("- {allies} ≤2 gain:\n  - if {foe} bow/dagger/magic/staff:\n    - {unit} Def/Res+2")
     end
 
+    it "reads a comparison of unit's or ally's stat" do
+      expect(render("If unit's or ally's Def ≥ foe's Def+5, foe suffers a guaranteed follow-up attack."))
+        .to eq("- if {unit}/{ally} Def ≥ {foe} Def+5:\n  - {unit} follow up")
+    end
+
+    it 'reads a stat threshold at start of battle' do
+      expect(render("If unit's Spd ≥ 30 at start of battle, reduces damage from foe's follow-up attack to a " \
+                    'maximum of 1.')).to eq("- if {unit} Spd ≥ 30:\n  - damage from {foe} follow-up max 1")
+    end
+
+    it 'reads a warp prevention' do
+      expect(render('Foes with Range = 1 cannot warp into spaces within 3 spaces of unit.'))
+        .to eq('- {foes} range 1 cannot warp ≤3 of {unit}')
+    end
+
     it 'reads the after-action timing' do
       expect(render('After unit acts (if Canto triggers, after Canto), grants【Canto (1)】to unit.'))
         .to eq("- after action:\n  - {unit} [Canto (1)]")

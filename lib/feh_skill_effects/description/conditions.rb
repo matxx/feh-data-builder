@@ -9,7 +9,7 @@ module FehSkillEffects
     module Conditions
       include Vocabulary
 
-      WHO = '(?<who>unit|foe|target|target ally)'
+      WHO = '(?<who>unit|foe|target|target ally|ally)'
       COMPARE = '(?<op>≥|≤|=|>|<)'
       # the subject an elided condition borrows: `unit initiates combat or is within 2 spaces of an ally`
       SUBJECT = /\A(?:target ally|unit|foe|target)\b/
@@ -96,14 +96,23 @@ module FehSkillEffects
         [/\A#{WHO} triggers the "attacks twice" effect\z/o, ->(m) { { 'type' => 'attacks_twice', 'who' => m[:who] } }],
         [/\Ain combat against an? (?<what>[a-z]+) foe(?: or (?<what2>[a-z]+) foe)?\z/, ->(m) { { 'type' => 'foe_kind', 'kinds' => [m[:what], m[:what2]].compact } }],
         [/\Ait is an (?<parity>odd|even)-numbered turn\z/, ->(m) { { 'type' => "#{m[:parity]}_turn" } }],
-        [/\A#{WHO} (?:uses|has used) an Assist skill on the current turn\z/o, ->(m) { { 'type' => 'assist_used_this_turn', 'who' => m[:who] } }],
+        [/\A#{WHO} (?:uses|has used|used) an Assist skill on the current turn\z/o, ->(m) { { 'type' => 'assist_used_this_turn', 'who' => m[:who] } }],
         [/\A#{WHO} entered combat on the current turn\z/o, ->(m) { { 'type' => 'entered_combat_this_turn', 'who' => m[:who] } }],
         [/\Athis Special is triggered\z/, ->(_) { { 'type' => 'special_triggers', 'who' => 'unit' } }],
         [/\A(?:unit's )?conditions for transforming are met\z/, ->(_) { { 'type' => 'can_transform' } }],
         [/\Aany foe is within (?<rows>\d+) (?:rows or \d+ columns|columns or \d+ rows) centered on unit\z/,
          ->(m) { { 'type' => 'near_foe', 'who' => 'unit', 'rows' => m[:rows].to_i, 'columns' => m[:rows].to_i } },],
-        [/\A(?<who>unit's or ally's|ally's) (?<stat>Atk|Spd|Def|Res) #{COMPARE} foe's (?:Atk|Spd|Def|Res)\z/o,
-         ->(m) { { 'type' => 'stat_compare', 'who' => m[:who].delete("'s").sub(' or ally', '_or_ally'), 'stat' => Vocabulary.stats(m[:stat]).first, 'op' => m[:op], 'other' => 'foe', 'other_stat' => Vocabulary.stats(m[:stat]).first } },],
+        [/\A(?<who>unit's or ally's|ally's) (?<stat>Atk|Spd|Def|Res) #{COMPARE} (?<other>foe)'s (?<stat2>Atk|Spd|Def|Res)(?:(?<sign>[+-])(?<plus>\d+))?\z/o,
+         ->(m) { stat_compare(m).merge('who' => m[:who] == "ally's" ? 'ally' : 'unit_or_ally') },],
+        [/\Atarget ally has already acted\z/, ->(_) { { 'type' => 'acted', 'who' => 'target_ally' } }],
+        [/\Atarget ally can take an action\z/, ->(_) { { 'type' => 'acted', 'who' => 'target_ally', 'negated' => true } }],
+        [/\A#{WHO} is equipped with (?<kinds>.+?) as an Assist skill\z/o,
+         ->(m) { { 'type' => 'assist_equipped', 'who' => m[:who], 'kinds' => m[:kinds].split(' or ') } },],
+        [/\A#{WHO}'s (?<stat>HP|Atk|Spd|Def|Res) #{COMPARE} (?<value>\d+) at start of (?:battle|combat)\z/o,
+         ->(m) { { 'type' => 'stat_threshold', 'who' => m[:who], 'stat' => Vocabulary.stats(m[:stat]).first, 'op' => m[:op], 'value' => m[:value].to_i } },],
+        [/\A#{WHO} has any ?(?<keyword>#{KEYWORD}) ?effects active\z/o,
+         ->(m) { { 'type' => 'status_active', 'who' => m[:who], 'status' => Vocabulary.keyword(m[:keyword]) } },],
+        [/\A#{WHO} was attacked by foe\z/o, ->(m) { { 'type' => 'attacked_by_foe', 'who' => m[:who] } }],
         [/\Aany foes? within (?<rows>\d+) rows or \d+ columns centered on unit ha(?:ve|s) (?<stat>Atk|Spd|Def|Res|HP) #{COMPARE} unit's (?:Atk|Spd|Def|Res|HP)(?:(?<sign>[+-])(?<n>\d+))?\z/o,
          ->(m) { { 'type' => 'foe_in_area_stat', 'rows' => m[:rows].to_i, 'stat' => Vocabulary.stats(m[:stat]).first, 'op' => m[:op], 'plus' => (m[:n].to_i * (m[:sign] == '-' ? -1 : 1)) } },],
         [/\Aany foe's (?<stat>Atk|Spd|Def|Res|HP) #{COMPARE} unit's (?:Atk|Spd|Def|Res|HP)(?:(?<sign>[+-])(?<n>\d+))? and that foe is adjacent to another foe\z/o,

@@ -76,6 +76,13 @@ module FehSkillEffects
           { 'type' => 'neutralize', 'what' => 'foe_non_special_damage_reduction' },
         'unit can counterattack before foe\'s first attack' => { 'type' => 'vantage' },
         'unit can make a follow-up attack before foe\'s next attack' => { 'type' => 'desperation' },
+        'foe suffers a guaranteed follow-up attack' => { 'type' => 'follow_up', 'who' => 'unit' },
+        'neutralizes any Penalty on unit' => { 'type' => 'neutralize', 'what' => 'penalty_effects', 'who' => 'unit' },
+        "reduces damage from foe's follow-up attack to a maximum of 1" =>
+          { 'type' => 'damage_cap', 'value' => 1, 'on' => 'follow_up' },
+        "neutralizes effects that guarantee foe's follow-up attacks and effects that prevent unit or ally's follow-up attacks" =>
+          { 'type' => 'neutralize', 'what' => 'follow_up_blockers' },
+        "when unit is in combat, foes' Savior effects will not trigger" => { 'type' => 'disable_foe_savior' },
         "neutralizes effects that prevent ally's counterattacks" => { 'type' => 'neutralize',
                                                                       'what' => 'ally_counter_prevention', },
         'neutralizes effects that inflict "Special cooldown charge -X" on unit or ally' =>
@@ -194,6 +201,8 @@ module FehSkillEffects
            { 'type' => 'special_charge', 'value' => Vocabulary.amount(m[:n]), 'per' => 'attack',
              'target' => { 'who' => 'unit' }, }
          },],
+        [/\Afoes with Range = (?<range>\d) cannot warp into spaces within (?<n>\d+) spaces of unit\z/i,
+         ->(m) { { 'type' => 'prevent_warp', 'range' => m[:range].to_i, 'within' => m[:n].to_i } },],
         [/\AUnit can attack foes within (?<n>\d+) spaces of unit and (?<rows>\d+) rows or \d+ columns centered on unit regardless of unit's range\z/i,
          ->(m) { { 'type' => 'attack_area', 'within' => m[:n].to_i, 'rows' => m[:rows].to_i } },],
         [/\ASpaces (?<area>diagonally adjacent to unit|within \d+ spaces of unit) act as difficult terrain for foes\z/i,

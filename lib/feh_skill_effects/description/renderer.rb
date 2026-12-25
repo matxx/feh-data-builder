@@ -16,7 +16,7 @@ module FehSkillEffects
         'unit' => '{unit}', 'foe' => '{foe}', 'target' => '{target}', 'target_ally' => '{ally}', 'that_ally' => '{ally}',
         'ally' => '{ally}', 'allies' => '{allies}', 'foes' => '{foes}',
         'those_allies' => '{allies}', 'those_foes' => '{foes}', 'adjacent' => '{allies}',
-        'nearest_foes' => 'closest {foes}', 'nearest_ally' => 'closest {ally}', 'pair_up_cohort' => 'Pair Up cohort',
+        'unit_or_ally' => '{unit}/{ally}', 'nearest_foes' => 'closest {foes}', 'nearest_ally' => 'closest {ally}', 'pair_up_cohort' => 'Pair Up cohort',
       }.freeze
       TIMINGS = {
         'start_of_turn' => 'start of turn', 'start_of_turn_and_after_action' => 'start of turn and after action',
@@ -90,6 +90,8 @@ module FehSkillEffects
         when 'hp_percent' then "#{who} HP #{node['op']} #{node['value']}%"
         when 'hp_full' then "#{who} HP #{'not ' unless node['full']}full"
         when 'stat_compare' then stat_compare(node)
+        when 'stat_threshold' then "#{who} #{stat_name(node['stat'])} #{node['op']} #{node['value']}"
+        when 'acted' then "#{who} #{node['negated'] ? 'has not acted' : 'acted'}"
         when 'near_ally' then near_ally(node)
         when 'status_active' then "[#{node['status']}] on #{who}"
         when 'range' then "#{who} range #{node['range']}"
@@ -121,7 +123,8 @@ module FehSkillEffects
         when 'attack_area' then "attack foes ≤#{node['within']} and #{node['rows']}×#{node['rows']}, any range"
         when 'difficult_terrain' then "spaces #{node['area'].sub('unit', '{unit}')}: difficult terrain for {foes}"
         when 'self_damage' then "{unit} takes #{value(node['value'])} damage at start of combat"
-        when 'damage_cap' then "damage from {foe} max #{node['value']}"
+        when 'damage_cap' then "damage from {foe}#{' follow-up' if node['on'] == 'follow_up'} max #{node['value']}"
+        when 'prevent_warp' then "{foes} range #{node['range']} cannot warp ≤#{node['within']} of {unit}"
         when 'great_talent' then "#{target(node['target'])} #{stats(node['stats'])} [Great Talent]+#{node['value']}"
         when 'stats' then "#{stats(node['stats'])}+#{node['value']}"
         when 'keyword' then "[#{node['keyword']}]#{" #{target(node['target'])}" if node['target']}"
