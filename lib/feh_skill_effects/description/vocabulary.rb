@@ -14,7 +14,7 @@ module FehSkillEffects
       # the text that starts each effect of a list
       EFFECT_START = Regexp.union(
         /grants\b/i, /inflicts\b/i, /restores\b/i, /reduces\b/i, /neutralizes\b/i,
-        Assists::START, /applies(?= ?【?Divine Vein)/i, /accelerates\b/i, /enables\b/i, /triggers\b/i, /disables\b/i, /calculates\b/i,
+        Assists::START, Savior::START, AfterCombat::START, /applies(?= ?【?Divine Vein)/i, /accelerates\b/i, /enables\b/i, /triggers\b/i, /disables\b/i, /calculates\b/i,
         /boosts\b/i, /allies within \d+ spaces(?: of unit)? can move\b/i, /treats\b/i, /deals\b/i, /slows\b/i, /removes\b/i, /cancels\b/i, /re-enables\b/i,
         /foes with Range = \d cannot\b/i, /foes cannot (?:move through|warp)\b/i,
         # with `unit and`: the list of effects is also split before these starts

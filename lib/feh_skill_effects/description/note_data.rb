@@ -7,6 +7,7 @@ module FehSkillEffects
     #   `{ 'X' => { 'cases' => [{ 'for' => <target>, 'value' => <value> }, ...], 'max' => 14 } }`;
     #   a case has `if` (a condition), `for` (a target) or nothing (`otherwise`, or the only case);
     # - `uses` and `uses_per`: `once per combat` => 1, 'combat'; `twice per turn` => 2, 'turn'.
+    # - `except`: a condition which stops the node (`excluding when unit's Savior effect triggers`).
     # The notes stay as they are, for display.
     module NoteData
       VARIABLE = /\A(?:(?<case>.+?),? )?(?<name>[XYZ]) = (?<expr>.+)\z/
@@ -39,13 +40,14 @@ module FehSkillEffects
         clause['variables'] = found.merge(clause['variables'] || {}) if found.any?
       end
 
-      # `Grants Atk+X to unit. (X = ...)`: a sentence made of a note defines the variables of the one before it
+      # `Grants Atk+X to unit. (X = ...)`: a sentence made of a note is about the one before it
       def lend_to_previous(sentences)
         sentences.each_cons(2) do |previous, sentence|
-          next unless previous.is_a?(Hash) && sentence.is_a?(Hash) && sentence['variables']
-          next if sentence.key?('effects')
+          next unless previous.is_a?(Hash) && sentence.is_a?(Hash) && !sentence.key?('effects')
 
-          previous['variables'] = sentence['variables'].merge(previous['variables'] || {})
+          variables = { **sentence.fetch('variables', {}), **previous.fetch('variables', {}) }
+          previous.merge!({ 'except' => sentence['except'] }.compact, previous)
+          previous['variables'] = variables if variables.any?
         end
       end
 
@@ -53,6 +55,7 @@ module FehSkillEffects
         texts = node['notes'].filter_map { |note| note.is_a?(String) ? note : note['text'] }
         NoteLimits.call(node, texts)
         Veins.exclude(node, texts)
+        Savior.except(node, texts)
         texts.each do |text|
           variables(text).each { |name, definition| (node['variables'] ||= {})[name] = definition }
           if (match = USES.match(text))

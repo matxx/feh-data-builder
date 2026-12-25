@@ -68,7 +68,6 @@ module FehSkillEffects
         'unit and target ally swap spaces' => { 'type' => 'swap' },
         "unit's Special cooldown count does not go down" => { 'type' => 'cooldown_frozen', 'who' => 'unit' },
         'neutralizes any Bonus effects active on that foe' => { 'type' => 'neutralize', 'what' => 'bonus_effects', 'who' => 'foe' },
-        'unit moves 1 space away' => { 'type' => 'move_away', 'value' => 1 },
         'unit can use Harmonized Skill again' => { 'type' => 'harmonized_reset' },
         'unit can use Duo Skill again' => { 'type' => 'duo_reset' },
         'enables Canto' => { 'type' => 'keyword', 'keyword' => 'Canto' },
@@ -99,7 +98,6 @@ module FehSkillEffects
           { 'type' => 'damage_cap', 'value' => 1, 'on' => 'follow_up' },
         "neutralizes effects that guarantee foe's follow-up attacks and effects that prevent unit or ally's follow-up attacks" =>
           { 'type' => 'neutralize', 'what' => 'follow_up_blockers' },
-        "when unit is in combat, foes' Savior effects will not trigger" => { 'type' => 'disable_foe_savior' },
         "foe's attacks deal +10 damage" => { 'type' => 'damage_taken', 'value' => 10, 'who' => 'unit' },
         'foes cannot move through spaces adjacent to unit' => { 'type' => 'obstruct', 'who' => 'foes', 'within' => 1 },
         "unit's HP cannot be healed" => { 'type' => 'prevent_heal', 'who' => 'unit' },
@@ -124,6 +122,8 @@ module FehSkillEffects
         "if unit's HP > 1 and foe would reduce unit's HP to 0, unit survives with 1 HP" => { 'type' => 'miracle' },
         "foe can counterattack regardless of unit's range, or foe's Range is the same as the distance between unit and foe" =>
           { 'type' => 'foe_can_counter' },
+        **Savior::EFFECTS,
+        **AfterCombat::EFFECTS,
       }.transform_keys { |key| key.sub(/\A./, &:downcase) }.freeze
 
       STAT_CHANGE = /\A(?<stats>#{STATS})(?<sign>[+-])(?<amount>#{AMOUNT})\z/o
@@ -132,6 +132,8 @@ module FehSkillEffects
       # `a space adjacent to`, `any space within 2 spaces of`
       SPACE = '(?:a|any) space (?:(?<adjacent>adjacent to)|within (?<within>\d+) spaces of)'
       GRAMMAR = [
+        [/\Aneutralizes effects of ?(?<status>#{KEYWORD})\z/io,
+         ->(m) { { 'type' => 'neutralize', 'what' => 'status', 'status' => Vocabulary.keyword(m[:status]), 'who' => 'unit' } },],
         [/\Aunit can move to #{SPACE} (?:any|an?) (?:(?<moves>#{TargetNames::MOVES}) )?ally(?: within (?<ally>\d+) spaces(?: of unit)?)?\z/io,
          ->(m) { { 'type' => 'warp', 'within' => spaces(m), 'ally_within' => m[:ally]&.to_i, 'move' => TargetNames.move_types(m[:moves]) }.compact },],
         [/\AActs as difficult terrain for foes(?: with Range = (?<range>\d))?\z/i,

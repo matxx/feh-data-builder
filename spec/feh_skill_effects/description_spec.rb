@@ -611,4 +611,63 @@ RSpec.describe FehSkillEffects::Description do
     text = "If unit's HP ≥ 25%, if foe's HP ≥ 50%, grants Atk+5 to unit during combat."
     expect(sentence(text)['if']).to include('all' => [include('value' => 25), include('value' => 50)])
   end
+
+  describe 'Savior' do
+    it 'reads who triggers it' do
+      text = 'If a foe uses bow, dagger, magic, or staff and initiates combat against an ally within 2 spaces of ' \
+             'unit, triggers【Savior】on unit.'
+      node = sentence(text)
+      expect(node['if']).to eq('type' => 'foe_attacks_ally', 'weapons' => %w[bow dagger magic staff], 'within' => 2)
+      expect(node['effects']).to eq([{ 'type' => 'keyword', 'keyword' => 'Savior', 'target' => { 'who' => 'unit' } }])
+    end
+
+    it 'reads the other wordings' do
+      conditions = ["foe's Range = unit's Range and foe initiates combat against an ally within 2 spaces of unit",
+                    'a magic, staff, or dragon foe initiates combat against an ally within 2 spaces of unit',
+                    'a foe initiates combat against an ally within 2 spaces of unit',]
+      nodes = conditions.map { |text| sentence("If #{text}, triggers Savior on unit.")['if'].except('type', 'within') }
+      expect(nodes).to eq([{ 'range' => 'unit' }, { 'weapons' => %w[magic staff dragon] }, {}])
+    end
+
+    it 'reads what stops it' do
+      expect(sentence("When unit is in combat, foes' Savior effects will not trigger."))
+        .to eq('effects' => [{ 'type' => 'disable_foe_savior' }])
+      expect(sentence("Unit's Savior effects will not trigger."))
+        .to eq('effects' => [{ 'type' => 'disable_savior', 'who' => 'unit' }])
+    end
+
+    it 'reads the effects it stops' do
+      text = "If foe initiates combat, unit can counterattack before foe's first attack. (Excluding when unit's " \
+             'Savior effect triggers.)'
+      expect(described_class.parse(text)['body'].first.first)
+        .to include('except' => { 'type' => 'savior', 'who' => 'unit' }, 'effects' => [{ 'type' => 'vantage' }])
+    end
+
+    it 'reads the amount it replaces' do
+      text = "Grants bonus to unit's Atk/Spd = number of allies within 3 spaces of unit × 3, + 5 (max 14; if unit " \
+             'triggers Savior, value is treated as 14) during combat.'
+      expect(sentence(text)['effects'].first['items'].first['value'])
+        .to include('max' => 14, 'treated_as' => { 'if' => { 'type' => 'savior', 'who' => 'unit' }, 'value' => 14 })
+    end
+  end
+
+  describe 'movement after combat' do
+    let(:initiates) { { 'type' => 'initiates', 'who' => 'unit' } }
+
+    it 'reads who moves' do
+      { 'unit moves 1 space away' => { 'type' => 'move_away', 'who' => 'unit', 'value' => 1 },
+        'foe is moved 1 space away' => { 'type' => 'move_away', 'who' => 'foe', 'value' => 1 },
+        'unit and target foe swap spaces' => { 'type' => 'swap_spaces', 'with' => 'foe' }, }.each do |text, effect|
+        expect(sentence("If unit initiates combat, #{text} after combat."))
+          .to eq('if' => initiates, 'scope' => 'after_combat', 'effects' => [effect])
+      end
+    end
+
+    it 'reads the two sentences of Drag Back as one' do
+      text = "If unit initiates combat, unit moves 1 space away after combat. Target foe moves to unit's " \
+             'previous space.'
+      body = described_class.parse(text)['body'].flatten
+      expect(body.map { |node| node['effects'].map { |effect| effect['type'] } }).to eq([%w[move_away follow]])
+    end
+  end
 end

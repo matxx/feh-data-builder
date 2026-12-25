@@ -15,6 +15,7 @@ module FehSkillEffects
       # the subject an elided condition borrows: `unit initiates combat or is within 2 spaces of an ally`
       SUBJECT = /\A(?:unit or ally|target ally|unit|foe|target)\b/
       GRAMMAR = [
+        *Savior::CONDITIONS,
         [/\A#{WHO} initiates combat\z/o, ->(m) { { 'type' => 'initiates', 'who' => m[:who] } }],
         [/\A#{WHO}'s HP #{COMPARE} (?<value>\d+)%(?<start> at start of combat)?\z/o,
          ->(m) { compare('hp_percent', m) },],
@@ -106,10 +107,6 @@ module FehSkillEffects
          ->(m) { { 'type' => 'special_ready_or_triggered', 'who' => m[:who].sub("unit's or foe", 'unit_or_foe') } },],
         [/\A(?:(?<who>unit|foe)'s )?Special triggers before or during combat\z/,
          ->(m) { { 'type' => 'special_ready_or_triggered', 'who' => m[:who] || 'unit' } },],
-        [/\Aa foe uses (?<weapons>[a-z ,]+?)(?: damage)? and initiates combat against an ally (?:within (?<spaces>\d+) spaces of|(?<adjacent>adjacent to)) unit\z/,
-         ->(m) { { 'type' => 'foe_attacks_ally', 'weapons' => list(m[:weapons]), 'within' => m[:adjacent] ? 1 : m[:spaces].to_i } },],
-        [/\Afoe with Range = (?<range>\d) initiates combat against an ally (?:within (?<spaces>\d+) spaces of|(?<adjacent>adjacent to)) unit\z/,
-         ->(m) { { 'type' => 'foe_attacks_ally', 'range' => m[:range].to_i, 'within' => m[:adjacent] ? 1 : m[:spaces].to_i } },],
         [/\Aally within (?<spaces>\d+) spaces of unit initiates combat\z/, ->(m) { { 'type' => 'ally_initiates', 'within' => m[:spaces].to_i } }],
         [/\Aunit is within (?<spaces>\d+) spaces of (?:a |unit's )?support partner\z/, ->(m) { { 'type' => 'near_support', 'within' => m[:spaces].to_i } }],
         [/\ADuo Skill has already been used\z/, ->(_) { { 'type' => 'duo_used' } }],
@@ -138,6 +135,7 @@ module FehSkillEffects
          ->(m) { { 'type' => 'near_ally', 'who' => m[:who], 'within' => m[:spaces].to_i, 'ally_hp' => { 'op' => m[:op], 'value' => m[:value].to_i } } },],
         [/\ACanto has already been triggered(?: by (?<who>target ally|unit))?\z/, ->(m) { { 'type' => 'canto_triggered', 'who' => (m[:who] || 'unit').tr(' ', '_') } }],
         [/\A#{WHO} triggers the "(?:unit |foe )?attacks twice" effect\z/o, ->(m) { { 'type' => 'attacks_twice', 'who' => m[:who] } }],
+        [/\Afoe in combat is an? (?<kinds>[a-z ,]+?) foe\z/, ->(m) { { 'type' => 'foe_kind', 'kinds' => list(m[:kinds]) } }],
         [/\Ain combat against an? (?<what>[a-z]+) foe(?: or (?<what2>[a-z]+) foe)?\z/, ->(m) { { 'type' => 'foe_kind', 'kinds' => [m[:what], m[:what2]].compact } }],
         [/\Ait is an (?<parity>odd|even)-numbered turn\z/, ->(m) { { 'type' => "#{m[:parity]}_turn" } }],
         [/\A#{WHO} (?:uses|has used|used) an Assist skill on the current turn\z/o, ->(m) { { 'type' => 'assist_used_this_turn', 'who' => m[:who] } }],
@@ -167,8 +165,6 @@ module FehSkillEffects
          ->(m) { { 'type' => 'consecutive_attacks', 'weapons' => m[:weapons] && list(m[:weapons]) }.compact },],
         [/\A#{WHO} can (?:perform|make) a follow-up attack\z/o, ->(m) { { 'type' => 'can_follow_up', 'who' => m[:who] } }],
         [/\Aunit initiates combat after an ally has already acted\z/, ->(_) { { 'type' => 'initiates_after_ally_acted' } }],
-        [/\A(?<weapons>[a-z ,]+?) foe initiates combat against an ally within (?<spaces>\d+) spaces of unit\z/,
-         ->(m) { { 'type' => 'foe_attacks_ally', 'weapons' => list(m[:weapons]), 'within' => m[:spaces].to_i } },],
         [/\Aattacking in Aether Raids\z/, ->(_) { { 'type' => 'aether_raids_attack' } }],
         [/\A#{WHO} attacked\z/o, ->(m) { { 'type' => 'attacked', 'who' => m[:who] } }],
         [/\A#{WHO} deals damage to (?:foe|unit)(?: during combat)?\z/o, lambda { |m|
@@ -180,7 +176,6 @@ module FehSkillEffects
         [/\A(?:(?<who>unit|foe)'s )?Special triggered\z/, lambda { |m|
           { 'type' => 'special_triggered', 'who' => m[:who] || 'unit' }
         },],
-        [/\A#{WHO} triggers Savior\z/o, ->(m) { { 'type' => 'savior', 'who' => m[:who] } }],
         [/\ACanto triggers\z/, ->(_) { { 'type' => 'canto_triggers' } }],
         [/\ASing or Dance is used\z/, ->(_) { { 'type' => 'refresh_used' } }],
         [/\Adefending in Aether Raids\z/, ->(_) { { 'type' => 'aether_raids_defense' } }],

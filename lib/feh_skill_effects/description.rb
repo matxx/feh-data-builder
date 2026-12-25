@@ -147,7 +147,8 @@ module FehSkillEffects
     DISADVANTAGE = /, and (?=if unit has weapon-triangle disadvantage)/
 
     def paragraph(text)
-      text = Assists.normalize(text).gsub(DISADVANTAGE, '. ').gsub('. if unit has weapon', '. If unit has weapon')
+      text = [Assists, AfterCombat, Savior].reduce(text) { |result, wordings| wordings.normalize(result) }
+      text = text.gsub(DISADVANTAGE, '. ').gsub('. if unit has weapon', '. If unit has weapon')
       return Text.sentences(text).map { |sentence| sentence(sentence) } unless text.match?(STYLE_FRAME)
 
       before, name, inside, after = text.split(STYLE_FRAME, 3).then { |head, _rest| [head, *rest_frame(text)] }

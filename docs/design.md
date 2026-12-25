@@ -118,12 +118,17 @@ A tree of `all`, `any`, `not`, and atoms:
 | `count_compare` | `count`, `op`, `value` | number of allies within 2 spaces ≥ number of foes |
 | `transformed` | `who` | unit is transformed |
 | `support` | `who` | ally has a support with unit |
+| `foe_attacks_ally` | `within`, and `weapons` or `range` (a number, or `unit`: the one of unit) | a foe uses … and initiates combat against an ally within 2 spaces of unit |
+| `savior` | `who` (`unit`, `foe`, `any`), `negated` | unit triggers Savior |
 | `any_ally_hp` | `op`, `value` | an ally's HP ≤ 80%; `that_ally` is then this ally |
 | `stat_sum_compare` | `who`, `stats`, `op`, `other`, `other_stats`, `plus` | unit's Def+Res ≥ foe's Def+Res |
 | `near_terrain` | `who` (`unit`, `unit_or_foe`), `within`, `terrain` (`vein`, `difficult`, `defensive`, `impassable`) | any space within 2 spaces of unit has a Divine Vein effect applied or counts as difficult terrain |
 | `on_vein` | `who`, `vein`, `by` (`unit`: applied by its team), `negated` | unit is in a space where a Divine Vein effect is applied |
 | `no_vein` | `veins` | there is no 【Divine Vein (Ice)】 currently applied by unit or allies |
 | `first_combat_of_turn` | `who`, `by` | it is unit's first combat initiated by foe this turn |
+
+A clause or an effect with `except` (a condition) is not executed when this one is met: "excluding when unit's Savior
+effect triggers". A Value with `treated_as` (`if`, `value`) is replaced when its condition is met.
 
 `who` is a Target (below). `count` is a Count expression.
 
@@ -196,6 +201,10 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `movement` | `value` |
 | `warp` | `within` of an ally, itself within `ally_within` and of `move` type |
 | `guidance` | allies (of `move` type) within `ally_within` can move to a space `within` of unit |
+| `move_away` | `who`, `value`: moved away from the other fighter after combat |
+| `follow` | foe takes the space unit leaves with the `move_away` of the same clause |
+| `swap_spaces` | `with` (`foe`, `support_partner`) |
+| `disable_foe_savior`, `disable_savior`, `prevent_savior` | nobody protects foe; unit protects nobody; nobody protects unit |
 | `great_talent` | `stats`, `value`, `max`, `max_allies` (limit for allies, when it differs) |
 | `obstruct` | `who`, `within`, `range` (only foes with this Range) |
 | `prevent_warp` | `within`, `range` |

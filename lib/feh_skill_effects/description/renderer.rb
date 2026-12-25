@@ -102,6 +102,7 @@ module FehSkillEffects
         who = WHO.fetch(node['who'], node['who'])
         case node['type']
         when 'initiates' then "#{who}{initiates}"
+        when 'savior' then "#{node['who'] == 'any' ? 'nobody' : who} triggers [Savior]"
         when 'hp_percent' then "#{who} HP #{node['op']} #{node['value']}%"
         when 'near_terrain' then "#{node['terrain'].map { |kind| TERRAINS[kind] }.join('/')} ≤#{node['within']} of #{WHO.fetch(node['who'], '{unit} or {foe}')}"
         when 'on_vein' then "#{who} #{'not ' if node['negated']}on #{'allied ' if node['by']}[Divine Vein#{" (#{node['vein']})" if node['vein']}]"
@@ -144,6 +145,11 @@ module FehSkillEffects
         when 'grant', 'inflict'
           "#{target(node['target'])} #{'additional ' if node['additional']}" \
           "#{node['items'].map { |item| item(item, node['type']) }.join(', ')}"
+        when 'move_away' then "#{WHO[node['who']]} moves #{node['value']} away"
+        when 'follow' then "{foe} takes {unit}'s previous space"
+        when 'swap_spaces' then "{unit} and #{node['with'] == 'foe' ? '{foe}' : 'support partner'} swap spaces"
+        when 'disable_foe_savior' then 'no [Savior] for {foes}'
+        when 'disable_savior', 'prevent_savior' then "no [Savior] #{node['type'] == 'disable_savior' ? 'by' : 'for'} {unit}"
         when 'attack_area' then "attack foes ≤#{node['within']} and #{node['rows']}×#{node['rows']}, any range"
         when 'difficult_terrain' then "spaces #{node['diagonal'] ? 'diagonally adjacent to' : "within #{node['within']} spaces of"} {unit}: difficult terrain for {foes}"
         when 'self_damage' then "{unit} takes #{value(node['value'])} damage at start of combat"
