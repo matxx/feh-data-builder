@@ -551,4 +551,64 @@ RSpec.describe FehSkillEffects::Description do
     expect(effects('Neutralizes the "converts bonuses on target into penalties" effect.').first)
       .to eq('type' => 'neutralize', 'what' => 'panic')
   end
+
+  describe 'Divine Veins' do
+    let(:aether_raids) { 'or, if defending in Aether Raids, at the start of enemy phase' }
+
+    it 'reads the vein, its spaces and how long it lasts' do
+      text = "After unit acts (if Canto triggers, after Canto) #{aether_raids}, applies【Divine Vein (Stone)】to " \
+             "unit's space and spaces within 2 spaces of unit for 1 turn."
+      expect(sentence(text))
+        .to eq('timing' => 'after_action_or_raid_defense',
+               'effects' => [{ 'type' => 'apply_vein', 'vein' => 'Stone', 'area' => { 'of' => 'unit', 'within' => 2 },
+                               'turns' => 1, }],)
+    end
+
+    it 'keeps it apart from the effects during combat' do
+      text = 'If unit initiates combat, grants Atk+7 to unit during combat and applies【Divine Vein (Flame)】on 5 ' \
+             "spaces in a line centered on foe's space and on the 5 spaces behind those spaces (based on direction " \
+             'unit is facing) for 1 turn after combat.'
+      node = sentence(text)
+      expect(node['effects'].first).to include('type' => 'grant', 'scope' => 'combat')
+      expect(node['effects'].last).to include('area' => { 'of' => 'foe', 'line' => 5, 'rows' => 2 })
+      expect(node['scope']).to eq('after_combat')
+    end
+
+    it 'reads two veins, and the spaces they leave out' do
+      text = 'At start of enemy phase (except for in Pawns of Loki), if there is no【Divine Vein (Icicle)】currently ' \
+             'applied by unit or allies, applies【Divine Vein (Icicle)】to spaces 2 spaces away from unit for 1 turn ' \
+             '(excluding spaces occupied by a foe, destructible terrain other than Divine Vein, or warp spaces in ' \
+             "Rival Domains), and【Divine Vein (Vert)】to unit's space and spaces within 3 spaces of unit for 1 turn " \
+             '(excluding spaces with【Divine Vein (Icicle)】applied).'
+      node = sentence(text)
+      expect(node['if']).to eq('type' => 'no_vein', 'veins' => ['Icicle'])
+      expect(node['effects']).to match([include('area' => { 'of' => 'unit', 'at' => 2 },
+                                                'exclude' => %w[foes destructible warp_spaces],),
+                                        include('vein' => 'Vert', 'exclude_vein' => 'Icicle'),])
+    end
+
+    it 'reads a condition on the spaces around' do
+      text = 'If any space within 2 spaces of unit or foe has a Divine Vein effect applied, is defensive terrain, or ' \
+             'counts as difficult or impassable terrain for units other than flying, unit deals +7 damage during ' \
+             'combat.'
+      expect(sentence(text)['if'])
+        .to include('type' => 'near_terrain', 'who' => 'unit_or_foe', 'within' => 2,
+                    'terrain' => %w[vein difficult defensive impassable],)
+    end
+
+    it 'reads a definition, and which team it concerns' do
+      text = "Applies【Divine Vein (Hell)】to foe's space and each space diagonally adjacent to foe's space for 1 turn." \
+             "\n\n【Divine Vein (Hell)】\nApplies the following effects on space:\nActs as difficult terrain for foes. " \
+             'Inflicts Spd-5 on foes and foes suffer +10 damage during combat.'
+      space, terrain, combat = described_class.parse(text)['glossary']['Divine Vein (Hell)']
+      expect(space).to eq('space' => 'foes')
+      expect(terrain['effects'].first).to include('type' => 'difficult_terrain', 'within' => 0)
+      expect(combat['effects'].map { |effect| effect['type'] }).to eq(%w[inflict damage_taken])
+    end
+  end
+
+  it 'needs every condition of `if ..., if ...`' do
+    text = "If unit's HP ≥ 25%, if foe's HP ≥ 50%, grants Atk+5 to unit during combat."
+    expect(sentence(text)['if']).to include('all' => [include('value' => 25), include('value' => 50)])
+  end
 end

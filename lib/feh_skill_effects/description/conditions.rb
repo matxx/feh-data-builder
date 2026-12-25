@@ -61,6 +61,22 @@ module FehSkillEffects
          },],
         [/\A(?:the )?number of allies adjacent to unit #{COMPARE} (?<value>\d+)\z/o,
          ->(m) { { 'type' => 'adjacent_allies', 'op' => m[:op], 'value' => m[:value].to_i } },],
+        [/\Aany space within (?<spaces>\d+) spaces of (?<who>unit or foe|unit) has a Divine Vein effect applied(?<defensive>, is defensive terrain)?,? or counts as difficult (?:terrain, excluding impassable terrain|or impassable terrain for units other than flying)\z/,
+         lambda { |m|
+           { 'type' => 'near_terrain', 'who' => m[:who].tr(' ', '_'), 'within' => m[:spaces].to_i,
+             'terrain' => m[:defensive] ? %w[vein difficult defensive impassable] : %w[vein difficult], }
+         },],
+        [/\A#{WHO} is in a space where (?<own>allied|a) ?【?Divine Vein(?: \((?<vein>\w+)\)】?| effect) ?is applied\z/o,
+         ->(m) { { 'type' => 'on_vein', 'who' => m[:who], 'vein' => m[:vein], 'by' => m[:own] == 'allied' ? 'unit' : nil }.compact },],
+        [/\Aunit's space has (?<no>no|a) Divine Vein effect applied by unit's team(?: after combat)?\z/,
+         ->(m) { { 'type' => 'on_vein', 'who' => 'unit', 'by' => 'unit', 'negated' => m[:no] == 'no' || nil }.compact },],
+        [/\Athere is no ?#{Veins::NAME} ?currently applied by unit or allies\z/o,
+         ->(m) { { 'type' => 'no_vein', 'veins' => [m[:vein]] } },],
+        [/\Athere are no Divine Vein ice effects \(such as Ice or Icicle\) currently applied by unit or allies\z/,
+         ->(_) { { 'type' => 'no_vein', 'veins' => %w[Ice Icicle] } },],
+        [/\Aunit has entered combat during the current turn\z/, ->(_) { { 'type' => 'entered_combat_this_turn', 'who' => 'unit' } }],
+        [/\A#{WHO}'s HP #{COMPARE} (?<value>\d+)% after start-of-turn healing and damage effects are applied\z/o,
+         ->(m) { compare('hp_percent', { who: m[:who], op: m[:op], value: m[:value], start: nil }).merge('at' => 'after_start_of_turn') },],
         [/\A#{WHO} has (?<what>bonuses|penalties)\z/o, ->(m) { { 'type' => "has_#{m[:what]}", 'who' => m[:who] } }],
         [/\A#{WHO} can make a follow-up attack\z/o, ->(m) { { 'type' => 'can_follow_up', 'who' => m[:who] } }],
         [/\A#{WHO} cannot (?:perform|make) a follow-up attack\z/o, ->(m) { { 'type' => 'can_follow_up', 'who' => m[:who], 'negated' => true } }],
@@ -203,8 +219,19 @@ module FehSkillEffects
       end
 
       def parse_text(text)
-        atom(text) || join(text, ' or ', 'any') || join(text, ' and ', 'all') ||
+        atom(text) || nested(text) || join(text, ' or ', 'any') || join(text, ' and ', 'all') ||
           { 'type' => 'text', 'text' => text }
+      end
+
+      # `a Rally or movement Assist skill is used by unit, if there is no【Divine Vein (Ice)】...`: both
+      def nested(text)
+        return if text.match?(/ (?:or|and) if /)
+
+        first, *others = Text.split_top_level(text, /, (?=if )/)
+        return if others.empty?
+
+        nodes = [first, *others].map { |part| parse_text(part.delete_prefix('if ')) }
+        { 'all' => nodes } if nodes.none? { |node| node['type'] == 'text' }
       end
 
       def atom(text)

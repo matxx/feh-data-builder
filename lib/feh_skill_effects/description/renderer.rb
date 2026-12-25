@@ -28,6 +28,8 @@ module FehSkillEffects
         'start_of_turn_1' => 'start of turn 1', 'after_action' => 'after action', 'after_canto' => 'after Canto',
         'before_combat' => 'before combat', 'after_start_of_turn' => 'after start-of-turn effects',
         'after_start_of_phase' => 'after start-of-turn effects (player/enemy phase)',
+        'after_action_or_raid_defense' => 'after action (or start of enemy phase in Aether Raids defense)',
+        'after_action_and_canto' => 'after action and after Canto',
         'after_start_of_enemy_phase' => 'after start-of-turn effects (enemy phase)',
       }.freeze
       SCOPES = { 'combat' => nil, 'next_action' => 'until next action', 'turn' => 'for 1 turn',
@@ -95,6 +97,9 @@ module FehSkillEffects
         case node['type']
         when 'initiates' then "#{who}{initiates}"
         when 'hp_percent' then "#{who} HP #{node['op']} #{node['value']}%"
+        when 'near_terrain' then "#{node['terrain'].map { |kind| TERRAINS[kind] }.join('/')} ≤#{node['within']} of #{WHO.fetch(node['who'], '{unit} or {foe}')}"
+        when 'on_vein' then "#{who} #{'not ' if node['negated']}on #{'allied ' if node['by']}[Divine Vein#{" (#{node['vein']})" if node['vein']}]"
+        when 'no_vein' then "no allied [Divine Vein (#{node['veins'].join('/')})]"
         when 'any_ally_hp' then "{ally} HP #{node['op']} #{node['value']}%"
         when 'hp_full' then "#{who} HP #{'not ' unless node['full']}full"
         when 'stat_compare' then stat_compare(node)
@@ -141,6 +146,7 @@ module FehSkillEffects
         when 'special_damage_percent' then "+#{node['percent']}% damage (Special)"
         when 'special_drain' then "{unit} heal #{node['percent']}% of damage dealt"
         when 'special_aoe' then "area damage #{node['percent']}% of ({unit} Atk - {foe} Def/Res) before combat"
+        when 'apply_vein' then "[Divine Vein (#{node['vein']})] #{vein_area(node['area'])} for #{node['turns']} turn#{'s' if node['turns'] > 1}"
         when 'prevent_warp' then "{foes}#{" range #{node['range']}" if node['range']} cannot warp ≤#{node['within']} of {unit}"
         when 'great_talent' then "#{target(node['target'])} #{stats(node['stats'])} [Great Talent]+#{node['value']}"
         when 'stats' then "#{stats(node['stats'])}+#{node['value']}"
@@ -164,7 +170,7 @@ module FehSkillEffects
         when 'guidance' then "{allies} ≤#{node['ally_within']} warp ≤#{node['within']} of {unit}"
         when 'warp'
           of = node['of'] ? WHO.fetch(node['of'], node['of']) : "{ally}#{" ≤#{node['ally_within']}" if node['ally_within']}"
-          "warp ≤#{node['within']} of #{of}"
+          "warp ≤#{node['within']} of #{of}#{' on [Divine Vein]' if node['vein']}"
         when 'damage_scale' then "damage from #{WHO[node['who']]} ×#{node['percent']}%"
         when 'precombat_heal' then "{unit} heal #{value(node['value'])} as combat begins"
         when 'damage_taken' then "#{WHO[node['who']]} suffers +#{value(node['value'])} damage"
@@ -173,6 +179,20 @@ module FehSkillEffects
         when 'text' then node['text']
         else node['type'].tr('_', ' ') + (node['count'] ? " #{node['count']}" : '') + (node['what'] ? " #{node['what'].tr('_', ' ')}" : '')
         end
+      end
+
+      TERRAINS = { 'vein' => 'Divine Vein', 'difficult' => 'difficult terrain', 'defensive' => 'defensive terrain',
+                   'impassable' => 'impassable terrain', }.freeze
+
+      def vein_area(area)
+        of = WHO.fetch(area['of'], area['of'])
+        of += " with lowest #{stat_name(area['lowest'])}" if area['lowest']
+        return "#{area['line']}×#{area['rows']} on #{of}" if area['line']
+        return "on and diagonal to #{of}" if area['diagonal']
+        return "=#{area['at']} of #{of}" if area['at']
+        return "≤#{area['within']} of #{of}" if area['within']
+
+        "#{area['square'] ? 'square' : 'cross'} #{area['square'] || area['cross']}×#{area['square'] || area['cross']} on #{of}"
       end
 
       # `per attack`: every attack of the combat; `per unit's attack`: only the attacks of unit

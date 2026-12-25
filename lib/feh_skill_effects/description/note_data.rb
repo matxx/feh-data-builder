@@ -10,6 +10,8 @@ module FehSkillEffects
     # The notes stay as they are, for display.
     module NoteData
       VARIABLE = /\A(?:(?<case>.+?),? )?(?<name>[XYZ]) = (?<expr>.+)\z/
+      # `max 14; if <condition>, value is treated as 14`
+      TREATED_AS = /\A(?<case>if .+), (?:then the )?value is treated as (?<n>\d+)\z/
       USES = /\b(?<count>once|twice) per (?<per>combat|turn)\b/
       TURN_CASES = {
         /\Aon turn (?<n>\d+)\z/ => ->(m) { { 'type' => 'turn', 'op' => '=', 'value' => m[:n].to_i } },
@@ -50,6 +52,7 @@ module FehSkillEffects
       def read(node)
         texts = node['notes'].filter_map { |note| note.is_a?(String) ? note : note['text'] }
         NoteLimits.call(node, texts)
+        Veins.exclude(node, texts)
         texts.each do |text|
           variables(text).each { |name, definition| (node['variables'] ||= {})[name] = definition }
           if (match = USES.match(text))
@@ -59,13 +62,9 @@ module FehSkillEffects
         end
       end
 
-      # `calculates X based on number of allies adjacent to unit: 0 allies grants +10; 1 ally grants +8; ...`
-      TABLE = /\Acalculates (?<name>[XYZ]) based on (?:the )?number of (?<what>[^:]+): (?<rows>[^.]+)/i
-      TABLE_ROW = /\A(?<op>[≥≤])?(?<n>\d+)(?: [a-z ]+?)? grants \+(?<value>\d+)\z/
-
       # `if foe's Def > unit's Def, X = 10 + difference between Def stats × 2; otherwise, X = 10; max 30`
       def variables(text)
-        return table(TABLE.match(text)) if TABLE.match?(text)
+        return NoteTable.read(text) if NoteTable::TABLE.match?(text)
 
         result = {}
         last = nil
@@ -74,24 +73,20 @@ module FehSkillEffects
             last = match[:name]
             definition = result[last] ||= { 'cases' => [] }
             definition['cases'] << variable_case(match[:case], match[:expr].delete_suffix('.'))
-          elsif last && part.match?(Values::LIMITS)
-            result[last].merge!(Values.limits(part))
+          elsif last
+            complete(result[last], part)
           end
         end
         result
       end
 
-      # => { 'X' => { 'count' => { 'who' => 'allies', 'within' => 1 }, 'cases' => [{ 'if' => { 'op' => '=', 'value' => 0 },
-      #    'value' => 10 }, ...] } }; the condition compares the count
-      def table(match)
-        rows = match[:rows].split('; ').map { |row| TABLE_ROW.match(row.strip) }
-        return {} if rows.any?(&:nil?)
-
-        cases = rows.map do |row|
-          { 'if' => { 'op' => row[:op] || '=', 'value' => row[:n].to_i },
-            'value' => { 'expr' => row[:value], 'formula' => row[:value].to_i }, }
+      # what follows the definition of a variable: its limits, or the case which replaces the others
+      def complete(definition, part)
+        if (match = TREATED_AS.match(part))
+          definition['cases'].unshift(variable_case(match[:case], match[:n]))
+        elsif part.match?(Values::LIMITS)
+          definition.merge!(Values.limits(part))
         end
-        { match[:name] => { 'count' => Targets.parse(match[:what]), 'cases' => cases } }
       end
 
       def variable_case(condition, expr)

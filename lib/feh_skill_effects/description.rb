@@ -14,6 +14,7 @@ module FehSkillEffects
   # Whatever is not understood stays as `{ 'type' => 'text', 'text' => ... }`, so nothing is lost.
   module Description
     PLAYER_PHASE = 'After start-of-turn effects trigger on player phase'
+    AFTER_ACTION = 'After unit acts (if Canto triggers, after Canto)'
     TIMINGS = {
       "#{PLAYER_PHASE}, and after start-of-turn effects trigger on enemy phase (except for in Summoner Duels)" =>
         'after_start_of_phase',
@@ -28,7 +29,11 @@ module FehSkillEffects
       'At start of turn and after unit acts' => 'start_of_turn_and_after_action',
       'At start of turn, and after unit acts' => 'start_of_turn_and_after_action',
       'At start of turn or after unit acts or triggers Canto' => 'start_of_turn_and_after_action',
-      'After unit acts (if Canto triggers, after Canto)' => 'after_action',
+      "#{AFTER_ACTION} or, if defending in Aether Raids, at the start of enemy phase" =>
+        'after_action_or_raid_defense',
+      'After unit acts (if Canto triggers, then after unit acts and again after unit moves with Canto)' =>
+        'after_action_and_canto',
+      AFTER_ACTION => 'after_action',
       'After Canto (including cases where action is ended due to Canto Control)' => 'after_canto',
       'After Canto' => 'after_canto',
       'After unit acts' => 'after_action',
@@ -40,6 +45,7 @@ module FehSkillEffects
       'At the start of turn' => 'start_of_turn',
       'At start of player phase or enemy phase' => 'start_of_phase',
       'At start of player phase' => 'start_of_player_phase',
+      'At start of enemy phase (except for in Pawns of Loki)' => 'start_of_enemy_phase',
       'At start of enemy phase' => 'start_of_enemy_phase',
       'At the start of enemy phase' => 'start_of_enemy_phase',
       'At start of combat' => 'start_of_combat',
@@ -54,6 +60,7 @@ module FehSkillEffects
       'after combat' => 'after_combat', 'when Canto triggers' => 'canto_triggers',
       'when Special triggers' => 'special_triggers', 'at start of combat' => 'start_of_combat',
       'during combat' => 'combat', 'before combat this unit initiates' => 'before_combat',
+      'after unit acts (if Canto triggers, after Canto)' => 'after_action',
     }.freeze
     LATE_TIMING = /, (?<timing>#{Regexp.union(LATE_TIMINGS.keys)})\z/
     # `For unit and allies within 2 spaces of unit, <effects>`
@@ -73,6 +80,7 @@ module FehSkillEffects
       'only highest value applied; does not stack' => 'no_stack',
       'That turn only.' => 'that_turn',
       'Excludes unit.' => 'excludes_unit',
+      'Does not trigger in Pawns of Loki.' => 'not_in_pawns_of_loki',
     }.freeze
 
     # explanation sentences repeated by many skills: { sentence => code }
@@ -116,9 +124,13 @@ module FehSkillEffects
       segments = Text.segment(text)
       parsed = {
         'body' => segments[:body].map { |paragraph| paragraph(paragraph) },
-        'glossary' => segments[:glossary].transform_values { |definition| paragraph(definition) },
+        'glossary' => segments[:glossary].to_h { |term, text| [term, definition(term, text)] },
       }
       NoteData.call(Typing.call(parsed))
+    end
+
+    def definition(term, text)
+      term.start_with?('Divine Vein') ? Veins.definition(text) { |own| paragraph(own) } : paragraph(text)
     end
 
     STYLE_FRAME = /^―{3,}(?: (?<name>.+?) ―{3,})?$/
@@ -172,9 +184,14 @@ module FehSkillEffects
     # the clauses joined in a sentence: `, and also, `, `, and if ...`, `, and when ...`, `; if ...`
     ALSO = /, and also, |,? and (?=if[ 【]|when |after combat, |at start of combat, )|; (?=if )/
 
+    # written with and without its commas
+    RAID = 'if defending in Aether Raids, at the start of enemy phase'
+    RAID_DEFENSE = /(?<=\A#{Regexp.escape(AFTER_ACTION)}),? or,? #{RAID}, /
+
     # `[At start of combat, ][if <conditions>, ]<effects>[, and also, <clause>]`
     def clause(text)
       node = {}
+      text = text.sub(RAID_DEFENSE, " or, #{RAID}, ")
       if (match = TIMING.match(text))
         node['timing'] = TIMINGS.fetch(TIMINGS.keys.find { |key| key.casecmp?(match[:timing]) })
         text = match.post_match
@@ -234,6 +251,8 @@ module FehSkillEffects
 
     def effects(text, node)
       text = text.gsub(SECOND_COUNT, '\k<first> and grants ').sub(/ally's first follow-up(?= during)/, '\0 attack')
+      # `applies【Divine Vein (Icicle)】to ..., and【Divine Vein (Vert)】to ...`
+      text = text.gsub(/, and ?(?=【Divine Vein)/, ', and applies ')
       text = text.gsub(FOLLOW_UPS_AND_CHARGE, ' and \k<prevent> and neutralizes effects that \k<grant>')
       parts = Text.split_top_level(text, /,? and (?=#{Vocabulary::EFFECT_START})|, (?=#{Vocabulary::EFFECT_START})/o)
       unscoped = []
@@ -272,6 +291,9 @@ module FehSkillEffects
         return effect("#{match[:verb]} \"#{match[:effect]}\" #{match[:rest]}")
       end
 
+      vein = Veins.parse(part)
+      return vein if vein
+
       scopes = []
       part = strip_scopes(part, scopes)
       part, notes = split_notes(part)
@@ -303,6 +325,7 @@ module FehSkillEffects
 
     def note(text)
       return { 'type' => NOTES[text] } if NOTES.key?(text)
+      return { 'type' => 'divine_vein_rules' } if text.start_with?('Divine Vein effects do not stack; ')
 
       { 'type' => 'text', 'text' => text }
     end

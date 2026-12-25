@@ -120,6 +120,9 @@ A tree of `all`, `any`, `not`, and atoms:
 | `support` | `who` | ally has a support with unit |
 | `any_ally_hp` | `op`, `value` | an ally's HP ≤ 80%; `that_ally` is then this ally |
 | `stat_sum_compare` | `who`, `stats`, `op`, `other`, `other_stats`, `plus` | unit's Def+Res ≥ foe's Def+Res |
+| `near_terrain` | `who` (`unit`, `unit_or_foe`), `within`, `terrain` (`vein`, `difficult`, `defensive`, `impassable`) | any space within 2 spaces of unit has a Divine Vein effect applied or counts as difficult terrain |
+| `on_vein` | `who`, `vein`, `by` (`unit`: applied by its team), `negated` | unit is in a space where a Divine Vein effect is applied |
+| `no_vein` | `veins` | there is no 【Divine Vein (Ice)】 currently applied by unit or allies |
 | `first_combat_of_turn` | `who`, `by` | it is unit's first combat initiated by foe this turn |
 
 `who` is a Target (below). `count` is a Count expression.
@@ -200,6 +203,17 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `pass` | |
 | `canto` | `kind`, `value` |
 | `cooldown_reset`, `refresh` | |
+
+**Divine Veins**
+
+`apply_vein` has `vein` (`Stone`), `turns`, `area` and the spaces it leaves out: `exclude` (`foes`, `destructible`,
+`warp_spaces`) and `exclude_vein`. An area has a center `of` (`unit`, `foe`, `target`, `nearest_foes`, with `lowest`: only
+those with the lowest Def or Res) and one shape: `within`, `at` (exactly this distance), `square`, `cross`, `line` (with
+the number of `rows`, across the direction of the attack), `diagonal`.
+
+The definition of a vein, in the glossary, starts with `{ "space": "allies" | "foes" }`: whom the space concerns. In the
+rest, `unit` is on the team which applied the vein, and the unit on the space is `unit` (`allies`) or `foe` (`foes`).
+Types only found there: `impassable`, `allies_can_enter`, `ally_hit_first`, `becomes_vein` (once destroyed).
 
 An item of `grant` or `inflict` can be an effect without a name (`grants "foe cannot make a follow-up attack"`):
 `{ "type": "effect", "effect": <its text>, "body": [<clause>, ...] }`, a status with its own definition.

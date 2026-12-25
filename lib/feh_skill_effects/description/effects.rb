@@ -115,6 +115,11 @@ module FehSkillEffects
                                                                       'what' => 'unit_counter_prevention', },
         'unit can move through foes\' spaces' => { 'type' => 'pass' },
         'skill effect\'s Range is treated as 1' => { 'type' => 'range_treated_as', 'range' => 1 },
+        # the definitions of Divine Veins
+        'foe cannot warp from this space or into this space' => { 'type' => 'prevent_warp', 'within' => 0, 'from' => true },
+        'foes treat space as impassable terrain while status is active, but status is destructible' =>
+          { 'type' => 'impassable', 'who' => 'foes', 'destructible' => true },
+        'allies can move into and occupy space' => { 'type' => 'allies_can_enter' },
         'calculates each stat bonus independently' => { 'type' => 'stat_bonus_independent' },
         "if unit's HP > 1 and foe would reduce unit's HP to 0, unit survives with 1 HP" => { 'type' => 'miracle' },
         "foe can counterattack regardless of unit's range, or foe's Range is the same as the distance between unit and foe" =>
@@ -129,6 +134,13 @@ module FehSkillEffects
       GRAMMAR = [
         [/\Aunit can move to #{SPACE} (?:any|an?) (?:(?<moves>#{TargetNames::MOVES}) )?ally(?: within (?<ally>\d+) spaces(?: of unit)?)?\z/io,
          ->(m) { { 'type' => 'warp', 'within' => spaces(m), 'ally_within' => m[:ally]&.to_i, 'move' => TargetNames.move_types(m[:moves]) }.compact },],
+        [/\AActs as difficult terrain for foes(?: with Range = (?<range>\d))?\z/i,
+         ->(m) { { 'type' => 'difficult_terrain', 'who' => 'foes', 'within' => 0, 'range' => m[:range]&.to_i }.compact },],
+        [/\AWhen destroyed, it changes to ?#{Veins::NAME}\z/o, ->(m) { { 'type' => 'becomes_vein', 'vein' => m[:vein] } }],
+        [/\AIf any allies occupy spaces with Divine Vein \([A-Z][a-z]+\) applied, attacks targeting those spaces will hit the ally over destroying the Divine Vein\z/,
+         ->(_) { { 'type' => 'ally_hit_first' } },],
+        [/\AUnit can move to a space within (?<n>\d) spaces where a Divine Vein effect is applied\z/i,
+         ->(m) { { 'type' => 'warp', 'within' => m[:n].to_i, 'of' => 'unit', 'vein' => true } },],
         [/\Afoe suffers \+(?<n>#{AMOUNT}) damage from attacks\z/io, ->(m) { { 'type' => 'damage_taken', 'who' => 'foe', 'value' => Vocabulary.amount(m[:n]) } }],
         [/\Acalculates damage from (?<who>unit|foe)'s attacks at (?<n>\d+)%\z/i,
          ->(m) { { 'type' => 'damage_scale', 'who' => m[:who], 'percent' => m[:n].to_i } },],

@@ -26,6 +26,7 @@ module FehSkillEffects
         [/\A(?:(?<include>unit) and )?Pair Up cohort\z/, ->(m) { { 'who' => 'pair_up_cohort', 'include' => m[:include] }.compact }],
         [/\A(?<who>ally|foe)(?: on the enemy team)? with the highest (?<stats>(?:HP|Atk|Spd|Def|Res)(?:\+(?:Atk|Spd|Def|Res))*)(?: total)?\z/,
          ->(m) { { 'who' => m[:who], 'highest' => m[:stats].split('+').map { |stat| Vocabulary::STAT_NAMES.fetch(stat) } } },],
+        [/\Afoes that trigger Canto in this space\z/, ->(_) { { 'who' => 'foes', 'canto_here' => true } }],
         [/\A(?<who>allies|foes) in cardinal directions of unit\z/, ->(m) { { 'who' => m[:who], 'cardinal' => true } }],
         [/\A(?<who>foes) in cardinal directions with (?<stat>Atk|Spd|Def|Res) (?<op>[<>≤≥]) unit's (?:Atk|Spd|Def|Res)\z/,
          ->(m) { { 'who' => m[:who], 'cardinal' => true, 'filter' => { 'stat' => Vocabulary.stats(m[:stat]).first, 'op' => m[:op] } } },],
