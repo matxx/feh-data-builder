@@ -11,8 +11,8 @@ module FehSkillEffects
     # The notes stay as they are, for display.
     module NoteData
       VARIABLE = /\A(?:(?<case>.+?),? )?(?<name>[XYZ]) = (?<expr>.+)\z/
-      # `max 14; if <condition>, value is treated as 14`
-      TREATED_AS = /\A(?<case>if .+), (?:then the )?value is treated as (?<n>\d+)\z/
+      # `max 14; if <condition>, value is treated as 14`, `Y = ...; max 3; if <condition>, Y is treated as 3`
+      TREATED_AS = /\A(?<case>if .+), (?:then the )?(?:value|[XYZ]) is treated as (?<n>\d+)\z/
       USES = /\b(?<count>once|twice) per (?<per>combat|turn)\b/
       TURN_CASES = {
         /\Aon turn (?<n>\d+)\z/ => ->(m) { { 'type' => 'turn', 'op' => '=', 'value' => m[:n].to_i } },

@@ -649,6 +649,13 @@ RSpec.describe FehSkillEffects::Description do
       expect(sentence(text)['effects'].first['items'].first['value'])
         .to include('max' => 14, 'treated_as' => { 'if' => { 'type' => 'savior', 'who' => 'unit' }, 'value' => 14 })
     end
+
+    it 'reads the variable it replaces' do
+      text = 'Unit deals +Y damage during combat (Y = number of allies within 3 spaces of unit; max 3; if unit ' \
+             'triggers Savior, Y is treated as 3).'
+      expect(sentence(text)['variables']['Y']['cases'].first)
+        .to include('if' => { 'type' => 'savior', 'who' => 'unit' }, 'value' => include('formula' => 3))
+    end
   end
 
   describe 'movement after combat' do
