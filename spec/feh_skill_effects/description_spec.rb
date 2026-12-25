@@ -60,6 +60,16 @@ RSpec.describe FehSkillEffects::Description do
       expect(item_types('Grants HP+3, Spd/Def+1.')).to eq(%w[permanent_stats permanent_stats])
     }
 
+    it 'reads the stats of a weapon written on unit' do
+      effects = sentence('Grants Def+5 and inflicts Spd-8 on unit.')['effects']
+      expect(effects.last['items'].map { |item| item['type'] }).to eq(%w[permanent_stats])
+    end
+
+    it 'reads a stat of a sentence with other effects as an in-combat change' do
+      expect(item_types('Inflicts Spd/Def-4 on foe and deals damage during combat = 20% of the greater of ' \
+                        "unit's Spd or Def.")).to eq(%w[stat_change])
+    end
+
     it 'reads a visible bonus' do
       expect(item_types('At start of turn, grants Atk+6 to allies within 2 spaces of unit for 1 turn.'))
         .to eq(%w[bonus])
@@ -70,6 +80,12 @@ RSpec.describe FehSkillEffects::Description do
                         'Special cooldown charge +1 to unit per attack during combat.'))
         .to eq(%w[stat_change])
     end
+  end
+
+  it 'reads the stats of a combat sentence as a grant to unit' do
+    expect(sentence('Grants Atk/Spd/Def/Res+4 during combat.')['effects'])
+      .to eq([{ 'type' => 'grant', 'target' => { 'who' => 'unit' },
+                'items' => [{ 'type' => 'stat_change', 'stats' => %w[atk spd def res], 'value' => 4 }], }])
   end
 
   describe 'a list of statuses on an area' do

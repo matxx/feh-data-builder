@@ -297,14 +297,17 @@ module FehSkillEffects
         items = Text.split_top_level(match[:items], /,? and(?= |【) ?|, ?/).map { |item| item(item) }
         return if items.any?(&:nil?)
 
-        verb = match[:verb].downcase
-        node = { 'type' => verb == 'grants' ? 'grant' : 'inflict', 'items' => items }
-        node['target'] = if implicit
-                           { 'who' => verb == 'grants' ? 'unit' : 'foe' }
-                         else
-                           Targets.parse(match[:target])
-                         end
+        type = match[:verb].casecmp?('grants') ? 'grant' : 'inflict'
+        node = { 'type' => type, 'items' => items, 'target' => grant_target(match, type, implicit) }
+        # read and removed by `Typing`: a passive's stats are written without a target
+        node['implicit'] = true if implicit
         node
+      end
+
+      def grant_target(match, type, implicit)
+        return Targets.parse(match[:target]) unless implicit
+
+        { 'who' => type == 'grant' ? 'unit' : 'foe' }
       end
 
       def cooldown_count(match)

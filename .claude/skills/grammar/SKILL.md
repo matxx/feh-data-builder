@@ -19,16 +19,17 @@ sentences fully understood. Work in small batches and commit each one.
 
 ## Loop
 
-1. **Coverage.** Run `bin/coverage` (to write if missing: parses every distinct description of
-   `files/assets/USEN/Message/Data/` and `files/assets/Common/SRPG/Skill/`, prints the sentences and skills fully
-   understood, then the most frequent unknown parts per kind: condition, effect, target, note). Note the numbers.
+1. **Coverage.** Run `bin/coverage --recent=100` (skills of the 100 most recent heroes first; without the option,
+   all skills): sentences and skills fully understood, passive stats matching the records, then the most frequent
+   unknown parts per kind (condition, effect, target, note). Note the numbers.
 2. **Pick** the most frequent unknown parts (count first), a handful of the same kind.
 3. **Read their context**: the full sentences and skills using them, and the record fields of these skills.
 4. **Extend** the grammar (`conditions.rb`, `effects.rb`, `targets.rb`, `vocabulary.rb`), the renderer and `check.rb`
    when the record holds the number. Never map text to a loose type: follow the design tables.
 5. **Spec** each new phrase in `spec/` with a real sentence of the game.
-6. **Check**: `bundle exec rspec` and `bundle exec rubocop` pass, coverage did not drop for any kind, and the
-   renderer output of the skills already understood did not change unless intended.
+6. **Check**: `bundle exec rspec` and `bundle exec rubocop` pass, coverage did not drop for any kind, the
+   passive stats printed by `bin/coverage` still all match the records, and the renderer output of the skills
+   already understood did not change unless intended.
 7. **Commit** as the repo's local identity (`matxx`), message: what is understood now and the new numbers.
    Before committing, grep the staged diff for local paths and personal details: none may be committed.
 8. Report the numbers to the user, then go back to 1.

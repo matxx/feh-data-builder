@@ -16,6 +16,8 @@ if recent
   entries = entries.select { |entry| ids.include?(entry['id']) }
 end
 coverage = FehSkillEffects::Coverage.new(entries)
+records = assets.skills.to_h { |skill| [skill['id_tag'], skill] }
+passive = FehSkillEffects::PassiveStatsCheck.new(entries, records)
 
 def percent(part, total) = format('%.1f%%', 100.0 * part / total)
 
@@ -23,6 +25,8 @@ puts "sentences understood: #{coverage.understood}/#{coverage.sentences} " \
      "(#{percent(coverage.understood, coverage.sentences)})"
 puts "skills understood: #{coverage.skills_understood}/#{coverage.skills} " \
      "(#{percent(coverage.skills_understood, coverage.skills)})"
+puts "passive stats matching the records: #{passive.checked - passive.mismatches.size}/#{passive.checked}"
+passive.mismatches.first(count).each { |id, read, expected| puts "  #{id}: read #{read}, record #{expected}" }
 coverage.unknown.each do |kind, parts|
   parts = parts.select { |text, _| text.start_with?(prefix) } if prefix
   puts "== #{kind} (#{parts.size} distinct, #{parts.values.sum})"
