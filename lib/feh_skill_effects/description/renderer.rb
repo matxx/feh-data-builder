@@ -24,7 +24,7 @@ module FehSkillEffects
         'start_of_enemy_phase' => 'start of enemy phase', 'start_of_combat' => 'start of combat',
         'after_combat' => 'after combat', 'combat' => nil, 'special_triggers' => 'when Special triggers',
         'start_of_odd_turn' => 'start of odd turns', 'start_of_even_turn' => 'start of even turns',
-        'start_of_turn_1' => 'start of turn 1', 'after_action' => 'after action',
+        'start_of_turn_1' => 'start of turn 1', 'after_action' => 'after action', 'after_canto' => 'after Canto',
       }.freeze
       SCOPES = { 'combat' => nil, 'next_action' => 'until next action', 'turn' => 'for 1 turn',
                  'after_combat' => 'after combat', }.freeze
@@ -113,6 +113,10 @@ module FehSkillEffects
         when 'grant', 'inflict'
           "#{target(node['target'])} #{'additional ' if node['additional']}" \
           "#{node['items'].map { |item| item(item, node['type']) }.join(', ')}"
+        when 'attack_area' then "attack foes ≤#{node['within']} and #{node['rows']}×#{node['rows']}, any range"
+        when 'difficult_terrain' then "spaces #{node['area'].sub('unit', '{unit}')}: difficult terrain for {foes}"
+        when 'self_damage' then "{unit} takes #{value(node['value'])} damage at start of combat"
+        when 'damage_cap' then "damage from {foe} max #{node['value']}"
         when 'great_talent' then "#{target(node['target'])} #{stats(node['stats'])} [Great Talent]+#{node['value']}"
         when 'stats' then "#{stats(node['stats'])}+#{node['value']}"
         when 'keyword' then "[#{node['keyword']}]#{" #{target(node['target'])}" if node['target']}"
@@ -198,7 +202,8 @@ module FehSkillEffects
         scope = SCOPES[node['scope']]
         of = node['of'] && " of #{WHO.fetch(node['of'], node['of'].tr('_', ' '))}"
         splash = node['splash'] && " +{foes} ≤#{node['splash']}"
-        "#{include}#{who}#{area}#{of}#{splash}#{' on map' if node['map']}#{" (#{scope})" if scope}"
+        filter = node['filter'] && " with #{stat_name(node['filter']['stat'])} #{node['filter']['op']} {unit}"
+        "#{include}#{who}#{area}#{of}#{splash}#{' on map' if node['map']}#{filter}#{" (#{scope})" if scope}"
       end
     end
   end

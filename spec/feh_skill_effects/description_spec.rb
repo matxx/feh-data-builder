@@ -122,6 +122,21 @@ RSpec.describe FehSkillEffects::Description do
         .to eq("- start of player/enemy phase:\n  - closest {foes} +{foes} ≤2 Atk/Spd-5 (until next action)")
     end
 
+    it 'reads a target filtered by a stat' do
+      expect(render("For foes on the map whose Res < unit's Res at start of combat, inflicts Atk/Res-5 during " \
+                    'combat.')).to eq("- for {foes} on map with Res < {unit}:\n  - {foe} Atk/Res-5")
+    end
+
+    it 'reads the after-Canto timing' do
+      expect(render('After Canto, if unit entered combat on the current turn, grants another action to unit.'))
+        .to eq("- after Canto, if {unit} entered combat this turn:\n  - another action")
+    end
+
+    it 'reads a Style that attacks an area' do
+      expect(render('Unit can attack foes within 6 spaces of unit and 3 rows or 3 columns centered on unit ' \
+                    "regardless of unit's range.")).to eq('- attack foes ≤6 and 3×3, any range')
+    end
+
     it 'reads the after-action timing' do
       expect(render('After unit acts (if Canto triggers, after Canto), grants【Canto (1)】to unit.'))
         .to eq("- after action:\n  - {unit} [Canto (1)]")

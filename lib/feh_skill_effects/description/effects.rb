@@ -76,6 +76,14 @@ module FehSkillEffects
           { 'type' => 'neutralize', 'what' => 'foe_non_special_damage_reduction' },
         'unit can counterattack before foe\'s first attack' => { 'type' => 'vantage' },
         'unit can make a follow-up attack before foe\'s next attack' => { 'type' => 'desperation' },
+        "neutralizes effects that prevent ally's counterattacks" => { 'type' => 'neutralize',
+                                                                      'what' => 'ally_counter_prevention', },
+        'neutralizes effects that inflict "Special cooldown charge -X" on unit or ally' =>
+          { 'type' => 'neutralize', 'what' => 'special_charge_penalty', 'who' => 'unit_or_ally' },
+        'neutralizes bonuses (from skills like Fortify, Rally, etc.) on foe' =>
+          { 'type' => 'neutralize', 'what' => 'bonuses', 'who' => 'foe' },
+        "calculates their damage using the lower of foe's Def or Res" => { 'type' => 'lower_def_res' },
+        "reduces damage from foe's attacks to a maximum of 1" => { 'type' => 'damage_cap', 'value' => 1 },
         "neutralizes effects that prevent unit's counterattacks" => { 'type' => 'neutralize',
                                                                       'what' => 'unit_counter_prevention', },
         'unit can move through foes\' spaces' => { 'type' => 'pass' },
@@ -181,6 +189,12 @@ module FehSkillEffects
          lambda { |m|
            { 'type' => 'special_charge', 'value' => Vocabulary.amount(m[:n]), 'target' => { 'who' => 'unit' } }
          },],
+        [/\AUnit can attack foes within (?<n>\d+) spaces of unit and (?<rows>\d+) rows or \d+ columns centered on unit regardless of unit's range\z/i,
+         ->(m) { { 'type' => 'attack_area', 'within' => m[:n].to_i, 'rows' => m[:rows].to_i } },],
+        [/\ASpaces (?<area>diagonally adjacent to unit|within \d+ spaces of unit) act as difficult terrain for foes\z/i,
+         ->(m) { { 'type' => 'difficult_terrain', 'area' => m[:area] } },],
+        [/\ADeals damage to unit as combat begins = (?<expr>.+)\z/i,
+         ->(m) { { 'type' => 'self_damage', 'value' => Values.parse(m[:expr]) } },],
         [/\AUnit can attack foes (?<n>\d) spaces away\z/i, lambda { |m|
           { 'type' => 'attack_range', 'range' => m[:n].to_i }
         },],

@@ -45,6 +45,8 @@ module FehSkillEffects
         [/\A(?:closest|nearest) foes and (?:any )?foes? within (?<spaces>\d+) spaces of those foes\z/,
          ->(m) { { 'who' => 'nearest_foes', 'splash' => m[:spaces].to_i } },],
         [/\A(?<who>allies|foes) on the map\z/, ->(m) { { 'who' => m[:who], 'map' => true } }],
+        [/\A(?<who>allies|foes) on the map whose (?<stat>Atk|Spd|Def|Res) (?<op>[<>≤≥]) unit's (?:Atk|Spd|Def|Res)(?: at start of combat)?\z/,
+         ->(m) { { 'who' => m[:who], 'map' => true, 'filter' => { 'stat' => Vocabulary.stats(m[:stat]).first, 'op' => m[:op] } } },],
       ].freeze
 
       module_function
