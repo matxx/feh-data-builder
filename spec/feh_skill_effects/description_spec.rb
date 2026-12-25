@@ -403,6 +403,41 @@ RSpec.describe FehSkillEffects::Description do
       .to include('type' => 'guidance', 'within' => 1, 'ally_within' => 4)
   end
 
+  it 'reads what hinders the movement of foes' do
+    expect(effects('Spaces diagonally adjacent to unit act as difficult terrain for foes.'))
+      .to eq([{ 'type' => 'difficult_terrain', 'who' => 'foes', 'diagonal' => true }])
+    expect(effects("If unit's HP ≥ 50%, foes cannot move through spaces adjacent to unit."))
+      .to eq([{ 'type' => 'obstruct', 'who' => 'foes', 'within' => 1 }])
+    expect(effects('Foes cannot warp into spaces within 4 spaces of unit.'))
+      .to eq([{ 'type' => 'prevent_warp', 'within' => 4 }])
+    expect(effects('Unit can move 1 extra space.').first['target']).to eq('who' => 'unit')
+  end
+
+  it 'reads the allies of some move types' do
+    march = 'At start of turn, if unit is adjacent to an armored ally, unit and adjacent armored allies can move 1 ' \
+            'extra space.'
+    expect(sentence(march)['if']).to include('type' => 'near_ally', 'within' => 1, 'move' => 'armored')
+    expect(effects(march).first['target'])
+      .to eq('who' => 'allies', 'include' => 'unit', 'within' => 1, 'move' => 'armored')
+    orders = 'At start of turn, grants "unit can move 1 extra space" to infantry, armored, and cavalry ' \
+             'allies within 2 spaces.'
+    expect(effects(orders).first['target'])
+      .to eq('who' => 'allies', 'within' => 2, 'move' => %w[infantry armored cavalry])
+  end
+
+  it 'reads the warps with some move types' do
+    expect(effects('Unit can move to a space adjacent to a flying ally within 2 spaces.'))
+      .to eq([{ 'type' => 'warp', 'within' => 1, 'ally_within' => 2, 'move' => 'flying' }])
+    expect(effects('Infantry and armored allies within 2 spaces can move to a space adjacent to unit.'))
+      .to eq([{ 'type' => 'guidance', 'within' => 1, 'ally_within' => 2, 'move' => %w[infantry armored] }])
+  end
+
+  it 'reads the warp to a wounded ally' do
+    node = sentence("If an ally's HP ≤ 80%, unit can move to a space adjacent to that ally.")
+    expect(node).to include('if' => { 'type' => 'any_ally_hp', 'op' => '≤', 'value' => 80 },
+                            'effects' => [{ 'type' => 'warp', 'within' => 1, 'of' => 'that_ally' }],)
+  end
+
   it 'reads the damage reduced which the next attack deals' do
     text = "If unit is within 3 spaces of an ally, reduces damage from foe's first attack by 7 during combat, and " \
            "unit's next attack deals damage = total damage reduced from foe's first attack " \

@@ -101,6 +101,7 @@ module FehSkillEffects
           { 'type' => 'neutralize', 'what' => 'follow_up_blockers' },
         "when unit is in combat, foes' Savior effects will not trigger" => { 'type' => 'disable_foe_savior' },
         "foe's attacks deal +10 damage" => { 'type' => 'damage_taken', 'value' => 10, 'who' => 'unit' },
+        'foes cannot move through spaces adjacent to unit' => { 'type' => 'obstruct', 'who' => 'foes', 'within' => 1 },
         "unit's HP cannot be healed" => { 'type' => 'prevent_heal', 'who' => 'unit' },
         "neutralizes effects that prevent ally's counterattacks" => { 'type' => 'neutralize',
                                                                       'what' => 'ally_counter_prevention', },
@@ -126,8 +127,8 @@ module FehSkillEffects
       # `a space adjacent to`, `any space within 2 spaces of`
       SPACE = '(?:a|any) space (?:(?<adjacent>adjacent to)|within (?<within>\d+) spaces of)'
       GRAMMAR = [
-        [/\Aunit can move to #{SPACE} (?:any|an) ally(?: within (?<ally>\d+) spaces(?: of unit)?)?\z/io,
-         ->(m) { { 'type' => 'warp', 'within' => spaces(m), 'ally_within' => m[:ally]&.to_i }.compact },],
+        [/\Aunit can move to #{SPACE} (?:any|an?) (?:(?<moves>#{TargetNames::MOVES}) )?ally(?: within (?<ally>\d+) spaces(?: of unit)?)?\z/io,
+         ->(m) { { 'type' => 'warp', 'within' => spaces(m), 'ally_within' => m[:ally]&.to_i, 'move' => TargetNames.move_types(m[:moves]) }.compact },],
         [/\Afoe suffers \+(?<n>#{AMOUNT}) damage from attacks\z/io, ->(m) { { 'type' => 'damage_taken', 'who' => 'foe', 'value' => Vocabulary.amount(m[:n]) } }],
         [/\Acalculates damage from (?<who>unit|foe)'s attacks at (?<n>\d+)%\z/i,
          ->(m) { { 'type' => 'damage_scale', 'who' => m[:who], 'percent' => m[:n].to_i } },],
@@ -135,8 +136,11 @@ module FehSkillEffects
          ->(m) { { 'type' => 'precombat_heal', 'value' => Values.stat_share(m[:n].to_i, 'unit', 'hp') } },],
         [/\Arestores (?<expr>[XYZ] × \d+) HP(?: to unit)?\z/i,
          ->(m) { { 'type' => 'heal', 'value' => Values.parse(m[:expr]), 'target' => { 'who' => 'unit' } } },],
-        [/\Aallies within (?<ally>\d+) spaces(?: of unit)? can move to #{SPACE} unit(?<free> without being affected by movement-obstruction effects from skills)?\z/io,
-         ->(m) { { 'type' => 'guidance', 'within' => spaces(m), 'ally_within' => m[:ally].to_i, 'unobstructed' => m[:free] && true }.compact },],
+        [/\A(?:(?<moves>#{TargetNames::MOVES}) )?allies within (?<ally>\d+) spaces(?: of unit)? can move to #{SPACE} unit(?<free> without being affected by movement-obstruction effects from skills)?\z/io,
+         lambda { |m|
+           { 'type' => 'guidance', 'within' => spaces(m), 'ally_within' => m[:ally].to_i, 'unobstructed' => m[:free] && true,
+             'move' => TargetNames.move_types(m[:moves]), }.compact
+         },],
         [/\Aunit can move to a space within (?<n>\d+) spaces of unit\z/i, ->(m) { { 'type' => 'warp', 'within' => m[:n].to_i, 'of' => 'unit' } }],
         [/\Aneutralizes (?<stats>stat penalties and )?(?<n>one|two|three|any) ?【?Penalty】?(?: effects?)?(?: on (?<who>unit))?\z/i,
          lambda { |m|
@@ -193,8 +197,8 @@ module FehSkillEffects
         [/\Agrants another action to (?<target>.+)\z/i, lambda { |m|
           { 'type' => 'another_action', 'target' => Targets.parse(m[:target]) }
         },],
-        [/\A(?<who>unit|target ally|target) can move (?<n>\d+) extra spaces?\z/i,
-         ->(m) { { 'type' => 'extra_movement', 'value' => m[:n].to_i, 'target' => Targets.parse(m[:who]) } },],
+        [/\A(?<who>unit|target ally|target|(?:unit and )?(?:adjacent )?#{TargetNames::MOVES} allies(?: within \d+ spaces)?) can move (?<n>\d+) extra spaces?\z/io,
+         ->(m) { { 'type' => 'extra_movement', 'value' => m[:n].to_i, 'target' => Targets.parse(m[:who].downcase) } },],
         [/\Aneutralizes (?<who>unit|foe)'s bonuses(?: \((?<stats>#{STATS})\))?\z/io,
          ->(m) { { 'type' => 'neutralize', 'what' => 'bonuses', 'who' => m[:who] } },],
         [/\Aneutralizes (?<who>unit|foe)'s bonuses to (?<stats>#{STATS})\z/io,
@@ -260,10 +264,11 @@ module FehSkillEffects
          },],
         [/\Afoes with Range = (?<range>\d) cannot warp into spaces within (?<n>\d+) spaces of unit\z/i,
          ->(m) { { 'type' => 'prevent_warp', 'range' => m[:range].to_i, 'within' => m[:n].to_i } },],
+        [/\Afoes cannot warp into spaces within (?<n>\d+) spaces of unit\z/i, ->(m) { { 'type' => 'prevent_warp', 'within' => m[:n].to_i } }],
         [/\AUnit can attack foes within (?<n>\d+) spaces of unit and (?<rows>\d+) rows or \d+ columns centered on unit regardless of unit's range\z/i,
          ->(m) { { 'type' => 'attack_area', 'within' => m[:n].to_i, 'rows' => m[:rows].to_i } },],
         [/\ASpaces (?<area>diagonally adjacent to unit|within \d+ spaces of unit) act as difficult terrain for foes\z/i,
-         ->(m) { { 'type' => 'difficult_terrain', 'area' => m[:area] } },],
+         ->(m) { { 'type' => 'difficult_terrain', 'who' => 'foes', **difficult_area(m[:area]) } },],
         [/\ADeals damage to unit as combat begins = (?<expr>.+)\z/i,
          ->(m) { { 'type' => 'self_damage', 'value' => Values.parse(m[:expr]) } },],
         [/\AUnit can attack foes (?<n>\d) spaces away\z/i, lambda { |m|
@@ -355,6 +360,10 @@ module FehSkillEffects
         when 'keyword' then potent_follow(node)
         else node
         end
+      end
+
+      def difficult_area(text)
+        text.start_with?('diagonally') ? { 'diagonal' => true } : { 'within' => text[/\d+/].to_i }
       end
 
       def spaces(match)

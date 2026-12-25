@@ -6,17 +6,6 @@ module FehSkillEffects
     #
     # => { 'who' => 'unit' | 'foe' | 'target' | 'allies' | 'foes' | ..., 'within' => 2, ... }
     module Targets
-      SINGLE = {
-        'unit' => 'unit', 'foe' => 'foe', 'target' => 'target', 'target ally' => 'target_ally',
-        'target foe' => 'foe', 'that ally' => 'that_ally', 'the ally' => 'that_ally', 'ally' => 'ally',
-        'that foe' => 'foe', 'all allies' => 'allies', 'all foes' => 'foes', 'those allies' => 'those_allies',
-        'those foes' => 'those_foes', 'those units' => 'those_units', 'them' => 'those_units', "unit's support partner" => 'support_partner',
-        'ally that has been dealt the most damage' => 'most_damaged_ally', 'unit or ally' => 'unit_or_ally',
-        'unit and target ally or unit and targeting ally' => 'unit_and_target', 'unit and target ally' => 'unit_and_target',
-        'target ally or targeting ally' => 'target_ally', 'unit and those allies' => 'unit_and_those_allies',
-        'unit and all allies' => 'unit_and_allies', 'nearest ally' => 'nearest_ally', 'closest foes' => 'nearest_foes', 'foes' => 'foes', 'allies' => 'allies', 'nearest foes' => 'nearest_foes',
-      }.freeze
-
       AREA = '(?:within (?<spaces>\d+) spaces? of (?<of>unit|foe|target|that foe|target ally)|' \
              'within (?<rows>\d+) rows or (?<columns>\d+) columns centered on (?<of>unit|foe|target)|' \
              '(?<adjacent>adjacent to (?<of>unit|foe|target)))'
@@ -59,6 +48,9 @@ module FehSkillEffects
          ->(m) { { 'who' => m[:who], 'map' => true, 'status' => m[:status].delete('【】').strip } },],
         [/\A(?<move>infantry|armored|cavalry|flying) (?<who>allies|foes) within (?<spaces>\d+) spaces(?: of unit)?\z/,
          ->(m) { { 'who' => m[:who], 'within' => m[:spaces].to_i, 'move' => m[:move] } },],
+        # several move types, or some with the unit
+        [/\A(?:(?<include>unit) and )?(?<adjacent>adjacent )?(?<moves>#{TargetNames::MOVES}) (?<who>allies|foes)(?: within (?<spaces>\d+) spaces(?: of unit)?)?\z/o,
+         ->(m) { moves(m) if m[:adjacent] || m[:spaces] },],
         [/\A(?<include>unit) and (?<who>allies) on the map\z/, ->(m) { { 'who' => m[:who], 'include' => 'unit', 'map' => true } }],
         [/\A(?<who>allies|foes) on the map\z/, ->(m) { { 'who' => m[:who], 'map' => true } }],
         [/\A(?<who>allies|foes) on the map whose (?<stat>Atk|Spd|Def|Res) (?<op>[<>≤≥]) unit's (?:Atk|Spd|Def|Res)(?: at start of combat)?\z/,
@@ -78,11 +70,12 @@ module FehSkillEffects
         if (scope = Description::SCOPE.match(text))
           return parse(scope.pre_match).merge('scope' => Description::SCOPES.fetch(scope[:scope]))
         end
-        return { 'who' => SINGLE[text] } if SINGLE.key?(text)
+        return { 'who' => TargetNames::ALL[text] } if TargetNames::ALL.key?(text)
 
         GRAMMAR.each do |pattern, builder|
           match = pattern.match(text)
-          return builder.is_a?(Symbol) ? send(builder, match) : builder.call(match) if match
+          target = match && (builder.is_a?(Symbol) ? send(builder, match) : builder.call(match))
+          return target if target
         end
         { 'who' => 'text', 'text' => text }
       end
@@ -101,6 +94,11 @@ module FehSkillEffects
         of = match.names.include?('of') && match[:of]
         target['of'] = of if of && of != 'unit'
         target
+      end
+
+      def moves(match)
+        { 'who' => match[:who], 'include' => match[:include], 'within' => match[:adjacent] ? 1 : match[:spaces].to_i,
+          'move' => TargetNames.move_types(match[:moves]), }.compact
       end
 
       def adjacent(match)

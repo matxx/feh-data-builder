@@ -18,6 +18,7 @@ module FehSkillEffects
         [/\A#{WHO} initiates combat\z/o, ->(m) { { 'type' => 'initiates', 'who' => m[:who] } }],
         [/\A#{WHO}'s HP #{COMPARE} (?<value>\d+)%(?<start> at start of combat)?\z/o,
          ->(m) { compare('hp_percent', m) },],
+        [/\Aan ally's HP #{COMPARE} (?<value>\d+)%\z/o, ->(m) { { 'type' => 'any_ally_hp', 'op' => m[:op], 'value' => m[:value].to_i } }],
         [/\A#{WHO}'s HP is (?<full>not )?full\z/o,
          ->(m) { { 'type' => 'hp_full', 'who' => m[:who], 'full' => m[:full].nil? } },],
         [/\A#{WHO}'s (?<stat>HP|Atk|Spd|Def|Res) #{COMPARE} (?<other>unit|foe)'s (?<stat2>HP|Atk|Spd|Def|Res)(?:(?<sign>[+-])(?<plus>\d+))?\z/o,
@@ -25,6 +26,8 @@ module FehSkillEffects
         [/\A#{WHO}'s Range = (?<range>\d)\z/o, lambda { |m|
           { 'type' => 'range', 'who' => m[:who], 'range' => m[:range].to_i }
         },],
+        [/\A#{WHO} is (?:adjacent to|within (?<spaces>\d+) spaces of) an? (?<move>infantry|armored|cavalry|flying) ally\z/o,
+         ->(m) { { 'type' => 'near_ally', 'who' => m[:who], 'within' => (m[:spaces] || 1).to_i, 'move' => m[:move] } },],
         [/\A#{WHO} is within (?<spaces>\d+) spaces of an ally\z/o,
          ->(m) { { 'type' => 'near_ally', 'who' => m[:who], 'within' => m[:spaces].to_i } },],
         [/\A#{WHO} is not within (?<spaces>\d+) spaces of an ally\z/o,

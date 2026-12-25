@@ -118,6 +118,7 @@ A tree of `all`, `any`, `not`, and atoms:
 | `count_compare` | `count`, `op`, `value` | number of allies within 2 spaces ≥ number of foes |
 | `transformed` | `who` | unit is transformed |
 | `support` | `who` | ally has a support with unit |
+| `any_ally_hp` | `op`, `value` | an ally's HP ≤ 80%; `that_ally` is then this ally |
 | `stat_sum_compare` | `who`, `stats`, `op`, `other`, `other_stats`, `plus` | unit's Def+Res ≥ foe's Def+Res |
 | `first_combat_of_turn` | `who`, `by` | it is unit's first combat initiated by foe this turn |
 
@@ -133,6 +134,7 @@ A tree of `all`, `any`, `not`, and atoms:
 | `nearest` | `side`, `of` | closest foes, nearest allies |
 | `highest` / `lowest` | `side`, `stat`, `within` | ally with the highest Atk |
 | `and` | `items` | unit and target |
+| (any area) | `move`, `status` | infantry allies (a name or a list of names), allies with 【Bonded】 |
 | `where` | `base`, `if` | foes … with Res < unit's Res |
 
 ## Effects
@@ -189,10 +191,12 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | --- | --- |
 | `status` | `status` (keyword id: Guard, Exposure, Null Follow-Up…), `who`, `scope` |
 | `movement` | `value` |
-| `warp` | `within` of an ally, itself within `ally_within` |
-| `guidance` | allies within `ally_within` can move to a space `within` of unit |
+| `warp` | `within` of an ally, itself within `ally_within` and of `move` type |
+| `guidance` | allies (of `move` type) within `ally_within` can move to a space `within` of unit |
 | `great_talent` | `stats`, `value`, `max`, `max_allies` (limit for allies, when it differs) |
-| `obstruct` | `distance` |
+| `obstruct` | `who`, `within`, `range` (only foes with this Range) |
+| `prevent_warp` | `within`, `range` |
+| `difficult_terrain` | `who`, and `within` or `diagonal` |
 | `pass` | |
 | `canto` | `kind`, `value` |
 | `cooldown_reset`, `refresh` | |

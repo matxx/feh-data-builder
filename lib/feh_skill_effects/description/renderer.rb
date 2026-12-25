@@ -95,6 +95,7 @@ module FehSkillEffects
         case node['type']
         when 'initiates' then "#{who}{initiates}"
         when 'hp_percent' then "#{who} HP #{node['op']} #{node['value']}%"
+        when 'any_ally_hp' then "{ally} HP #{node['op']} #{node['value']}%"
         when 'hp_full' then "#{who} HP #{'not ' unless node['full']}full"
         when 'stat_compare' then stat_compare(node)
         when 'stat_threshold' then "#{who} #{stat_name(node['stat'])} #{node['op']} #{node['value']}"
@@ -124,7 +125,7 @@ module FehSkillEffects
 
       def near_ally(node)
         area = node['rows'] ? "#{node['rows']}×#{node['columns']}" : "≤#{node['within']}"
-        "#{'no ' if node['negated']}{ally} #{area} of #{WHO[node['who']]}"
+        "#{'no ' if node['negated']}#{"#{node['move']} " if node['move']}{ally} #{area} of #{WHO[node['who']]}"
       end
 
       def effect(node)
@@ -133,14 +134,14 @@ module FehSkillEffects
           "#{target(node['target'])} #{'additional ' if node['additional']}" \
           "#{node['items'].map { |item| item(item, node['type']) }.join(', ')}"
         when 'attack_area' then "attack foes ≤#{node['within']} and #{node['rows']}×#{node['rows']}, any range"
-        when 'difficult_terrain' then "spaces #{node['area'].sub('unit', '{unit}')}: difficult terrain for {foes}"
+        when 'difficult_terrain' then "spaces #{node['diagonal'] ? 'diagonally adjacent to' : "within #{node['within']} spaces of"} {unit}: difficult terrain for {foes}"
         when 'self_damage' then "{unit} takes #{value(node['value'])} damage at start of combat"
         when 'damage_cap' then "damage from {foe}#{{ 'follow_up' => ' follow-up', 'first' => ' first attack' }[node['on']]} max #{node['value']}"
         when 'special_defense_percent' then "{foe} Def/Res -#{node['percent']}% (Special)"
         when 'special_damage_percent' then "+#{node['percent']}% damage (Special)"
         when 'special_drain' then "{unit} heal #{node['percent']}% of damage dealt"
         when 'special_aoe' then "area damage #{node['percent']}% of ({unit} Atk - {foe} Def/Res) before combat"
-        when 'prevent_warp' then "{foes} range #{node['range']} cannot warp ≤#{node['within']} of {unit}"
+        when 'prevent_warp' then "{foes}#{" range #{node['range']}" if node['range']} cannot warp ≤#{node['within']} of {unit}"
         when 'great_talent' then "#{target(node['target'])} #{stats(node['stats'])} [Great Talent]+#{node['value']}"
         when 'stats' then "#{stats(node['stats'])}+#{node['value']}"
         when 'keyword', 'potent_follow' then "[#{node['keyword']}]#{" #{target(node['target'])}" if node['target']}"
@@ -241,11 +242,13 @@ module FehSkillEffects
                elsif node['within'] then " ≤#{node['within']}"
                end
         include = node['include'] ? "#{WHO[node['include']]}+" : ''
+        move = node['move'] && "#{Array(node['move']).join('/')} "
+        status = node['status'] && " with [#{node['status']}]"
         scope = SCOPES[node['scope']]
         of = node['of'] && " of #{WHO.fetch(node['of'], node['of'].tr('_', ' '))}"
         splash = node['splash'] && " +{foes} ≤#{node['splash']}"
         filter = node['filter'] && " with #{stat_name(node['filter']['stat'])} #{node['filter']['op']} {unit}"
-        "#{include}#{who}#{area}#{of}#{splash}#{' on map' if node['map']}#{filter}#{" (#{scope})" if scope}"
+        "#{include}#{move}#{who}#{area}#{of}#{splash}#{' on map' if node['map']}#{status}#{filter}#{" (#{scope})" if scope}"
       end
     end
   end
