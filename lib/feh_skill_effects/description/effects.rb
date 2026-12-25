@@ -102,11 +102,13 @@ module FehSkillEffects
          ->(m) { { 'type' => 'special_cooldown', 'value' => m[:n].to_i } },],
         [/\A(?:grants )?Special cooldown charge \+(?<n>#{AMOUNT}) to (?<target>.+?) per attack\z/io,
          lambda { |m|
-           { 'type' => 'special_charge', 'value' => Vocabulary.amount(m[:n]), 'target' => Targets.parse(m[:target]) }
+           { 'type' => 'special_charge', 'value' => Vocabulary.amount(m[:n]), 'per' => 'attack',
+             'target' => Targets.parse(m[:target]), }
          },],
         [/\Ainflicts Special cooldown charge -(?<n>#{AMOUNT}) on (?<target>.+?) per attack\z/io,
          lambda { |m|
-           { 'type' => 'special_charge', 'value' => -Vocabulary.amount(m[:n]), 'target' => Targets.parse(m[:target]) }
+           { 'type' => 'special_charge', 'value' => -Vocabulary.amount(m[:n]), 'per' => 'attack',
+             'target' => Targets.parse(m[:target]), }
          },],
         [/\AEffective against (?<classes>.+?) foes\z/i,
          ->(m) { { 'type' => 'effective', 'against' => Conditions.list(m[:classes]) } },],
@@ -173,7 +175,9 @@ module FehSkillEffects
          },],
         [/\A(?:grants )?Special cooldown charge \+(?<n>#{AMOUNT}) per (?<who>unit|foe)'s attack\z/io,
          lambda { |m|
-           { 'type' => 'special_charge', 'value' => Vocabulary.amount(m[:n]), 'target' => { 'who' => m[:who] } }
+           # only the attacks of `who`: the charge goes to unit
+           { 'type' => 'special_charge', 'value' => Vocabulary.amount(m[:n]), 'per' => "#{m[:who]}_attack",
+             'target' => { 'who' => 'unit' }, }
          },],
         [/\ANeutralizes "effective against (?<what>[a-z]+)" bonuses\z/i,
          ->(m) { { 'type' => 'neutralize', 'what' => 'effective', 'against' => [m[:what]] } },],
@@ -187,7 +191,8 @@ module FehSkillEffects
          ->(m) { cooldown_count(m) },],
         [/\A(?:grants )?Special cooldown charge \+(?<n>#{AMOUNT}) per attack\z/io,
          lambda { |m|
-           { 'type' => 'special_charge', 'value' => Vocabulary.amount(m[:n]), 'target' => { 'who' => 'unit' } }
+           { 'type' => 'special_charge', 'value' => Vocabulary.amount(m[:n]), 'per' => 'attack',
+             'target' => { 'who' => 'unit' }, }
          },],
         [/\AUnit can attack foes within (?<n>\d+) spaces of unit and (?<rows>\d+) rows or \d+ columns centered on unit regardless of unit's range\z/i,
          ->(m) { { 'type' => 'attack_area', 'within' => m[:n].to_i, 'rows' => m[:rows].to_i } },],
@@ -223,7 +228,11 @@ module FehSkillEffects
          ->(m) { { 'type' => 'additional_bonus', 'value' => m[:n].to_i, 'target' => Targets.parse(m[:target]) } },],
         [/\A(?:unit )?deals (?<n>\d+) damage to (?<target>.+)\z/i, ->(m) { { 'type' => 'fixed_damage', 'value' => m[:n].to_i, 'target' => Targets.parse(m[:target]) } }],
         [/\A(?:grants )?Special cooldown charge \+(?<n>#{AMOUNT}) to (?<target>unit|foe)\z/io,
-         ->(m) { { 'type' => 'special_charge', 'value' => Vocabulary.amount(m[:n]), 'target' => Targets.parse(m[:target]) } },],
+         # the game writes `per attack` once for the whole list (`grants ... +1 to unit and inflicts ... -1 on foe per attack`)
+         lambda { |m|
+           { 'type' => 'special_charge', 'value' => Vocabulary.amount(m[:n]), 'per' => 'attack',
+             'target' => Targets.parse(m[:target]), }
+         },],
         [/\AEnables ?(?<keyword>#{KEYWORD}) ?during turns (?<from>\d+) through (?<to>\d+)\z/io,
          ->(m) { { 'type' => 'keyword', 'keyword' => Vocabulary.keyword(m[:keyword]), 'turns' => [m[:from].to_i, m[:to].to_i] } },],
         [/\Aenables unit to use ?(?<keyword>#{KEYWORD}) ?on ally\z/io, ->(m) { { 'type' => 'keyword', 'keyword' => Vocabulary.keyword(m[:keyword]) } }],

@@ -150,12 +150,17 @@ module FehSkillEffects
          ->(m) { { 'type' => 'assist_used', 'kinds' => m[:kinds].split(' or '), 'targets_unit' => !m[:or].nil? } },],
       ].freeze
 
+      DURING_COMBAT = /(?<! or) during combat\z/
+
       module_function
 
+      # A condition ending with `during combat` is checked with the in-combat values: `'at' => 'combat'`.
       def parse(text)
-        text = text.strip.sub(/(?<! or) during combat\z/, '')
-        text, notes = Text.strip_trailing_groups(text)
+        text = text.strip
+        in_combat = text.match?(DURING_COMBAT)
+        text, notes = Text.strip_trailing_groups(text.sub(DURING_COMBAT, ''))
         node = parse_text(text)
+        node = { 'at' => 'combat' }.merge(node) if in_combat && node['type'] != 'text' && !node.key?('at')
         notes.any? ? node.merge('notes' => notes) : node
       end
 

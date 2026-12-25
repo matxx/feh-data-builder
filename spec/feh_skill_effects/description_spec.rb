@@ -40,6 +40,17 @@ RSpec.describe FehSkillEffects::Description do
     expect(node['if']['any'].map { |part| part['type'] }).to eq(%w[only_beast_dragon_adjacent near_ally])
   end
 
+  it 'gives a scope ending a part of the list to the parts before it' do
+    node = sentence("At start of combat, if unit's HP ≥ 25%, grants Atk+6 to unit and inflicts Atk-6 on foe during " \
+                    "combat, neutralizes effects that guarantee foe's follow-up attacks.")
+    expect(node['effects'].map { |effect| effect['scope'] }).to eq(['combat', 'combat', nil])
+  end
+
+  it 'keeps the in-combat check of a condition' do
+    node = sentence("If unit's Spd ≥ foe's Spd-7 during combat, foe cannot counterattack.")
+    expect(node['if']).to include('type' => 'stat_compare', 'at' => 'combat')
+  end
+
   describe 'the type of the stat items' do
     def item_types(text)
       sentence(text)['effects'].first['items'].map { |item| item['type'] }
@@ -135,6 +146,16 @@ RSpec.describe FehSkillEffects::Description do
     it 'reads a Style that attacks an area' do
       expect(render('Unit can attack foes within 6 spaces of unit and 3 rows or 3 columns centered on unit ' \
                     "regardless of unit's range.")).to eq('- attack foes ≤6 and 3×3, any range')
+    end
+
+    it "reads the charge per unit's attack" do
+      expect(render("If unit's Atk > foe's Atk, grants Special cooldown charge +1 per unit's attack."))
+        .to eq("- if {unit} Atk > {foe} Atk:\n  - {unit} Special charge +1/{unit} attack")
+    end
+
+    it 'reads the charge per attack' do
+      expect(render('If unit initiates combat, grants Special cooldown charge +1 to unit per attack during combat.'))
+        .to eq("- if {unit}{initiates}:\n  - {unit} Special charge +1/attack")
     end
 
     it 'reads the after-action timing' do

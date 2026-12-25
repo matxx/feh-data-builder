@@ -122,7 +122,7 @@ module FehSkillEffects
         when 'keyword' then "[#{node['keyword']}]#{" #{target(node['target'])}" if node['target']}"
         when 'special_cooldown' then format('Special cooldown %+d', node['value'])
         when 'cooldown_count' then "#{target(node['target'] || { 'who' => 'unit' })} cooldown #{signed(node['value'])}"
-        when 'special_charge' then "#{target(node['target'])} Special charge #{signed(node['value'])}/attack"
+        when 'special_charge' then "#{target(node['target'])} Special charge #{signed(node['value'])}#{per(node['per'])}"
         when 'damage' then "+#{value(node['value'])} damage"
         when 'special_damage' then "+#{node['value']} Special damage"
         when 'damage_reduction' then damage_reduction(node)
@@ -136,6 +136,11 @@ module FehSkillEffects
         when 'text' then node['text']
         else node['type'].tr('_', ' ') + (node['what'] ? " #{node['what'].tr('_', ' ')}" : '')
         end
+      end
+
+      # `per attack`: every attack of the combat; `per unit's attack`: only the attacks of unit
+      def per(kind)
+        { 'attack' => '/attack', 'unit_attack' => '/{unit} attack', 'foe_attack' => '/{foe} attack' }.fetch(kind, '')
       end
 
       def signed(amount)

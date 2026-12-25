@@ -184,23 +184,36 @@ module FehSkillEffects
       [nil, text]
     end
 
+    # A scope ending a part of the list also covers the parts before it that have none
+    # (`grants Atk+6 to unit and inflicts Atk-6 on foe during combat, neutralizes ...`);
+    # a scope ending the whole list is the scope of the clause.
     def effects(text, node)
       parts = Text.split_top_level(text, /,? and (?=#{Vocabulary::EFFECT_START})|, (?=#{Vocabulary::EFFECT_START})/o)
+      unscoped = []
       parts.map.with_index do |part, index|
-        scope = SCOPE.match(part)
-        part = scope.pre_match if scope
-        part, notes = split_notes(part)
-        scope ||= SCOPE.match(part)
-        part = scope.pre_match if scope && SCOPE.match?(part)
-        effect = split_condition(part).first ? clause(part) : Effects.parse(part)
-        effect['notes'] = notes.map { |group| note(group) } if notes.any?
+        effect, scope = effect(part)
         if scope && index == parts.size - 1
-          node['scope'] = SCOPES.fetch(scope[:scope])
+          node['scope'] = scope
         elsif scope
-          effect['scope'] = SCOPES.fetch(scope[:scope])
+          (unscoped << effect).each { |earlier| earlier['scope'] = scope }
+          unscoped = []
+          next effect
         end
+        unscoped << effect
         effect
       end
+    end
+
+    # => [effect, scope or nil]
+    def effect(part)
+      scope = SCOPE.match(part)
+      part = scope.pre_match if scope
+      part, notes = split_notes(part)
+      scope ||= SCOPE.match(part)
+      part = scope.pre_match if scope && SCOPE.match?(part)
+      effect = split_condition(part).first ? clause(part) : Effects.parse(part)
+      effect['notes'] = notes.map { |group| note(group) } if notes.any?
+      [effect, scope && SCOPES.fetch(scope[:scope])]
     end
 
     # Trailing parenthesized notes, except the one of `Accelerates Special trigger (cooldown count-1)`.
