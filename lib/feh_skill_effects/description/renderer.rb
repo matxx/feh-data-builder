@@ -26,6 +26,7 @@ module FehSkillEffects
         'after_combat' => 'after combat', 'combat' => nil, 'special_triggers' => 'when Special triggers',
         'start_of_odd_turn' => 'start of odd turns', 'start_of_even_turn' => 'start of even turns',
         'start_of_turn_1' => 'start of turn 1', 'after_action' => 'after action', 'after_canto' => 'after Canto',
+        'before_combat' => 'before combat',
       }.freeze
       SCOPES = { 'combat' => nil, 'next_action' => 'until next action', 'turn' => 'for 1 turn',
                  'after_combat' => 'after combat', }.freeze
@@ -125,6 +126,10 @@ module FehSkillEffects
         when 'difficult_terrain' then "spaces #{node['area'].sub('unit', '{unit}')}: difficult terrain for {foes}"
         when 'self_damage' then "{unit} takes #{value(node['value'])} damage at start of combat"
         when 'damage_cap' then "damage from {foe}#{' follow-up' if node['on'] == 'follow_up'} max #{node['value']}"
+        when 'special_defense_percent' then "{foe} Def/Res -#{node['percent']}% (Special)"
+        when 'special_damage_percent' then "+#{node['percent']}% damage (Special)"
+        when 'special_drain' then "{unit} heal #{node['percent']}% of damage dealt"
+        when 'special_aoe' then "area damage #{node['percent']}% of ({unit} Atk - {foe} Def/Res) before combat"
         when 'prevent_warp' then "{foes} range #{node['range']} cannot warp ≤#{node['within']} of {unit}"
         when 'great_talent' then "#{target(node['target'])} #{stats(node['stats'])} [Great Talent]+#{node['value']}"
         when 'stats' then "#{stats(node['stats'])}+#{node['value']}"

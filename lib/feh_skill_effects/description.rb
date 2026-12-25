@@ -42,7 +42,7 @@ module FehSkillEffects
     LATE_TIMINGS = {
       'after combat' => 'after_combat', 'when Canto triggers' => 'canto_triggers',
       'when Special triggers' => 'special_triggers', 'at start of combat' => 'start_of_combat',
-      'during combat' => 'combat',
+      'during combat' => 'combat', 'before combat this unit initiates' => 'before_combat',
     }.freeze
     LATE_TIMING = /, (?<timing>#{Regexp.union(LATE_TIMINGS.keys)})\z/
     # `For unit and allies within 2 spaces of unit, <effects>`

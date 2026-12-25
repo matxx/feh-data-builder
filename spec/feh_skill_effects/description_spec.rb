@@ -57,6 +57,37 @@ RSpec.describe FehSkillEffects::Description do
     expect(node['if']).to include('type' => 'stat_compare', 'at' => 'combat')
   end
 
+  describe 'the sentences of Specials' do
+    def effect(text)
+      sentence(text)['effects'].first
+    end
+
+    it('reads a defense ignored') do
+      expect(effect("Treats foe's Def/Res as if reduced by 30% during combat."))
+        .to eq('type' => 'special_defense_percent', 'percent' => 30)
+    end
+
+    it('reads a damage boost') do
+      expect(effect('Boosts damage dealt by 50%.')).to eq('type' => 'special_damage_percent', 'percent' => 50)
+    end
+
+    it('reads a drain') do
+      expect(effect('Restores HP = 30% of damage dealt.')).to eq('type' => 'special_drain', 'percent' => 30)
+    end
+
+    it 'reads an area-of-effect Special' do
+      node = sentence("If unit's Special is ready, before combat this unit initiates, foes in an area near target " \
+                      "take damage equal to 1.5 × (unit's Atk minus foe's Def or Res).")
+      expect(node).to include('timing' => 'before_combat',
+                              'effects' => [{ 'type' => 'special_aoe', 'percent' => 150 }],)
+    end
+
+    it 'reads a damage boost by a stat as damage when Special triggers' do
+      expect(effect("Boosts damage by 40% of unit's Spd.")).to include('type' => 'damage',
+                                                                       'timing' => 'special_triggers',)
+    end
+  end
+
   describe 'the type of the stat items' do
     def item_types(text)
       sentence(text)['effects'].first['items'].map { |item| item['type'] }

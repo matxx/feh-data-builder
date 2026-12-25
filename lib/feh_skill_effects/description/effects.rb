@@ -224,7 +224,17 @@ module FehSkillEffects
          ->(m) { { 'type' => m[:begins] ? 'precombat_damage' : 'fixed_damage', 'value' => m[:n].to_i, 'target' => Targets.parse(m[:target]) } },],
         [/\ASkill effect's Range is treated as (?<n>\d)\z/i, ->(m) { { 'type' => 'range_treated_as', 'range' => m[:n].to_i } }],
         [/\Arestores (?<n>#{AMOUNT}) HP\z/io, ->(m) { { 'type' => 'heal', 'value' => Vocabulary.amount(m[:n]), 'target' => { 'who' => 'unit' } } }],
-        [/\Aboosts damage by (?<expr>.+)\z/i, ->(m) { { 'type' => 'damage', 'value' => Values.parse(m[:expr]) } }],
+        # the words of Specials; the `(unit's Atk minus foe's Def or Res)` of an area-of-effect Special is read
+        # as a note before the effect
+        [%r{\ATreats foe's Def/Res as if reduced by (?<n>\d+)%(?: when Special triggers)?\z}i,
+         ->(m) { { 'type' => 'special_defense_percent', 'percent' => m[:n].to_i } },],
+        [/\ABoosts damage (?:dealt )?by (?<n>\d+)%\z/i, ->(m) { { 'type' => 'special_damage_percent', 'percent' => m[:n].to_i } }],
+        [/\ARestores HP = (?<n>\d+)% of damage dealt\z/i, ->(m) { { 'type' => 'special_drain', 'percent' => m[:n].to_i } }],
+        [/\A(?:before combat this unit initiates, )?foes in an area near target take damage equal to(?: (?<times>[\d.]+) ×)?(?: \(unit's Atk (?:minus|-) foe's Def or Res\))?\z/i,
+         ->(m) { { 'type' => 'special_aoe', 'percent' => ((m[:times] || '1').to_f * 100).round } },],
+        # `Boosts damage by 40% of unit's Spd`: written in Specials, and after `when Special triggers`
+        [/\Aboosts damage by (?<expr>.+)\z/i,
+         ->(m) { { 'type' => 'damage', 'value' => Values.parse(m[:expr]), 'timing' => 'special_triggers' } },],
         [/\Areduces the percentage of foe's non-Special "reduces? damage by X%" skills by (?<n>\d+)%\z/i,
          ->(m) { { 'type' => 'pierce_damage_reduction', 'percent' => m[:n].to_i } },],
         [/\Areduces the effect of ?(?<keyword>#{KEYWORD}) ?by (?<n>\d+)%\z/io,

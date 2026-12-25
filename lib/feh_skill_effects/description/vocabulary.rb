@@ -17,6 +17,7 @@ module FehSkillEffects
         /accelerates\b/i, /enables\b/i, /triggers\b/i, /disables\b/i, /calculates\b/i,
         /boosts\b/i, /treats\b/i, /deals\b/i, /slows\b/i, /removes\b/i, /cancels\b/i, /re-enables\b/i,
         /foes with Range = \d cannot\b/i,
+        /foes in an area near target take damage\b/i,
         /(?:unit|foe|target|target ally|the ally|that ally) (?:deals|makes|can|cannot|attacks|takes|suffers|recovers|moves|is granted|transforms|survives)\b/i,
         /(?:unit's|foe's) (?:attacks|Special|first attack|next attack)\b/i,
       ).freeze
