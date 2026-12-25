@@ -154,6 +154,9 @@ module FehSkillEffects
         'skill' => Text.sentences(match[:skill]).map { |sentence| sentence(sentence) }, }
     end
 
+    # the clauses joined in a sentence: `, and also, `, `, and if ...`, `, and when ...`, `; if ...`
+    ALSO = /, and also, |,? and (?=if[ 【]|when |after combat, |at start of combat, )|; (?=if )/
+
     # `[At start of combat, ][if <conditions>, ]<effects>[, and also, <clause>]`
     def clause(text)
       node = {}
@@ -167,7 +170,7 @@ module FehSkillEffects
       end
       condition, text = split_condition(text)
       node['if'] = condition(condition, node) if condition
-      text, *also = Text.split_top_level(text, /, and also, |,? and (?=if |after combat, |at start of combat, )/)
+      text, *also = Text.split_top_level(text, ALSO)
       node['effects'] = effects(text, node)
       node['also'] = also.map { |part| clause(part) } if also.any?
       node

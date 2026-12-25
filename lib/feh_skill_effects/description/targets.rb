@@ -10,7 +10,8 @@ module FehSkillEffects
         'unit' => 'unit', 'foe' => 'foe', 'target' => 'target', 'target ally' => 'target_ally',
         'target foe' => 'foe', 'that ally' => 'that_ally', 'the ally' => 'that_ally', 'ally' => 'ally',
         'that foe' => 'foe', 'all allies' => 'allies', 'all foes' => 'foes', 'those allies' => 'those_allies',
-        'those foes' => 'those_foes', 'those units' => 'those_units', 'unit or ally' => 'unit_or_ally',
+        'those foes' => 'those_foes', 'those units' => 'those_units', 'them' => 'those_units', "unit's support partner" => 'support_partner',
+        'ally that has been dealt the most damage' => 'most_damaged_ally', 'unit or ally' => 'unit_or_ally',
         'unit and target ally or unit and targeting ally' => 'unit_and_target', 'unit and target ally' => 'unit_and_target',
         'target ally or targeting ally' => 'target_ally', 'unit and those allies' => 'unit_and_those_allies',
         'unit and all allies' => 'unit_and_allies', 'nearest ally' => 'nearest_ally', 'closest foes' => 'nearest_foes', 'foes' => 'foes', 'allies' => 'allies', 'nearest foes' => 'nearest_foes',
@@ -42,8 +43,14 @@ module FehSkillEffects
         [/\Anearest foes within (?<spaces>\d+) spaces(?: of (?<of>unit|both unit and target))?\z/,
          ->(m) { { 'who' => 'nearest_foes', 'within' => m[:spaces].to_i, 'of' => m[:of] }.compact.reject { |_, v| v == 'unit' } },],
         [/\A(?<include>unit) and adjacent (?<who>allies)\z/, :adjacent],
-        [/\A(?:closest|nearest) foes and (?:any )?foes? within (?<spaces>\d+) spaces of those foes\z/,
-         ->(m) { { 'who' => 'nearest_foes', 'splash' => m[:spaces].to_i } },],
+        [/\A(?:closest|nearest) foes(?: within (?<within>\d+) spaces of unit)? and (?:any )?foes? within (?<spaces>\d+) spaces of those foes\z/,
+         ->(m) { { 'who' => 'nearest_foes', 'within' => m[:within]&.to_i, 'splash' => m[:spaces].to_i }.compact },],
+        [/\Afoes in cardinal directions of unit and target\z/, ->(_) { { 'who' => 'foes', 'cardinal' => true, 'of' => 'unit_and_target' } }],
+        [/\Afoes with (?<stat>Atk|Spd|Def|Res) (?<op>[<>≤≥]) unit's (?:Atk|Spd|Def|Res) and that are within (?<spaces>\d+) spaces of another foe\z/,
+         lambda { |m|
+           { 'who' => 'foes', 'within' => m[:spaces].to_i, 'of' => 'another_foe',
+             'filter' => { 'stat' => Vocabulary.stats(m[:stat]).first, 'op' => m[:op] }, }
+         },],
         [/\A(?<who>allies|foes) on the map\z/, ->(m) { { 'who' => m[:who], 'map' => true } }],
         [/\A(?<who>allies|foes) on the map whose (?<stat>Atk|Spd|Def|Res) (?<op>[<>≤≥]) unit's (?:Atk|Spd|Def|Res)(?: at start of combat)?\z/,
          ->(m) { { 'who' => m[:who], 'map' => true, 'filter' => { 'stat' => Vocabulary.stats(m[:stat]).first, 'op' => m[:op] } } },],
@@ -52,7 +59,7 @@ module FehSkillEffects
       module_function
 
       def parse(text)
-        text = text.strip
+        text = text.strip.sub(/\s*;\z/, '')
         if (scope = /\A(?<target>.+?) after their combat\z/.match(text))
           return parse(scope[:target]).merge('scope' => 'after_their_combat')
         end

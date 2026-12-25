@@ -16,7 +16,8 @@ module FehSkillEffects
         'unit' => '{unit}', 'foe' => '{foe}', 'target' => '{target}', 'target_ally' => '{ally}', 'that_ally' => '{ally}',
         'ally' => '{ally}', 'allies' => '{allies}', 'foes' => '{foes}',
         'those_allies' => '{allies}', 'those_foes' => '{foes}', 'adjacent' => '{allies}',
-        'unit_or_ally' => '{unit}/{ally}', 'nearest_foes' => 'closest {foes}', 'nearest_ally' => 'closest {ally}', 'pair_up_cohort' => 'Pair Up cohort',
+        'unit_or_ally' => '{unit}/{ally}', 'nearest_foes' => 'closest {foes}', 'nearest_ally' => 'closest {ally}', 'pair_up_cohort' => 'Pair Up cohort', 'support_partner' => 'support partner',
+        'most_damaged_ally' => 'most damaged {ally}', 'those_units' => 'them',
       }.freeze
       TIMINGS = {
         'start_of_turn' => 'start of turn', 'start_of_turn_and_after_action' => 'start of turn and after action',

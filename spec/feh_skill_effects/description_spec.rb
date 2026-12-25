@@ -222,6 +222,18 @@ RSpec.describe FehSkillEffects::Description do
         .to eq('- {foes} range 1 cannot warp ≤3 of {unit}')
     end
 
+    it 'splits the clauses joined by "and when"' do
+      expect(render('If unit is within 2 spaces of an ally, inflicts Atk/Res-5 on foe during combat, and when unit ' \
+                    'deals damage to foe during combat, restores 4 HP to unit.'))
+        .to eq("- if {ally} ≤2 of {unit}:\n  - {foe} Atk/Res-5\n  - if {unit} deals damage:\n    - {unit} heal 4")
+    end
+
+    it "ends a damage reduction before unit's next attack" do
+      expect(render("If unit initiates combat, reduces damage from foe's first attack by 50% during combat, and " \
+                    "unit's next attack deals damage = total damage reduced from foe's first attack."))
+        .to start_with("- if {unit}{initiates}:\n  - -50% damage from {foe} first attack\n")
+    end
+
     it 'reads the after-action timing' do
       expect(render('After unit acts (if Canto triggers, after Canto), grants【Canto (1)】to unit.'))
         .to eq("- after action:\n  - {unit} [Canto (1)]")
