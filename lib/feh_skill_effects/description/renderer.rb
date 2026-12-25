@@ -56,7 +56,10 @@ module FehSkillEffects
         outer = @variables
         @variables = (outer || {}).merge(variables(node).to_h { |definition| [definition[0], definition] })
         lines = Array(node['effects']).flat_map do |effect|
-          effect.key?('effects') ? sentence(effect, 0) : [effect(effect)]
+          next sentence(effect, 0) if effect.key?('effects')
+
+          duration = SCOPES[effect['duration']]
+          ["#{effect(effect)}#{" (#{duration})" if duration}"]
         end
         @variables = outer
         scope = SCOPES[node['scope']]

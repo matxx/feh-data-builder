@@ -13,6 +13,7 @@ module FehSkillEffects
     # - `{ 'percent' => 20, 'of' => 'unit', 'stat' => 'atk' }`;
     # - `{ 'count' => <target> }`: the number of units;
     # - `{ 'difference' => 'def' }`: the difference between the Def of unit and foe;
+    # - `{ 'total' => 'unit_bonuses' | 'foe_penalties' }`: the sum of unit's bonuses or of foe's penalties;
     # or `{ 'term' => <term>, 'times' => 3, 'plus' => 5 }`: the term times 3, plus 5.
     module Values
       STAT = '(?<stat>HP|Atk|Spd|Def|Res)'

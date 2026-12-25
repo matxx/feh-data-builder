@@ -88,6 +88,17 @@ RSpec.describe FehSkillEffects::Description do
     end
   end
 
+  it 'reads a status definition with its scope and its duration' do
+    node = sentence('Inflicts Atk/Spd/Def/Res-X on unit during combat (X = 2 + number of allies within 2 spaces of ' \
+                    'unit; max 5) through its next action.')
+    expect([node['scope'], node['effects'].first['duration']]).to eq(%w[combat next_action])
+  end
+
+  it 'reads a condition on a Penalty or a stat threshold' do
+    node = sentence("If foe's Atk ≥ 50 or if【Penalty】is active on foe, grants Atk+5 to unit during combat.")
+    expect(node['if']['any'].map { |part| part['type'] }).to eq(%w[stat_threshold status_active])
+  end
+
   describe 'the type of the stat items' do
     def item_types(text)
       sentence(text)['effects'].first['items'].map { |item| item['type'] }

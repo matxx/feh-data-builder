@@ -220,15 +220,29 @@ module FehSkillEffects
     end
 
     # => [effect, scope or nil]
+    # A status definition can end with two scopes (`inflicts Atk-X on unit during combat (X = ...) through its next
+    # action`): the moment (`during combat`, `after combat`) is its scope, the other its `duration`.
+    MOMENT_SCOPES = %w[combat after_combat before_first_attack].freeze
+
     def effect(part)
-      scope = SCOPE.match(part)
-      part = scope.pre_match if scope
+      scopes = []
+      part = strip_scopes(part, scopes)
       part, notes = split_notes(part)
-      scope ||= SCOPE.match(part)
-      part = scope.pre_match if scope && SCOPE.match?(part)
+      part = strip_scopes(part, scopes)
       effect = split_condition(part).first ? clause(part) : Effects.parse(part)
       effect['notes'] = notes.map { |group| note(group) } if notes.any?
-      [effect, scope && SCOPES.fetch(scope[:scope])]
+      scope = scopes.find { |kind| MOMENT_SCOPES.include?(kind) } || scopes.last
+      effect['duration'] = (scopes - [scope]).first if scopes.size > 1
+      [effect, scope]
+    end
+
+    # removes the scopes ending `part`, adds them to `scopes` (outermost first)
+    def strip_scopes(part, scopes)
+      while (match = SCOPE.match(part))
+        scopes << SCOPES.fetch(match[:scope])
+        part = match.pre_match
+      end
+      part
     end
 
     # Trailing parenthesized notes, except the one of `Accelerates Special trigger (cooldown count-1)`.

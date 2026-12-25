@@ -83,6 +83,8 @@ module FehSkillEffects
         "neutralizes effects that guarantee foe's follow-up attacks and effects that prevent unit or ally's follow-up attacks" =>
           { 'type' => 'neutralize', 'what' => 'follow_up_blockers' },
         "when unit is in combat, foes' Savior effects will not trigger" => { 'type' => 'disable_foe_savior' },
+        "foe's attacks deal +10 damage" => { 'type' => 'damage_taken', 'value' => 10, 'who' => 'unit' },
+        "unit's HP cannot be healed" => { 'type' => 'prevent_heal', 'who' => 'unit' },
         "neutralizes effects that prevent ally's counterattacks" => { 'type' => 'neutralize',
                                                                       'what' => 'ally_counter_prevention', },
         'neutralizes effects that inflict "Special cooldown charge -X" on unit or ally' =>
@@ -228,6 +230,8 @@ module FehSkillEffects
         # as a note before the effect
         [%r{\ATreats foe's Def/Res as if reduced by (?<n>\d+)%(?: when Special triggers)?\z}i,
          ->(m) { { 'type' => 'special_defense_percent', 'percent' => m[:n].to_i } },],
+        [/\AUnit deals additional damage = total (?<what>bonuses on unit|penalties on foe)\z/i,
+         ->(m) { { 'type' => 'damage', 'value' => { 'expr' => "total #{m[:what]}", 'formula' => { 'total' => m[:what].start_with?('bonuses') ? 'unit_bonuses' : 'foe_penalties' } } } },],
         [/\ABoosts damage (?:dealt )?by (?<n>\d+)%\z/i, ->(m) { { 'type' => 'special_damage_percent', 'percent' => m[:n].to_i } }],
         [/\ARestores HP = (?<n>\d+)% of damage dealt\z/i, ->(m) { { 'type' => 'special_drain', 'percent' => m[:n].to_i } }],
         [/\A(?:before combat this unit initiates, )?foes in an area near target take damage equal to(?: (?<times>[\d.]+) ×)?(?: \(unit's Atk (?:minus|-) foe's Def or Res\))?\z/i,
