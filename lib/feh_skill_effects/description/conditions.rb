@@ -35,7 +35,7 @@ module FehSkillEffects
          ->(_) { { 'type' => 'special_ready_or_triggered', 'who' => 'unit_or_foe' } },],
         [/\A(?<keyword>Bonus|Penalty) is active on #{WHO}\z/o,
          ->(m) { { 'type' => 'status_active', 'who' => m[:who], 'status' => m[:keyword] } },],
-        [/\A(?<keyword>#{KEYWORD}) ?is active on #{WHO}\z/o,
+        [/\A(?<keyword>#{KEYWORD}) ?(?:is|effects are) active on #{WHO}\z/o,
          ->(m) { { 'type' => 'status_active', 'who' => m[:who], 'status' => Vocabulary.keyword(m[:keyword]) } },],
         [/\A#{WHO} transforms\z/o, ->(m) { { 'type' => 'transforms', 'who' => m[:who] } }],
         [/\A#{WHO} is transformed\z/o, ->(m) { { 'type' => 'transforms', 'who' => m[:who] } }],
@@ -58,6 +58,14 @@ module FehSkillEffects
          ->(m) { { 'type' => 'adjacent_allies', 'op' => m[:op], 'value' => m[:value].to_i } },],
         [/\A#{WHO} has (?<what>bonuses|penalties)\z/o, ->(m) { { 'type' => "has_#{m[:what]}", 'who' => m[:who] } }],
         [/\A#{WHO} can make a follow-up attack\z/o, ->(m) { { 'type' => 'can_follow_up', 'who' => m[:who] } }],
+        [/\A#{WHO} cannot (?:perform|make) a follow-up attack\z/o, ->(m) { { 'type' => 'can_follow_up', 'who' => m[:who], 'negated' => true } }],
+        # neither of them
+        [/\A#{WHO} cannot perform (?:a )?follow-up and attack twice\z/o,
+         lambda { |m|
+           { 'all' => [{ 'type' => 'can_follow_up', 'who' => m[:who], 'negated' => true },
+                       { 'type' => 'attacks_twice', 'who' => m[:who], 'negated' => true },] }
+         },],
+        [/\A#{WHO} does not have a Special skill\z/o, ->(m) { { 'type' => 'has_special', 'who' => m[:who], 'negated' => true } }],
         [/\A#{WHO} has weapon-triangle (?<what>advantage|disadvantage)\z/o, lambda { |m|
           { 'type' => "triangle_#{m[:what]}", 'who' => m[:who] }
         },],
@@ -70,7 +78,7 @@ module FehSkillEffects
         [/\AAn? Assist skill is used\z/i, ->(_) { { 'type' => 'assist_used', 'kinds' => ['any'] } }],
         [/\Aa skill compares unit's (?<stat>Atk|Spd|Def|Res) to a foe's or ally's (?:Atk|Spd|Def|Res)\z/,
          ->(m) { { 'type' => 'stat_check', 'stat' => Vocabulary.stats(m[:stat]).first } },],
-        [/\A(?<who>unit|unit's or foe|foe)'s Special is ready or (?:unit's Special )?triggered before or during this combat\z/,
+        [/\A(?<who>unit|unit's or foe|foe)'s Special is ready or (?:unit's Special )?triggered(?: before or during this combat)?\z/,
          ->(m) { { 'type' => 'special_ready_or_triggered', 'who' => m[:who].sub("unit's or foe", 'unit_or_foe') } },],
         [/\A(?:(?<who>unit|foe)'s )?Special triggers before or during combat\z/,
          ->(m) { { 'type' => 'special_ready_or_triggered', 'who' => m[:who] || 'unit' } },],
@@ -97,7 +105,7 @@ module FehSkillEffects
         [/\A#{WHO} is within (?<spaces>\d+) spaces of an ally with HP #{COMPARE} (?<value>\d+)%\z/o,
          ->(m) { { 'type' => 'near_ally', 'who' => m[:who], 'within' => m[:spaces].to_i, 'ally_hp' => { 'op' => m[:op], 'value' => m[:value].to_i } } },],
         [/\ACanto has already been triggered(?: by (?<who>target ally|unit))?\z/, ->(m) { { 'type' => 'canto_triggered', 'who' => m[:who] || 'unit' } }],
-        [/\A#{WHO} triggers the "attacks twice" effect\z/o, ->(m) { { 'type' => 'attacks_twice', 'who' => m[:who] } }],
+        [/\A#{WHO} triggers the "(?:unit |foe )?attacks twice" effect\z/o, ->(m) { { 'type' => 'attacks_twice', 'who' => m[:who] } }],
         [/\Ain combat against an? (?<what>[a-z]+) foe(?: or (?<what2>[a-z]+) foe)?\z/, ->(m) { { 'type' => 'foe_kind', 'kinds' => [m[:what], m[:what2]].compact } }],
         [/\Ait is an (?<parity>odd|even)-numbered turn\z/, ->(m) { { 'type' => "#{m[:parity]}_turn" } }],
         [/\A#{WHO} (?:uses|has used|used) an Assist skill on the current turn\z/o, ->(m) { { 'type' => 'assist_used_this_turn', 'who' => m[:who] } }],
@@ -112,8 +120,8 @@ module FehSkillEffects
         [/\Atarget ally can take an action\z/, ->(_) { { 'type' => 'acted', 'who' => 'target_ally', 'negated' => true } }],
         [/\A#{WHO} is equipped with (?<kinds>.+?) as an Assist skill\z/o,
          ->(m) { { 'type' => 'assist_equipped', 'who' => m[:who], 'kinds' => m[:kinds].split(' or ') } },],
-        [/\A#{WHO}'s (?<stat>Atk|Spd|Def|Res) #{COMPARE} (?<value>\d+)(?: at start of (?:battle|combat))?\z/o,
-         ->(m) { { 'type' => 'stat_threshold', 'who' => m[:who], 'stat' => Vocabulary.stats(m[:stat]).first, 'op' => m[:op], 'value' => m[:value].to_i } },],
+        [/\A#{WHO}'s (?<stat>Atk|Spd|Def|Res) #{COMPARE} (?<value>\d+)(?: at (?:the )?start of (?<at>battle|combat))?\z/o,
+         ->(m) { { 'type' => 'stat_threshold', 'who' => m[:who], 'stat' => Vocabulary.stats(m[:stat]).first, 'op' => m[:op], 'value' => m[:value].to_i, 'at' => m[:at] && "start_of_#{m[:at]}" }.compact },],
         [/\A#{WHO} has any ?(?<keyword>#{KEYWORD}) ?effects active\z/o,
          ->(m) { { 'type' => 'status_active', 'who' => m[:who], 'status' => Vocabulary.keyword(m[:keyword]) } },],
         [/\A#{WHO} was attacked by foe\z/o, ->(m) { { 'type' => 'attacked_by_foe', 'who' => m[:who] } }],
@@ -163,6 +171,8 @@ module FehSkillEffects
          ->(m) { { 'type' => 'assist_used', 'kinds' => m[:kinds].split(' or '), 'targets_unit' => !m[:or].nil? } },],
       ].freeze
 
+      # `unit's HP ≥ 70% when Special triggers`
+      SPECIAL_TRIGGERS = / when Special triggers\z/
       DURING_COMBAT = /(?<! or) during combat\z/
 
       module_function
@@ -172,8 +182,10 @@ module FehSkillEffects
         text = text.strip
         in_combat = text.match?(DURING_COMBAT)
         text, notes = Text.strip_trailing_groups(text.sub(DURING_COMBAT, ''))
-        node = parse_text(text)
-        node = { 'at' => 'combat' }.merge(node) if in_combat && node['type'] != 'text' && !node.key?('at')
+        moment = 'combat' if in_combat
+        moment = 'special_triggers' if text.match?(SPECIAL_TRIGGERS)
+        node = parse_text(text.sub(SPECIAL_TRIGGERS, '').gsub(', and also, if ', ' and if '))
+        node = { 'at' => moment }.merge(node) if moment && node['type'] != 'text'
         notes.any? ? node.merge('notes' => notes) : node
       end
 
@@ -192,7 +204,8 @@ module FehSkillEffects
 
       # Find the split of `text` on `word` where every part is a known condition.
       def join(text, word, key)
-        pieces = Text.split_top_level(text, /,? #{word.strip}(?=[ 【])|, (?=if )/)
+        list = /, (?=(?:unit|foe|if)\b|【)/ if word == ' or ' && text.include?(', or ')
+        pieces = Text.split_top_level(text, Regexp.union(*[/,? #{word.strip}(?=[ 【])|, (?=if )/, list].compact))
         return if pieces.size < 2
 
         nodes = partition(pieces, word, nil)
@@ -204,7 +217,7 @@ module FehSkillEffects
         return [] if pieces.empty?
 
         pieces.size.downto(1) do |count|
-          part = pieces.first(count).join(" #{word.strip} ").sub(/\Aif ?/, '').strip
+          part = pieces.first(count).join(" #{word.strip} ").sub(/\Aif ?/i, '').strip
           node = atom(part) || (subject && atom("#{subject} #{part}"))
           next unless node
 

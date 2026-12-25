@@ -136,7 +136,9 @@ module FehSkillEffects
         when 'prevent_warp' then "{foes} range #{node['range']} cannot warp ≤#{node['within']} of {unit}"
         when 'great_talent' then "#{target(node['target'])} #{stats(node['stats'])} [Great Talent]+#{node['value']}"
         when 'stats' then "#{stats(node['stats'])}+#{node['value']}"
-        when 'keyword' then "[#{node['keyword']}]#{" #{target(node['target'])}" if node['target']}"
+        when 'keyword', 'potent_follow' then "[#{node['keyword']}]#{" #{target(node['target'])}" if node['target']}"
+        when 'follow_up_threshold'
+          "#{WHO.fetch(node['who'], node['who'])} follow-up Spd gap #{node['value'].is_a?(Hash) ? "+#{value(node['value'])}" : signed(node['value'])}"
         when 'special_cooldown' then format('Special cooldown %+d', node['value'])
         when 'cooldown_count' then "#{target(node['target'] || { 'who' => 'unit' })} cooldown #{signed(node['value'])}"
         when 'special_charge' then "#{target(node['target'])} Special charge #{signed(node['value'])}#{per(node['per'])}"

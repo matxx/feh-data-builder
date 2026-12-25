@@ -152,7 +152,7 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | Type | Fields |
 | --- | --- |
 | `extra_damage` | `value`, `per` (`attack`, `first_attack`, `special`) |
-| `damage_reduction` | `percent` or `value`, `on` (`first_attack`, `consecutive`, `special`, `all`) |
+| `damage_reduction` | `percent` or `value`, `from` (display); `strikes` (`all`, `first`, `follow_up`, `second_onward`, `next`, `adjacent`, `none`), `special` (only the foe's Specials), `aoe` (also area-of-effect Specials); without `strikes`, not understood |
 | `true_damage` / `fixed_damage` | `value` |
 | `precombat_damage` | `value`, `who` |
 | `heal` | `value`, `when` |
@@ -164,6 +164,7 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | --- | --- |
 | `follow_up` | `mode` (`guaranteed`, `prevented`) |
 | `potent_follow` | `percent` |
+| `follow_up_threshold` | `who`, `value`: change of the Spd difference necessary for a follow-up |
 | `counter` | `mode` (`any_range`, `prevented`) |
 | `vantage`, `desperation`, `brave` | |
 | `special_cooldown` | `value` (cooldown count change) |

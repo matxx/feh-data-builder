@@ -110,7 +110,7 @@ module FehSkillEffects
           match = pattern.match(text)
           return builder.call(match) if match
         end
-        Conditions.parse(text.sub(/\A(?:if|when) /, ''))
+        Conditions.parse(text.sub(/\A(?:if|when)(?: |(?=【))/i, '').sub(/\Atransformed\z/, 'unit is transformed'))
       end
 
       # yields the hashes, and the arrays of hashes

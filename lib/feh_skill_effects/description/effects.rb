@@ -12,6 +12,8 @@ module FehSkillEffects
           { 'type' => 'neutralize', 'what' => 'follow_up_blockers' },
         "neutralizes effects that prevent unit's follow-up attacks" => { 'type' => 'neutralize',
                                                                          'what' => 'unit_follow_up_prevention', },
+        "neutralizes effects that guarantee unit's and foe's follow-up attacks" => { 'type' => 'neutralize',
+                                                                                     'what' => 'follow_up_guarantees', },
         "neutralizes effects that guarantee foe's follow-up attacks" => { 'type' => 'neutralize',
                                                                           'what' => 'foe_follow_up_guarantee', },
         'neutralizes effects that inflict "Special cooldown charge -X" on unit' =>
@@ -233,12 +235,15 @@ module FehSkillEffects
          ->(m) { { 'type' => 'special_defense_percent', 'percent' => m[:n].to_i } },],
         [/\AUnit deals additional damage = total (?<what>bonuses on unit|penalties on foe)\z/i,
          ->(m) { { 'type' => 'damage', 'value' => Values.parse("total #{m[:what]}") } },],
+        [/\ADoubles damage dealt\z/i, ->(_) { { 'type' => 'special_damage_percent', 'percent' => 100 } }],
+        [/\ADisables non-Special skills that "reduce damage by X%\.?"\z/i,
+         ->(_) { { 'type' => 'neutralize', 'what' => 'foe_non_special_damage_reduction', 'timing' => 'special_triggers' } },],
         [/\ABoosts damage (?:dealt )?by (?<n>\d+)%\z/i, ->(m) { { 'type' => 'special_damage_percent', 'percent' => m[:n].to_i } }],
         [/\ARestores HP = (?<n>\d+)% of damage dealt\z/i, ->(m) { { 'type' => 'special_drain', 'percent' => m[:n].to_i } }],
-        [/\A(?:before combat this unit initiates, )?foes in an area near target take damage equal to(?: (?<times>[\d.]+) ×)?(?: \(unit's Atk (?:minus|-) foe's Def or Res\))?\z/i,
+        [/\A(?:before combat this unit initiates, )?foes in an? (?:area near|wide area around) target take damage equal to(?: (?<times>[\d.]+) [×x])?(?: \(unit's Atk (?:minus|-) foe's Def or Res\))?\z/i,
          ->(m) { { 'type' => 'special_aoe', 'percent' => ((m[:times] || '1').to_f * 100).round } },],
         # `Boosts damage by 40% of unit's Spd`: written in Specials, and after `when Special triggers`
-        [/\Aboosts damage by (?<expr>.+)\z/i,
+        [/\Aboosts (?:Special )?damage by (?<expr>.+)\z/i,
          ->(m) { { 'type' => 'damage', 'value' => Values.parse(m[:expr]), 'timing' => 'special_triggers' } },],
         [/\Areduces the percentage of foe's non-Special "reduces? damage by X%" skills by (?<n>\d+)%\z/i,
          ->(m) { { 'type' => 'pierce_damage_reduction', 'percent' => m[:n].to_i } },],
@@ -247,7 +252,12 @@ module FehSkillEffects
         [/\A(?<who>foes) with Range = (?<range>\d) cannot move through spaces adjacent to unit\z/i,
          ->(m) { { 'type' => 'obstruct', 'who' => 'foes', 'range' => m[:range].to_i, 'within' => 1 } },],
         [/\Ainflicts "restricts movement to 1 space" on (?<target>.+)\z/i, ->(m) { { 'type' => 'gravity', 'target' => Targets.parse(m[:target]) } }],
-        [/\ADecreases Spd difference necessary for unit to make a follow-up attack by (?<n>\d+)\z/i, ->(m) { { 'type' => 'follow_up_threshold', 'value' => -m[:n].to_i } }],
+        [/\A(?<change>De|In)creases (?:the )?Spd difference necessary for (?<who>unit or ally|unit|ally|foe) to make a follow-up attack by (?<n>#{AMOUNT})\z/io,
+         lambda { |m|
+           { 'type' => 'follow_up_threshold', 'who' => m[:who].tr(' ', '_'), **signed(m[:change].casecmp?('de') ? '-' : '+', m[:n]) }
+         },],
+        [/\AIncreases (?:the )?Spd difference necessary for (?<who>unit|foe) to make a follow-up attack by (?<expr>.+)\z/i,
+         ->(m) { { 'type' => 'follow_up_threshold', 'who' => m[:who], 'value' => Values.parse(m[:expr]) } },],
         [/\Agrants an additional \+(?<n>\d+) to each corresponding stat for (?<target>.+)\z/i,
          ->(m) { { 'type' => 'additional_bonus', 'value' => m[:n].to_i, 'target' => Targets.parse(m[:target]) } },],
         [/\A(?:unit )?deals (?<n>\d+) damage to (?<target>.+)\z/i, ->(m) { { 'type' => 'fixed_damage', 'value' => m[:n].to_i, 'target' => Targets.parse(m[:target]) } }],
@@ -290,6 +300,21 @@ module FehSkillEffects
       module_function
 
       def parse(text)
+        node = parse_effect(text)
+        case node['type']
+        when 'damage_reduction' then node.merge(Sources.parse(node['from']))
+        when 'keyword' then potent_follow(node)
+        else node
+        end
+      end
+
+      # `triggers【Potent Follow X%】`: the percentage is a value
+      def potent_follow(node)
+        match = /\APotent Follow (?<n>#{AMOUNT})%\z/o.match(node['keyword'])
+        match ? node.merge('type' => 'potent_follow', 'percent' => Vocabulary.amount(match[:n])) : node
+      end
+
+      def parse_effect(text)
         text = spaced(text.strip)
         phrase = PHRASES[text.sub(/\A./, &:downcase)]
         return phrase.dup if phrase

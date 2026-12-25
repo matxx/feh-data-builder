@@ -82,6 +82,19 @@ RSpec.describe FehSkillEffects::Description do
                               'effects' => [{ 'type' => 'special_aoe', 'percent' => 150 }],)
     end
 
+    it 'reads an area-of-effect Special without a condition' do
+      node = sentence('Before combat this unit initiates, foes in a wide area around target take damage equal to ' \
+                      "0.8 x (unit's Atk minus foe's Def or Res).")
+      expect(node).to include('timing' => 'before_combat',
+                              'effects' => [{ 'type' => 'special_aoe', 'percent' => 80 }],)
+    end
+
+    it 'reads a condition checked when Special triggers' do
+      node = sentence("If unit's HP ≥ 70% when Special triggers, boosts Special damage by 60% of foe's Res.")
+      expect(node['if']).to include('type' => 'hp_percent', 'at' => 'special_triggers')
+      expect(node['effects'].first).to include('type' => 'damage', 'timing' => 'special_triggers')
+    end
+
     it 'reads a damage boost by a stat as damage when Special triggers' do
       expect(effect("Boosts damage by 40% of unit's Spd.")).to include('type' => 'damage',
                                                                        'timing' => 'special_triggers',)
@@ -201,6 +214,45 @@ RSpec.describe FehSkillEffects::Description do
     expect(node['effects'].first['percent']).to include('max' => 40, 'formula' => Hash)
     expect(sentence("Grants weapon-\ntriangle advantage against colorless foes.")['effects'].first['type'])
       .to eq('triangle_advantage')
+  end
+
+  describe 'the attacks a reduction applies to' do
+    {
+      "foe's first attack during combat and from area-of-effect Specials (excluding Røkkr area-of-effect Specials)" =>
+        { 'strikes' => 'first', 'aoe' => true },
+      "area-of-effect Specials (excluding Røkkr area-of-effect Specials) and foe's follow-up attack" =>
+        { 'strikes' => 'follow_up', 'aoe' => true },
+      'area-of-effect Specials' => { 'strikes' => 'none', 'aoe' => true },
+      "foe's Specials" => { 'strikes' => 'all', 'special' => true },
+      "foe's attack" => { 'strikes' => 'all' },
+      "magic foe's first attack" => {},
+    }.each do |text, strikes|
+      it("reads #{text}") { expect(described_class::Sources.parse(text)).to eq(strikes) }
+    end
+  end
+
+  it 'reads Potent Follow and its two cases' do
+    node = sentence('If decreasing the Spd difference necessary to make a follow-up attack by 25 would allow unit to ' \
+                    'trigger a follow-up attack (excluding guaranteed or prevented follow-ups), triggers【Potent ' \
+                    'Follow X%】during combat (if unit cannot perform follow-up and attack twice, X = 80; otherwise, ' \
+                    'X = 40).')
+    expect(node['effects'].first).to include('type' => 'potent_follow', 'percent' => 'X')
+    expect(node['variables']['X']['cases'].first['if']['all'].map { |part| part['type'] })
+      .to eq(%w[can_follow_up attacks_twice])
+  end
+
+  it 'reads a list of conditions with commas' do
+    node = sentence("If【Penalty】is active on unit, unit's HP ≤ 99%, or foe's HP ≥ 75%, grants Atk+4 to unit during " \
+                    'combat.')
+    expect(node['if']['any'].map { |part| part['type'] }).to eq(%w[status_active hp_percent hp_percent])
+  end
+
+  it 'reads the changes of the Spd difference for a follow-up' do
+    node = sentence('If foe initiates combat, decreases Spd difference necessary for unit to make a follow-up attack ' \
+                    'by 10 and increases the Spd difference necessary for foe to make a follow-up attack by X during ' \
+                    'combat.')
+    expect(node['effects'].map { |effect| effect.slice('who', 'value') })
+      .to eq([{ 'who' => 'unit', 'value' => -10 }, { 'who' => 'foe', 'value' => 'X' }])
   end
 
   describe 'the variables of the notes' do
