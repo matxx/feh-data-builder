@@ -10,6 +10,8 @@ module FehSkillEffects
       PHRASES = {
         "neutralizes effects that guarantee foe's follow-up attacks and effects that prevent unit's follow-up attacks" =>
           { 'type' => 'neutralize', 'what' => 'follow_up_blockers' },
+        "neutralizes effects that guarantee foe's follow-up attacks and prevent unit's follow-up attacks" =>
+          { 'type' => 'neutralize', 'what' => 'follow_up_blockers' },
         "neutralizes effects that prevent unit's follow-up attacks" => { 'type' => 'neutralize',
                                                                          'what' => 'unit_follow_up_prevention', },
         "neutralizes effects that guarantee unit's and foe's follow-up attacks" => { 'type' => 'neutralize',
@@ -48,7 +50,6 @@ module FehSkillEffects
         'grants "effective against all weapon types" to unit' => { 'type' => 'effective', 'against' => ['all weapons'] },
         'foe cannot trigger Specials' => { 'type' => 'prevent_special', 'who' => 'foe' },
         'unit and target ally swap spaces' => { 'type' => 'swap' },
-        'unit can move to a space within 2 spaces of any ally within 2 spaces of unit' => { 'type' => 'warp', 'within' => 2, 'ally_within' => 2 },
         "unit's Special cooldown count does not go down" => { 'type' => 'cooldown_frozen', 'who' => 'unit' },
         'neutralizes any Bonus effects active on that foe' => { 'type' => 'neutralize', 'what' => 'bonus_effects', 'who' => 'foe' },
         'unit moves 1 space away' => { 'type' => 'move_away', 'value' => 1 },
@@ -63,8 +64,6 @@ module FehSkillEffects
           { 'type' => 'neutralize', 'what' => 'foe_non_special_damage_reduction' },
         "neutralizes effects that guarantee foe's follow-up attacks and effects that prevent unit's or ally's follow-up attacks" =>
           { 'type' => 'neutralize', 'what' => 'follow_up_blockers' },
-        'unit can move to a space within 2 spaces of any ally within 2 spaces' => { 'type' => 'warp', 'within' => 2, 'ally_within' => 2 },
-        'allies within 2 spaces of unit can move to any space within 2 spaces of unit' => { 'type' => 'guidance', 'within' => 2 },
         'unit survives with 1 HP' => { 'type' => 'survive' },
         'disables skills of all foes, excluding foe in combat' => { 'type' => 'disable_foe_skills_outside_combat' },
         'disables skills of all foes excluding foe in combat' => { 'type' => 'disable_foe_skills_outside_combat' },
@@ -106,7 +105,25 @@ module FehSkillEffects
       }.transform_keys { |key| key.sub(/\A./, &:downcase) }.freeze
 
       STAT_CHANGE = /\A(?<stats>#{STATS})(?<sign>[+-])(?<amount>#{AMOUNT})\z/o
+      # `a space adjacent to`, `any space within 2 spaces of`
+      SPACE = '(?:a|any) space (?:(?<adjacent>adjacent to)|within (?<within>\d+) spaces of)'
       GRAMMAR = [
+        [/\Aunit can move to #{SPACE} (?:any|an) ally(?: within (?<ally>\d+) spaces(?: of unit)?)?\z/io,
+         ->(m) { { 'type' => 'warp', 'within' => spaces(m), 'ally_within' => m[:ally]&.to_i }.compact },],
+        [/\Aallies within (?<ally>\d+) spaces(?: of unit)? can move to #{SPACE} unit\z/io,
+         ->(m) { { 'type' => 'guidance', 'within' => spaces(m), 'ally_within' => m[:ally].to_i } },],
+        [/\Aunit's next attack deals damage (?:=|equal to) total damage reduced(?<first> from foe's first attack)?\z/i,
+         ->(m) { { 'type' => 'reflect_damage', 'strikes' => m[:first] ? 'first' : 'all' } },],
+        [/\A(?<verb>boosts|reduces) (?:unit's )?(?<stats>#{STATS}) by (?<n>\d+)%\z/io,
+         lambda { |m|
+           { 'type' => 'stat_percent', 'stats' => Vocabulary.stats(m[:stats]),
+             'percent' => m[:verb].casecmp?('boosts') ? m[:n].to_i : -m[:n].to_i, }
+         },],
+        [/\Aboosts unit's (?<stats>#{STATS}) by (?<expr>number of .+)\z/io,
+         lambda { |m|
+           { 'type' => 'grant', 'items' => [{ 'stats' => Vocabulary.stats(m[:stats]), 'value' => Values.parse(m[:expr]) }],
+             'target' => { 'who' => 'unit' }, }
+         },],
         [/\AAccelerates Special trigger \(cooldown count-(?<n>\d+)\)\z/i,
          ->(m) { { 'type' => 'special_cooldown', 'value' => -m[:n].to_i } },],
         [/\ASlows Special trigger \(cooldown count\+(?<n>\d+)\)\z/i,
@@ -306,6 +323,10 @@ module FehSkillEffects
         when 'keyword' then potent_follow(node)
         else node
         end
+      end
+
+      def spaces(match)
+        match[:adjacent] ? 1 : match[:within].to_i
       end
 
       # `triggers【Potent Follow X%】`: the percentage is a value

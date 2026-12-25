@@ -200,10 +200,17 @@ module FehSkillEffects
       [nil, text]
     end
 
+    # one verb for the follow-ups and the Special charge
+    FOLLOW_UPS_AND_CHARGE = /
+      (?<=effects\ that\ guarantee\ foe's\ follow-up\ attacks),\ (?<prevent>prevent\ unit's\ follow-up\ attacks),
+      \ (?<grant>grant\ "Special\ cooldown\ charge\ \+X"\ to\ foe),
+    /x
+
     # A scope ending a part of the list also covers the parts before it that have none
     # (`grants Atk+6 to unit and inflicts Atk-6 on foe during combat, neutralizes ...`);
     # a scope ending the whole list is the scope of the clause.
     def effects(text, node)
+      text = text.gsub(FOLLOW_UPS_AND_CHARGE, ' and \k<prevent> and neutralizes effects that \k<grant>')
       parts = Text.split_top_level(text, /,? and (?=#{Vocabulary::EFFECT_START})|, (?=#{Vocabulary::EFFECT_START})/o)
       unscoped = []
       parts.map.with_index do |part, index|
@@ -252,7 +259,7 @@ module FehSkillEffects
       body, notes = Text.strip_trailing_groups(text)
       body = "#{body} (#{notes.shift[/\Acooldown count[+-]\d+/]})" if body.end_with?('Special trigger') && notes.any?
       # `(max 14)` belongs to the formula it ends
-      body = "#{body} (#{notes.shift})" while notes.first&.match?(/\A(?:max|min) \d+%?\z/)
+      body = "#{body} (#{notes.shift})" while notes.first&.match?(/\A(?:max|min):? \+?\d+%?\z/)
       [body, notes]
     end
 

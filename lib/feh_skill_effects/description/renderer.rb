@@ -151,7 +151,12 @@ module FehSkillEffects
         when 'prevent_counter', 'prevent_follow_up', 'follow_up', 'attacks_twice', 'prevent_special'
           "#{WHO.fetch(node['who'].to_s, node['who'])} #{node['type'].tr('_', ' ')}".strip
         when 'extra_movement' then "#{target(node['target'])} +#{node['value']} movement"
-        when 'warp' then "warp ≤#{node['within']}#{" of #{WHO.fetch(node['of'], node['of'])}" if node['of']}"
+        when 'reflect_damage' then "next attack +damage reduced#{' from {foe} first attack' if node['strikes'] == 'first'}"
+        when 'stat_percent' then "#{stats(node['stats'])}#{format('%+d', node['percent'])}%"
+        when 'guidance' then "{allies} ≤#{node['ally_within']} warp ≤#{node['within']} of {unit}"
+        when 'warp'
+          of = node['of'] ? WHO.fetch(node['of'], node['of']) : "{ally}#{" ≤#{node['ally_within']}" if node['ally_within']}"
+          "warp ≤#{node['within']} of #{of}"
         when 'text' then node['text']
         else node['type'].tr('_', ' ') + (node['what'] ? " #{node['what'].tr('_', ' ')}" : '')
         end

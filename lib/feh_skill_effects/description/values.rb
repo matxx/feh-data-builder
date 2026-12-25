@@ -11,7 +11,7 @@ module FehSkillEffects
     module Values
       TRAILING_LIMIT = /[,;]? (?<limit>max \d+%?)\z/
       AOE = /, including when dealing damage with a Special triggered before combat\z/
-      LIMITS = /\A(?:(?:max|min):? \d+%?(?:[;,] )?)+\.?\z/
+      LIMITS = /\A(?:(?:max|min):? \+?\d+%?(?:[;,] )?)+\.?\z/
 
       module_function
 
@@ -49,7 +49,7 @@ module FehSkillEffects
 
       # `max 9; min 0` => { 'max' => 9, 'min' => 0 }
       def limits(text)
-        text.scan(/(max|min):? (\d+)/).to_h { |kind, value| [kind, value.to_i] }
+        text.scan(/(max|min):? \+?(\d+)/).to_h { |kind, value| [kind, value.to_i] }
       end
     end
   end

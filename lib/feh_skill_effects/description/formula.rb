@@ -52,6 +52,12 @@ module FehSkillEffects
         [/\Ahighest total (?<kind>bonuses|penalties) (?:among|between) (?<area>.+)\z/, ->(m) { among({ 'total' => KINDS.fetch(m[:kind]) }, m[:area]) }],
         [/\Atotal (?<kind>bonuses|penalties) on (?<side>ally|foe) with the highest total \k<kind> within (?<n>\d+) spaces\z/,
          ->(m) { among({ 'total' => KINDS.fetch(m[:kind]) }, "#{Targets.plural(m[:side])} within #{m[:n]} spaces of unit") },],
+        # what 【Great Talent】 has added to these stats
+        [/\A(?:(?<of>unit|foe)'s )?(?<stat>#{STAT}) ?【Great Talent】\z/o,
+         ->(m) { { 'great_talent' => Vocabulary.stats(m[:stat]), 'of' => m[:of] || 'unit' } },],
+        [/\Atotal value of (?<a>#{STAT}) and (?<b>#{STAT}) ?【Great Talent】\z/o,
+         ->(m) { { 'great_talent' => Vocabulary.stats("#{m[:a]}/#{m[:b]}"), 'of' => 'unit' } },],
+        [/\A(?:the )?number of distinct game titles among (?<area>.+)\z/, ->(m) { titles(m[:area]) }],
         [/\A(?:the )?(?:total )?number of ?(?<what>.+)\z/, ->(m) { statuses(m[:what]) || count(m[:what]) }],
       ].freeze
       KINDS = { 'bonuses' => 'bonus', 'penalties' => 'penalty' }.freeze
@@ -104,6 +110,11 @@ module FehSkillEffects
       def among(node, area)
         target = Targets.parse(area)
         node.merge('among' => target) unless target['who'] == 'text'
+      end
+
+      def titles(area)
+        target = Targets.parse(area)
+        { 'titles' => target } unless target['who'] == 'text'
       end
 
       def count(text)

@@ -5,6 +5,10 @@ RSpec.describe FehSkillEffects::Description do
     described_class.parse(text)['body'].first.first
   end
 
+  def effects(text)
+    sentence(text)['effects']
+  end
+
   it 'keeps every paragraph of a definition' do
     parsed = described_class.parse("Grants【Radiant Hero】to unit.\n\n【Radiant Hero】\nUnit can counterattack " \
                                    "regardless of foe's range.\n\nGrants Atk+5 to unit during combat.")
@@ -389,5 +393,42 @@ RSpec.describe FehSkillEffects::Description do
       expect(described_class.render(FehSkillEffects::Description.parse(text)))
         .to eq("- if {unit}{initiates} or {foe} HP ≥ 75%:\n  - {unit} A/S/D/R+5\n  - {foe} Atk-5")
     end
+  end
+
+  it 'reads movements next to allies' do
+    expect(effects('Unit can move to any space within 2 spaces of an ally within 2 spaces of unit.'))
+      .to eq([{ 'type' => 'warp', 'within' => 2, 'ally_within' => 2 }])
+    expect(effects('Unit can move to a space adjacent to any ally.')).to eq([{ 'type' => 'warp', 'within' => 1 }])
+    expect(effects('Allies within 4 spaces of unit can move to a space adjacent to unit (that turn only).').first)
+      .to include('type' => 'guidance', 'within' => 1, 'ally_within' => 4)
+  end
+
+  it 'reads the damage reduced which the next attack deals' do
+    text = "If unit is within 3 spaces of an ally, reduces damage from foe's first attack by 7 during combat, and " \
+           "unit's next attack deals damage = total damage reduced from foe's first attack " \
+           '(by any source, including other skills).'
+    expect(effects(text).last).to include('type' => 'reflect_damage', 'strikes' => 'first')
+  end
+
+  it 'reads boosts of weapons and of the weapon triangle' do
+    expect(effects("During combat, boosts unit's Atk by number of allies within 3 spaces × 2 (max: +4).").first)
+      .to include('type' => 'grant', 'target' => { 'who' => 'unit' },
+                  'items' => [hash_including('stats' => ['atk'], 'type' => 'stat_change',
+                                             'value' => hash_including('max' => 4),)],)
+    expect(effects('If unit has weapon-triangle disadvantage, reduces Atk by 20%.'))
+      .to eq([{ 'type' => 'stat_percent', 'stats' => ['atk'], 'percent' => -20 }])
+  end
+
+  it 'gives its own node to each of the four neutralizations of a sentence' do
+    text = "Neutralizes effects that guarantee foe's follow-up attacks, prevent unit's follow-up attacks, grant " \
+           '"Special cooldown charge +X" to foe, or inflict "Special cooldown charge -X" on unit during combat.'
+    expect(effects(text).map { |effect| effect['what'] }).to eq(%w[follow_up_blockers special_charge_effects])
+  end
+
+  it 'reads Great Talent with its limits' do
+    text = "At start of turn, grants Atk/Spd【Great Talent】+2 to unit.\n" \
+           '(This skill grants max of【Great Talent】+20 for unit and【Great Talent】+10 for allies.)'
+    talent = described_class.parse(text)['body'].flatten.first['effects'].first
+    expect(talent).to include('stats' => %w[atk spd], 'value' => 2, 'max' => 20, 'max_allies' => 10)
   end
 end

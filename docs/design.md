@@ -164,6 +164,8 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | --- | --- |
 | `follow_up` | `mode` (`guaranteed`, `prevented`) |
 | `potent_follow` | `percent` |
+| `reflect_damage` | `strikes` (`first`, `all`): the next attack of unit deals the damage reduced from these attacks |
+| `stat_percent` | `stats`, `percent`: weapon-triangle boosts |
 | `follow_up_threshold` | `who`, `value`: change of the Spd difference necessary for a follow-up |
 | `counter` | `mode` (`any_range`, `prevented`) |
 | `vantage`, `desperation`, `brave` | |
@@ -179,7 +181,9 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | --- | --- |
 | `status` | `status` (keyword id: Guard, Exposure, Null Follow-Up…), `who`, `scope` |
 | `movement` | `value` |
-| `warp` | `to` (`adjacent_to`, `within`) |
+| `warp` | `within` of an ally, itself within `ally_within` |
+| `guidance` | allies within `ally_within` can move to a space `within` of unit |
+| `great_talent` | `stats`, `value`, `max`, `max_allies` (limit for allies, when it differs) |
 | `obstruct` | `distance` |
 | `pass` | |
 | `canto` | `kind`, `value` |
@@ -217,6 +221,8 @@ Nodes of a formula, besides numbers:
 | `each` | `of` (`changed`: whose stats change) or `among` | current bonus on each of unit's stats |
 | `spaces_moved` | `unit`, `initiator` | number of spaces from start position to end position of … |
 | `max_cooldown`, `cooldown` | who | unit's max Special cooldown count value |
+| `great_talent` | list of stats; `of` | Atk 【Great Talent】 of unit |
+| `titles` | target | number of distinct game titles among allies |
 | `damage_taken` | who | damage dealt to unit |
 
 ## Notes

@@ -25,6 +25,7 @@ module FehSkillEffects
           ->(node) { hoist(node) if node.is_a?(Hash) && node.key?('effects') },
           ->(node) { lend_to_previous(node) if node.is_a?(Array) },
         ].each { |pass| each_node(parsed, &pass) }
+        GreatTalent.call(parsed)
         parsed
       end
 
