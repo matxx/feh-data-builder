@@ -74,6 +74,7 @@ module FehSkillEffects
 
       # The spaces that a note leaves out, on the vein this note follows
       def exclude(node, texts)
+        node = node['also'].last if node['also']
         node = node['effects'].last if node['effects']
         return unless node && node['type'] == 'apply_vein'
 

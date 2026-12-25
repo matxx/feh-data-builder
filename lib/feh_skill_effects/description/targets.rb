@@ -30,7 +30,7 @@ module FehSkillEffects
         [/\A(?<who>allies|foes) in cardinal directions of unit\z/, ->(m) { { 'who' => m[:who], 'cardinal' => true } }],
         [/\A(?<who>foes) in cardinal directions with (?<stat>Atk|Spd|Def|Res) (?<op>[<>≤≥]) unit's (?:Atk|Spd|Def|Res)\z/,
          ->(m) { { 'who' => m[:who], 'cardinal' => true, 'filter' => { 'stat' => Vocabulary.stats(m[:stat]).first, 'op' => m[:op] } } },],
-        [/\Anearest foes within (?<spaces>\d+) spaces(?: of (?<of>unit|both unit and target))?\z/,
+        [/\Anearest foes within (?<spaces>\d+) spaces(?: of (?<of>unit))?\z/,
          ->(m) { { 'who' => 'nearest_foes', 'within' => m[:spaces].to_i, 'of' => m[:of] }.compact.reject { |_, v| v == 'unit' } },],
         [/\A(?<include>unit) and adjacent (?<who>allies)\z/, :adjacent],
         [/\A(?:closest|nearest) foes(?: within (?<within>\d+) spaces of unit)? and (?:any )?foes? within (?<spaces>\d+) spaces of those foes\z/,

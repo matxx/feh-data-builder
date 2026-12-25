@@ -7,6 +7,8 @@ module FehSkillEffects
       # wordings only found in Assist skills => the usual ones
       WORDS = {
         / {2,}/ => ' ',
+        # Restore: about the ally of the next sentence
+        /\ARestores (\d+) HP\. (?=Neutralizes ally's penalties)/ => 'Restores \1 HP to target ally. ',
         'into bonuses and then neutralizes any' => 'into bonuses and neutralizes any',
         # `Restores HP = 50% of Atk. (Minimum of 8 HP.)`: about the sentence before
         /\. \(Minimum of (\d+) HP\.?\)/ => ' (min \1).',

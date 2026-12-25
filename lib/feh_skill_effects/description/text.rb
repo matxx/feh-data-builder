@@ -16,7 +16,7 @@ module FehSkillEffects
       module_function
 
       def normalize(text)
-        text.delete_prefix('$a').tr(FULL_WIDTH_DIGITS, '0123456789').tr('’“”', %('"")).delete("\r")
+        text.delete_prefix('$a').tr(FULL_WIDTH_DIGITS, '0123456789').tr('’“”', %('"")).delete("\r").tr("\u00a0", ' ')
       end
 
       # => { body: [paragraph, ...], glossary: { term => definition } }
