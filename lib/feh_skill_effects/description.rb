@@ -13,7 +13,16 @@ module FehSkillEffects
   #
   # Whatever is not understood stays as `{ 'type' => 'text', 'text' => ... }`, so nothing is lost.
   module Description
+    PLAYER_PHASE = 'After start-of-turn effects trigger on player phase'
     TIMINGS = {
+      "#{PLAYER_PHASE}, and after start-of-turn effects trigger on enemy phase (except for in Summoner Duels)" =>
+        'after_start_of_phase',
+      "#{PLAYER_PHASE} or enemy phase" => 'after_start_of_phase',
+      PLAYER_PHASE => 'after_start_of_turn',
+      'After start-of-turn effects trigger on enemy phase' => 'after_start_of_enemy_phase',
+      "After start-of-turn skills trigger on unit's player phase" => 'after_start_of_turn',
+      'After start-of-turn skills trigger' => 'after_start_of_turn',
+      'At start of turn, and at start of enemy phase (except for in Summoner Duels)' => 'start_of_phase',
       'At start of turn, and after unit acts (if Canto triggers, after Canto)' => 'start_of_turn_and_after_action',
       'At start of turn and after unit acts (if Canto triggers, after Canto)' => 'start_of_turn_and_after_action',
       'At start of turn and after unit acts' => 'start_of_turn_and_after_action',
@@ -32,6 +41,7 @@ module FehSkillEffects
       'At start of player phase or enemy phase' => 'start_of_phase',
       'At start of player phase' => 'start_of_player_phase',
       'At start of enemy phase' => 'start_of_enemy_phase',
+      'At the start of enemy phase' => 'start_of_enemy_phase',
       'At start of combat' => 'start_of_combat',
       'After combat' => 'after_combat',
       'During combat' => 'combat',
@@ -47,7 +57,7 @@ module FehSkillEffects
     }.freeze
     LATE_TIMING = /, (?<timing>#{Regexp.union(LATE_TIMINGS.keys)})\z/
     # `For unit and allies within 2 spaces of unit, <effects>`
-    FOR_TARGET = /\AFor (?<target>[^,]+), /
+    FOR_TARGET = /\A[Ff]or (?<target>[^,]+), /
     SCOPES = {
       'during combat' => 'combat',
       'through its next action' => 'next_action',
@@ -114,7 +124,11 @@ module FehSkillEffects
     STYLE_FRAME = /^―{3,}(?: (?<name>.+?) ―{3,})?$/
 
     # A paragraph; a Style frame (`――― Astra Storm Style ―――` ... `――――――`) becomes one node.
+    # a new condition, not one more: a unit never has both
+    DISADVANTAGE = /, and (?=if unit has weapon-triangle disadvantage)/
+
     def paragraph(text)
+      text = text.gsub(DISADVANTAGE, '. ').gsub('. if unit has weapon', '. If unit has weapon')
       return Text.sentences(text).map { |sentence| sentence(sentence) } unless text.match?(STYLE_FRAME)
 
       before, name, inside, after = text.split(STYLE_FRAME, 3).then { |head, _rest| [head, *rest_frame(text)] }
@@ -206,14 +220,25 @@ module FehSkillEffects
       \ (?<grant>grant\ "Special\ cooldown\ charge\ \+X"\ to\ foe),
     /x
 
+    # `grants Special cooldown count-1 to unit before ... and Special cooldown count-1 to unit before ...`
+    SECOND_COUNT = /(?<=grants )(?<first>.+?) and (?=Special cooldown count-\S+ (?:to|before) )/
+
+    # `inflicts the following status on foe through its next action: "..."`
+    FOLLOWING = /\A(?<verb>grants|inflicts) the following status(?:es)? (?<rest>[to]\w [^:"]+): "(?<effect>[^"]+)"\z/i
+
     # A scope ending a part of the list also covers the parts before it that have none
     # (`grants Atk+6 to unit and inflicts Atk-6 on foe during combat, neutralizes ...`);
     # a scope ending the whole list is the scope of the clause.
+    # (`grants Atk+5 to unit and inflicts penalty on each of those stats = ...`)
+    THOSE_STATS = /\A(?<verb>inflicts|grants) (?<kind>penalty|bonus) (?:on|to) each of those stats(?= = )/
+
     def effects(text, node)
+      text = text.gsub(SECOND_COUNT, '\k<first> and grants ').sub(/ally's first follow-up(?= during)/, '\0 attack')
       text = text.gsub(FOLLOW_UPS_AND_CHARGE, ' and \k<prevent> and neutralizes effects that \k<grant>')
       parts = Text.split_top_level(text, /,? and (?=#{Vocabulary::EFFECT_START})|, (?=#{Vocabulary::EFFECT_START})/o)
       unscoped = []
       parts.map.with_index do |part, index|
+        part = name_stats(part, parts[index - 1]) if index.positive?
         effect, scope = effect(part)
         if scope && index == parts.size - 1
           node['scope'] = scope
@@ -227,6 +252,15 @@ module FehSkillEffects
       end
     end
 
+    # `inflicts Atk/Spd-5 on foe and inflicts penalty on each of those stats = ...`: the stats of the part before
+    def name_stats(part, previous)
+      stats = previous[/#{Vocabulary::STATS}(?=[+-])/o]
+      return part unless stats && part.match?(THOSE_STATS)
+
+      whose = previous[/ (?:on|to) (?<who>unit|foe)(?: during combat)?\z/, :who]
+      whose ? part.sub(THOSE_STATS, "\\k<verb> \\k<kind> on #{whose}'s #{stats}") : part
+    end
+
     # => [effect, scope or nil]
     # A status definition can end with two scopes (`inflicts Atk-X on unit during combat (X = ...) through its next
     # action`): the moment (`during combat`, `after combat`) is its scope, the other its `duration`.
@@ -234,6 +268,10 @@ module FehSkillEffects
     MOMENT_SCOPES = %w[before_first_attack after_combat combat].freeze
 
     def effect(part)
+      if (match = FOLLOWING.match(part))
+        return effect("#{match[:verb]} \"#{match[:effect]}\" #{match[:rest]}")
+      end
+
       scopes = []
       part = strip_scopes(part, scopes)
       part, notes = split_notes(part)

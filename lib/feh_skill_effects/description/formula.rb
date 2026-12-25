@@ -55,8 +55,11 @@ module FehSkillEffects
         # what 【Great Talent】 has added to these stats
         [/\A(?:(?<of>unit|foe)'s )?(?<stat>#{STAT}) ?【Great Talent】\z/o,
          ->(m) { { 'great_talent' => Vocabulary.stats(m[:stat]), 'of' => m[:of] || 'unit' } },],
-        [/\Atotal value of (?<a>#{STAT}) and (?<b>#{STAT}) ?【Great Talent】\z/o,
-         ->(m) { { 'great_talent' => Vocabulary.stats("#{m[:a]}/#{m[:b]}"), 'of' => 'unit' } },],
+        [%r{\A(?:total )?value of (?<stats>#{STAT}(?:(?:/| and )#{STAT})*) ?【Great Talent】\z}o,
+         ->(m) { { 'great_talent' => Vocabulary.stats(m[:stats].gsub(' and ', '/')), 'of' => 'unit' } },],
+        [/\Anumber of times unit has attacked in the current combat\z/, ->(_) { { 'strikes' => 'unit' } }],
+        [/\Anumber of types of ?【?Bonus】? effects, excluding stat bonuses, and ?【?Penalty】? effects, excluding stat penalties, active on player team and enemy team(?: during combat)?\z/,
+         ->(_) { { 'status_types' => %w[bonus penalty] } },],
         [/\A(?:the )?number of distinct game titles among (?<area>.+)\z/, ->(m) { titles(m[:area]) }],
         [/\A(?:the )?(?:total )?number of ?(?<what>.+)\z/, ->(m) { statuses(m[:what]) || count(m[:what]) }],
       ].freeze
@@ -66,9 +69,22 @@ module FehSkillEffects
 
       module_function
 
+      # `number of Penalty effects active on unit + 4, excluding stat penalties`: the exclusion is about the number
+      LATE_EXCLUSION = /\A(?<count>number of [^,×+]*?(?:Bonus|Penalty)[^,×+]* active on [a-z ]+?)(?<then> [+×] \d+)(?<excluded>, excluding stat [a-z ]+)(?<rest>, [+×] \d+)?\z/
+
       def parse(text)
         text = text.strip.delete_suffix(',').delete_suffix('.')
-        operation(text, /, (?<op>[-+×]) /) || operation(text, / (?<op>[-+]) /) || operation(text, / (?<op>×) /) || term(text)
+        if (late = LATE_EXCLUSION.match(text.gsub(/【(Bonus|Penalty)】 ?/, '\1 ')))
+          text = "#{late[:count]}#{late[:excluded]},#{late[:then]}#{late[:rest]}"
+        end
+        operation(text, /, (?<op>[-+×]) /) || operation(text, / (?<op>[-+]) /) || operation(text, / (?<op>×) /) || share(text) || term(text)
+      end
+
+      # `highest total bonuses ... ÷ 2`
+      def share(text)
+        match = /\A(?<term>.+?) ?÷ ?(?<n>2|4|5|10)\z/.match(text)
+        term = match && parse(match[:term])
+        term && { 'percent' => 100 / match[:n].to_i, 'term' => term }
       end
 
       # The last operator of its kind, outside parentheses, applied to what is on both sides.

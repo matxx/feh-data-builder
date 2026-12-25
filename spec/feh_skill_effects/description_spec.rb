@@ -431,4 +431,89 @@ RSpec.describe FehSkillEffects::Description do
     talent = described_class.parse(text)['body'].flatten.first['effects'].first
     expect(talent).to include('stats' => %w[atk spd], 'value' => 2, 'max' => 20, 'max_allies' => 10)
   end
+
+  describe 'effects granted without a name' do
+    it 'reads a quoted effect as the definition of a status' do
+      text = 'At start of player phase or enemy phase, grants "foe cannot make a follow-up attack" to unit and ' \
+             'allies within 2 spaces of unit for 1 turn.'
+      item = effects(text).first['items'].first
+      expect(item).to include('type' => 'effect', 'effect' => 'Foe cannot make a follow-up attack')
+      expect(item['body'].first['effects']).to eq([{ 'type' => 'prevent_follow_up', 'who' => 'foe' }])
+    end
+
+    it 'reads the status preventing counterattacks' do
+      text = 'After combat, inflicts status preventing counterattacks on foe through its next action.'
+      item = effects(text).first['items'].first
+      expect(item['body'].first['effects']).to eq([{ 'type' => 'prevent_counter', 'who' => 'unit' }])
+    end
+  end
+
+  it 'names the member of a group in its amounts' do
+    text = "For unit and allies within 2 spaces of unit, unit or ally deals damage = 20% of unit's or ally's Spd " \
+           'during combat.'
+    expect(effects(text).first.dig('value', 'formula', 'term')).to eq('stat' => 'spd', 'of' => 'unit_or_ally')
+    expect(effects('For allies within 2 spaces of unit, ally deals +7 damage during combat.').first)
+      .to eq('type' => 'damage', 'value' => 7)
+  end
+
+  it 'reads what comes after the start-of-turn skills' do
+    expect(sentence('After start-of-turn skills trigger, neutralizes two【Penalty】effects on unit.'))
+      .to eq('timing' => 'after_start_of_turn',
+             'effects' => [{ 'type' => 'neutralize', 'what' => 'penalty_effects', 'who' => 'unit', 'count' => 2 }],)
+  end
+
+  it 'reads the first combat of the turn, and a damage cap' do
+    text = "If it is unit's first combat initiated by foe this turn, reduces damage from foe's first attack to a " \
+           'maximum of 1 during combat.'
+    expect(sentence(text)).to include('if' => { 'type' => 'first_combat_of_turn', 'who' => 'unit', 'by' => 'foe' },
+                                      'effects' => [{ 'type' => 'damage_cap', 'value' => 1, 'on' => 'first' }],)
+  end
+
+  it 'compares counts and sums of stats' do
+    expect(sentence('If number of allies within 2 spaces of unit ≥ 2, unit deals +5 damage during combat.')['if'])
+      .to include('type' => 'count_compare', 'op' => '≥', 'value' => 2,
+                  'formula' => { 'count' => { 'who' => 'allies', 'within' => 2 } },)
+    expect(sentence("If unit's Def+Res ≥ foe's Def+Res, unit deals +5 damage during combat.")['if'])
+      .to include('type' => 'stat_sum_compare', 'stats' => %w[def res], 'other_stats' => %w[def res])
+  end
+
+  describe 'limits in notes' do
+    it 'gives a limit to the amount it follows' do
+      text = 'Unit deals damage = value of Def【Great Talent】 during combat (max 9; excluding area-of-effect Specials).'
+      expect(effects(text).first['value']).to include('max' => 9)
+    end
+
+    it 'leaves the limit of X to X' do
+      node = sentence('Unit deals damage = X × 5 during combat (X = number of allies within 2 spaces of unit; max 3).')
+      expect(node['effects'].first['value']).not_to include('max')
+      expect(node.dig('variables', 'X')).to include('max' => 3)
+    end
+
+    it 'never gives it to an amount before the last effect' do
+      text = "Unit deals damage = unit's HP at start of combat - current HP, × 2 during combat (max 12, min 6) and " \
+             "reduces the percentage of foe's non-Special \"reduce damage by X%\" skills by percentage = unit's HP " \
+             'at start of combat - current HP, × 10 during combat (max 60%, min 30%).'
+      expect(effects(text).first['value']).to include('max' => 12, 'min' => 6)
+    end
+
+    it 'counts a reduction for area-of-effect Specials too' do
+      text = "Reduces damage from foe's attacks by 15 during combat (including area-of-effect Specials)."
+      expect(effects(text).first).to include('aoe' => true)
+    end
+  end
+
+  it 'reads a penalty on `those stats` with the stats of the effect before' do
+    text = 'Inflicts Atk/Def-5 on foe during combat and inflicts penalty on each of those stats = 5 - current ' \
+           'penalty on each of those stats during combat (min 0; calculates each stat penalty independently).'
+    expect(effects(text).last['items'].first).to include('stats' => %w[atk def], 'value' => hash_including('min' => 0))
+  end
+
+  it 'reads the statuses Feud, Fire Emblem and Null Panic' do
+    expect(effects("Disables all ally skills (excluding unit's) during combat through unit's next action.").first)
+      .to include('type' => 'disable_ally_skills')
+    expect(effects('Neutralizes "effective against" bonuses for all movement types.').first['against'])
+      .to include('armored', 'flying')
+    expect(effects('Neutralizes the "converts bonuses on target into penalties" effect.').first)
+      .to eq('type' => 'neutralize', 'what' => 'panic')
+  end
 end

@@ -10,9 +10,10 @@ module FehSkillEffects
       include Vocabulary
 
       WHO = '(?<who>unit|foe|target|target ally|ally)'
+      STAT = '(?:Atk|Spd|Def|Res)'
       COMPARE = '(?<op>≥|≤|=|>|<)'
       # the subject an elided condition borrows: `unit initiates combat or is within 2 spaces of an ally`
-      SUBJECT = /\A(?:target ally|unit|foe|target)\b/
+      SUBJECT = /\A(?:unit or ally|target ally|unit|foe|target)\b/
       GRAMMAR = [
         [/\A#{WHO} initiates combat\z/o, ->(m) { { 'type' => 'initiates', 'who' => m[:who] } }],
         [/\A#{WHO}'s HP #{COMPARE} (?<value>\d+)%(?<start> at start of combat)?\z/o,
@@ -37,6 +38,7 @@ module FehSkillEffects
          ->(m) { { 'type' => 'status_active', 'who' => m[:who], 'status' => m[:keyword] } },],
         [/\A(?<keyword>#{KEYWORD}) ?(?:is|effects are) active on #{WHO}\z/o,
          ->(m) { { 'type' => 'status_active', 'who' => m[:who], 'status' => Vocabulary.keyword(m[:keyword]) } },],
+        [/\A#{WHO} is inflicted with (?<status>Panic)\z/o, ->(m) { { 'type' => 'status_active', 'who' => m[:who], 'status' => m[:status] } }],
         [/\A#{WHO} transforms\z/o, ->(m) { { 'type' => 'transforms', 'who' => m[:who] } }],
         [/\A#{WHO} is transformed\z/o, ->(m) { { 'type' => 'transforms', 'who' => m[:who] } }],
         [/\A#{WHO} uses (?<weapons>[a-z ,]+?)(?: weapons?| attacks?)?\z/o,
@@ -99,6 +101,14 @@ module FehSkillEffects
          ->(m) { { 'type' => 'max_cooldown', 'who' => m[:who], 'op' => m[:op], 'value' => m[:value].to_i } },],
         [/\Ait is unit's first combat initiated by (?:foe|unit) or first combat initiated by (?:unit|foe) that turn\z/,
          ->(_) { { 'type' => 'first_combat_of_turn' } },],
+        [/\A(?:it is |during )?unit's first combat initiated by (?<by>foe|unit)(?: (?:that|this|each) turn)?\z/,
+         ->(m) { { 'type' => 'first_combat_of_turn', 'who' => 'unit', 'by' => m[:by] } },],
+        [/\A#{WHO}'s (?<stats>#{STAT} ?\+ ?#{STAT}) #{COMPARE} (?<other>unit|foe)'s (?<stats2>#{STAT} ?\+ ?#{STAT})(?: ?(?<sign>[+-]) ?(?<plus>\d+))?\z/o,
+         ->(m) { stat_sum_compare(m) },],
+        [/\A(?:the )?number of (?<what>.+?) (?:is )?#{COMPARE} (?<value>\d+)\z/o, ->(m) { count_compare(m[:what], m[:op], m[:value]) }],
+        [/\Athere are (?<value>\d+) or more (?<what>.+)\z/, ->(m) { count_compare(m[:what], '≥', m[:value]) }],
+        [/\A#{WHO} is (?<move>infantry|armored|cavalry|flying) or (?<move2>infantry|armored|cavalry|flying)\z/o,
+         ->(m) { { 'any' => [m[:move], m[:move2]].map { |move| { 'type' => 'move', 'who' => m[:who], 'move' => move } } } },],
         [/\Aunit has not used or been the target of an Assist skill during the current turn\z/, ->(_) { { 'type' => 'no_assist_this_turn' } }],
         [/\Adefending in Aether Raids, at the start of enemy turn 1, if conditions for transforming are met\z/,
          ->(_) { { 'type' => 'aether_raids_defense_transform' } },],
@@ -166,7 +176,7 @@ module FehSkillEffects
         },],
         [/\A#{WHO}'s Special is ready\z/o, ->(m) { { 'type' => 'special_ready', 'who' => m[:who] } }],
         [/\Adecreasing the Spd difference necessary to make a follow-up attack by (?<n>\d+) would allow unit to trigger a follow-up attack(?: \(excluding guaranteed or prevented follow-ups\))?\z/,
-         ->(m) { { 'type' => 'potent_check', 'spd' => m[:n].to_i } },],
+         ->(m) { { 'type' => 'potent_check', 'who' => 'unit', 'spd' => m[:n].to_i } },],
         [/\Aa (?<kinds>Rally|movement|Rally or movement) Assist skill(?: \([^)]*\))? is used by unit(?<or> or targets unit)?\z/,
          ->(m) { { 'type' => 'assist_used', 'kinds' => m[:kinds].split(' or '), 'targets_unit' => !m[:or].nil? } },],
       ].freeze
@@ -195,9 +205,14 @@ module FehSkillEffects
       end
 
       def atom(text)
+        Members.retry(text, read_atom(text)) { |own| read_atom(own) }
+      end
+
+      def read_atom(text)
         GRAMMAR.each do |pattern, builder|
           match = pattern.match(text)
-          return builder.call(match) if match
+          node = match && builder.call(match)
+          return node if node
         end
         nil
       end
@@ -238,6 +253,19 @@ module FehSkillEffects
                  'op' => match[:op], 'other' => match[:other], 'other_stat' => Vocabulary.stats(match[:stat2]).first, }
         node['plus'] = match[:plus].to_i * (match[:sign] == '-' ? -1 : 1) if match[:plus]
         node
+      end
+
+      def stat_sum_compare(match)
+        sides = [match[:stats], match[:stats2]].map { |names| Vocabulary.stats(names.delete(' ').tr('+', '/')) }
+        { 'type' => 'stat_sum_compare', 'who' => match[:who], 'stats' => sides.first, 'op' => match[:op],
+          'other' => match[:other], 'other_stats' => sides.last,
+          'plus' => match[:plus].to_i * (match[:sign] == '-' ? -1 : 1), }
+      end
+
+      # nil when the formula does not know what is counted
+      def count_compare(what, operator, value)
+        amount = Formula.parse("number of #{what}")
+        amount && { 'type' => 'count_compare', 'expr' => "number of #{what}", 'formula' => amount, 'op' => operator, 'value' => value.to_i }
       end
 
       def list(text)

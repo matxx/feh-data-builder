@@ -13,6 +13,7 @@ module FehSkillEffects
     # - `stat_change`: any other stat change, in combat.
     module Typing
       VISIBLE = %w[next_action turn after_combat].freeze
+      NAMED = %w[effect status].freeze
       CLAUSE_KEYS = %w[if timing for also scope gain style].freeze
 
       module_function
@@ -74,12 +75,15 @@ module FehSkillEffects
       def type_items(node, scope, permanent)
         node['target'] = { 'who' => 'unit' } if permanent
         node['items'].each do |item|
-          item['type'] = if item['status'] then 'status'
-                         elsif permanent then 'permanent_stats'
-                         elsif VISIBLE.include?(scope) then node['type'] == 'grant' ? 'bonus' : 'penalty'
-                         else 'stat_change'
-                         end
+          item['type'] = NAMED.find { |key| item.key?(key) } || stats_type(node, scope, permanent)
         end
+      end
+
+      def stats_type(node, scope, permanent)
+        return 'permanent_stats' if permanent
+        return 'stat_change' unless VISIBLE.include?(scope)
+
+        node['type'] == 'grant' ? 'bonus' : 'penalty'
       end
     end
   end

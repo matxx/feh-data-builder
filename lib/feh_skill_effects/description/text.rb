@@ -10,8 +10,8 @@ module FehSkillEffects
     # keywords used above them.
     module Text
       FULL_WIDTH_DIGITS = '０１２３４５６７８９'
-      OPENING = '(【'
-      CLOSING = ')】'
+
+      STEPS = { '(' => 1, '【' => 1, ')' => -1, '】' => -1 }.freeze
 
       module_function
 
@@ -78,15 +78,25 @@ module FehSkillEffects
         end
       end
 
-      # Bracket depth before each character of `text`.
+      # Bracket depth before each character of `text`; a text in double quotes is one level deeper.
       def depth_map(text)
+        steps = quote_steps(text)
         depth = 0
-        text.each_char.map do |char|
-          depth -= 1 if CLOSING.include?(char)
+        text.each_char.with_index.map do |char, index|
+          step = steps[index] || STEPS.fetch(char, 0)
+          depth -= 1 if step.negative?
           current = depth
-          depth += 1 if OPENING.include?(char)
+          depth += 1 if step.positive?
           current.clamp(0..)
         end << depth
+      end
+
+      # => { index of a double quote => 1 (opens) or -1 (closes) }; none when one is missing
+      def quote_steps(text)
+        indexes = text.each_char.with_index.filter_map { |char, index| index if char == '"' }
+        return {} if indexes.size.odd?
+
+        indexes.each_with_index.to_h { |index, rank| [index, rank.even? ? 1 : -1] }
       end
 
       # Remove the parenthesized groups that end `text`: => [text, [group, ...]]

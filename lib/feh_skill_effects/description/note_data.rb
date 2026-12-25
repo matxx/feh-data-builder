@@ -49,6 +49,7 @@ module FehSkillEffects
 
       def read(node)
         texts = node['notes'].filter_map { |note| note.is_a?(String) ? note : note['text'] }
+        NoteLimits.call(node, texts)
         texts.each do |text|
           variables(text).each { |name, definition| (node['variables'] ||= {})[name] = definition }
           if (match = USES.match(text))

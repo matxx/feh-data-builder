@@ -26,7 +26,9 @@ module FehSkillEffects
         'after_combat' => 'after combat', 'combat' => nil, 'special_triggers' => 'when Special triggers',
         'start_of_odd_turn' => 'start of odd turns', 'start_of_even_turn' => 'start of even turns',
         'start_of_turn_1' => 'start of turn 1', 'after_action' => 'after action', 'after_canto' => 'after Canto',
-        'before_combat' => 'before combat',
+        'before_combat' => 'before combat', 'after_start_of_turn' => 'after start-of-turn effects',
+        'after_start_of_phase' => 'after start-of-turn effects (player/enemy phase)',
+        'after_start_of_enemy_phase' => 'after start-of-turn effects (enemy phase)',
       }.freeze
       SCOPES = { 'combat' => nil, 'next_action' => 'until next action', 'turn' => 'for 1 turn',
                  'after_combat' => 'after combat', }.freeze
@@ -100,6 +102,11 @@ module FehSkillEffects
         when 'near_ally' then near_ally(node)
         when 'status_active' then "[#{node['status']}] on #{who}"
         when 'range' then "#{who} range #{node['range']}"
+        when 'count_compare' then "#{node['expr']} #{node['op']} #{node['value']}"
+        when 'stat_sum_compare'
+          left, right = %w[stats other_stats].map { |key| node[key].map { |stat| stat_name(stat) }.join('+') }
+          "#{who} #{left} #{node['op']} #{WHO[node['other']]} #{right}#{signed(node['plus']) unless node['plus'].zero?}"
+        when 'first_combat_of_turn' then "#{who} first combat of the turn#{" started by #{WHO[node['by']]}" if node['by']}".strip
         when 'potent_check' then "Spd check -#{node['spd']} allows a follow-up"
         when 'stat_check' then "a skill compares #{stat_name(node['stat'])}"
         when 'variable' then "#{node['var']} #{node['op']} #{node['value']}"
@@ -128,7 +135,7 @@ module FehSkillEffects
         when 'attack_area' then "attack foes ≤#{node['within']} and #{node['rows']}×#{node['rows']}, any range"
         when 'difficult_terrain' then "spaces #{node['area'].sub('unit', '{unit}')}: difficult terrain for {foes}"
         when 'self_damage' then "{unit} takes #{value(node['value'])} damage at start of combat"
-        when 'damage_cap' then "damage from {foe}#{' follow-up' if node['on'] == 'follow_up'} max #{node['value']}"
+        when 'damage_cap' then "damage from {foe}#{{ 'follow_up' => ' follow-up', 'first' => ' first attack' }[node['on']]} max #{node['value']}"
         when 'special_defense_percent' then "{foe} Def/Res -#{node['percent']}% (Special)"
         when 'special_damage_percent' then "+#{node['percent']}% damage (Special)"
         when 'special_drain' then "{unit} heal #{node['percent']}% of damage dealt"
@@ -152,13 +159,18 @@ module FehSkillEffects
           "#{WHO.fetch(node['who'].to_s, node['who'])} #{node['type'].tr('_', ' ')}".strip
         when 'extra_movement' then "#{target(node['target'])} +#{node['value']} movement"
         when 'reflect_damage' then "next attack +damage reduced#{' from {foe} first attack' if node['strikes'] == 'first'}"
-        when 'stat_percent' then "#{stats(node['stats'])}#{format('%+d', node['percent'])}%"
+        when 'stat_percent' then "#{'{foe} ' if node['who'] == 'foe'}#{stats(node['stats'])}#{format('%+d', node['percent'])}%"
         when 'guidance' then "{allies} ≤#{node['ally_within']} warp ≤#{node['within']} of {unit}"
         when 'warp'
           of = node['of'] ? WHO.fetch(node['of'], node['of']) : "{ally}#{" ≤#{node['ally_within']}" if node['ally_within']}"
           "warp ≤#{node['within']} of #{of}"
+        when 'damage_scale' then "damage from #{WHO[node['who']]} ×#{node['percent']}%"
+        when 'precombat_heal' then "{unit} heal #{value(node['value'])} as combat begins"
+        when 'damage_taken' then "#{WHO[node['who']]} suffers +#{value(node['value'])} damage"
+        when 'reduce_status_effect' then "[#{node['status']}] -#{node['percent']}%"
+        when 'neutralize_extra_movement' then 'neutralize the extra movement of this skill'
         when 'text' then node['text']
-        else node['type'].tr('_', ' ') + (node['what'] ? " #{node['what'].tr('_', ' ')}" : '')
+        else node['type'].tr('_', ' ') + (node['count'] ? " #{node['count']}" : '') + (node['what'] ? " #{node['what'].tr('_', ' ')}" : '')
         end
       end
 
@@ -180,6 +192,7 @@ module FehSkillEffects
 
       def item(item, type = 'grant')
         return "[#{item['status']}]" if item['status']
+        return "“#{item['effect']}”" if item['effect']
 
         amount = item['value']
         sign = if amount.is_a?(Integer) && amount.negative? then ''

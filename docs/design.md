@@ -84,6 +84,7 @@ A sentence of the description is one clause, or several joined by "and also".
 | `before_first_attack` | before unit's first attack |
 | `per_attack` | per attack / when unit deals damage |
 | `after_combat` | After combat |
+| `after_start_of_turn`, `after_start_of_phase`, `after_start_of_enemy_phase` | After start-of-turn skills trigger |
 | `assist_used` | If unit uses an Assist skill… |
 | `special_triggered` | when Special triggers |
 | `movement` | movement phase (Pass, Obstruct, warp) |
@@ -117,6 +118,8 @@ A tree of `all`, `any`, `not`, and atoms:
 | `count_compare` | `count`, `op`, `value` | number of allies within 2 spaces ≥ number of foes |
 | `transformed` | `who` | unit is transformed |
 | `support` | `who` | ally has a support with unit |
+| `stat_sum_compare` | `who`, `stats`, `op`, `other`, `other_stats`, `plus` | unit's Def+Res ≥ foe's Def+Res |
+| `first_combat_of_turn` | `who`, `by` | it is unit's first combat initiated by foe this turn |
 
 `who` is a Target (below). `count` is a Count expression.
 
@@ -173,6 +176,11 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `special_charge` | `value`, `per` (`attack`, `foe_attack`), `who` |
 | `special_charge_inhibit` | `value` |
 | `effective` | `against` |
+| `damage_cap` | `value`, `on` (`first`, `follow_up`; default every attack): the most an attack can deal |
+| `damage_scale` | `who`, `percent`: damage from the attacks of `who` calculated at X% |
+| `damage_taken` | `who`, `value`: `who` suffers more damage from attacks |
+| `precombat_heal` | `value`: restored as combat begins |
+| `disable_ally_skills`, `disable_foe_skills_outside_combat` | |
 | `dodge` | `percent_of` (`stat_difference`) |
 
 **Map**
@@ -188,6 +196,11 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `pass` | |
 | `canto` | `kind`, `value` |
 | `cooldown_reset`, `refresh` | |
+
+An item of `grant` or `inflict` can be an effect without a name (`grants "foe cannot make a follow-up attack"`):
+`{ "type": "effect", "effect": <its text>, "body": [<clause>, ...] }`, a status with its own definition.
+
+In a clause `for` a group, `unit_or_ally` and `ally` are the member of the group.
 
 Keyword statuses (`【Bonus】`, `【Penalty】` effects such as Gravity, Panic, Exposure) are ids with their own
 definition, listed once in a status table; the glossary of the description fills it.
@@ -224,6 +237,8 @@ Nodes of a formula, besides numbers:
 | `great_talent` | list of stats; `of` | Atk 【Great Talent】 of unit |
 | `titles` | target | number of distinct game titles among allies |
 | `damage_taken` | who | damage dealt to unit |
+| `strikes` | who | number of times unit has attacked in the current combat |
+| `status_types` | list of kinds | number of types of Bonus and Penalty effects active on both teams |
 
 ## Notes
 
