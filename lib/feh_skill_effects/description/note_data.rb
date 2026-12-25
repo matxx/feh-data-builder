@@ -68,6 +68,7 @@ module FehSkillEffects
       # `if foe's Def > unit's Def, X = 10 + difference between Def stats × 2; otherwise, X = 10; max 30`
       def variables(text)
         return NoteTable.read(text) if NoteTable::TABLE.match?(text)
+        return Dragonflowers.table(text) if Dragonflowers::TABLE.match?(text)
 
         result = {}
         last = nil

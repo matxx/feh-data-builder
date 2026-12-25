@@ -91,8 +91,8 @@ module FehSkillEffects
 
       def variables(node)
         [*Array(node['notes']), *Array(node['effects']).flat_map { |effect| Array(effect['notes']) }]
-          .select { |note| note['type'] == 'text' && note['text'].match?(/\A[XYZ] = /) }
-          .map { |note| note['text'] }
+          .select { |note| note['type'] == 'text' }
+          .filter_map { |note| Dragonflowers::TABLE.match?(note['text']) ? "X = #{note['text']}" : note['text'][/\A[XYZ] = .*/m] }
       end
 
       def condition(node)
@@ -103,6 +103,7 @@ module FehSkillEffects
         case node['type']
         when 'initiates' then "#{who}{initiates}"
         when 'savior' then "#{node['who'] == 'any' ? 'nobody' : who} triggers [Savior]"
+        when 'dragonflowers' then "#{who} Dragonflowers #{node['op']} #{node['value']}"
         when 'hp_percent' then "#{who} HP #{node['op']} #{node['value']}%"
         when 'near_terrain' then "#{node['terrain'].map { |kind| TERRAINS[kind] }.join('/')} ≤#{node['within']} of #{WHO.fetch(node['who'], '{unit} or {foe}')}"
         when 'on_vein' then "#{who} #{'not ' if node['negated']}on #{'allied ' if node['by']}[Divine Vein#{" (#{node['vein']})" if node['vein']}]"

@@ -16,6 +16,7 @@ module FehSkillEffects
       SUBJECT = /\A(?:unit or ally|target ally|unit|foe|target)\b/
       GRAMMAR = [
         *Savior::CONDITIONS,
+        *Dragonflowers::CONDITIONS,
         [/\A#{WHO} initiates combat\z/o, ->(m) { { 'type' => 'initiates', 'who' => m[:who] } }],
         [/\A#{WHO}'s HP #{COMPARE} (?<value>\d+)%(?<start> at start of combat)?\z/o,
          ->(m) { compare('hp_percent', m) },],

@@ -13,6 +13,7 @@ module FehSkillEffects
       WHO = '(?:unit|foe|target|ally)'
       START = ' (?:at (?:the )?start of combat|before combat)'
       TERMS = [
+        *Dragonflowers::TERMS,
         [/\A\d+%?\z/, ->(m) { m[0].to_i }],
         [/\A\d+\.\d+\z/, ->(m) { m[0].to_f }],
         [/\A(?<name>[XYZ])\+(?<n>\d+)\z/, ->(m) { { 'sum' => [{ 'variable' => m[:name] }, m[:n].to_i] } }],

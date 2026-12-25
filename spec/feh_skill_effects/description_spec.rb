@@ -658,6 +658,38 @@ RSpec.describe FehSkillEffects::Description do
     end
   end
 
+  describe 'Dragonflowers' do
+    let(:cases) do
+      [['≥', 5, 7], ['=', 4, 6], ['≤', 2, 4]].map do |op, times, bonus|
+        { 'if' => { 'type' => 'dragonflowers', 'who' => 'unit', 'op' => op, 'value' => times },
+          'value' => { 'expr' => bonus.to_s, 'formula' => bonus }, }
+      end
+    end
+
+    it 'reads the condition' do
+      text = 'If unit has been enhanced using Dragonflowers ten or more times, grants Atk+6 to unit during combat.'
+      expect(sentence(text)['if']).to eq('type' => 'dragonflowers', 'who' => 'unit', 'op' => '≥', 'value' => 10)
+    end
+
+    it 'reads the amount' do
+      text = 'Unit deals damage = number of times unit has been enhanced using Dragonflowers × 2, + 5 (max 25) ' \
+             'during combat.'
+      expect(effects(text).first['value'])
+        .to include('max' => 25, 'formula' => { 'sum' => [{ 'product' => [{ 'dragonflowers' => 'unit' }, 2] }, 5] })
+    end
+
+    it 'reads a bonus by steps, in a note or in the next sentence' do
+      grants = "Grants bonus to unit's Atk/Spd during combat based on the number of times unit has been enhanced " \
+               'using Dragonflowers'
+      steps = 'ive or more times grants +7, four times grants +6, and two or fewer times grants +4'
+      ["#{grants} (f#{steps}).", "#{grants}. (F#{steps}.)"].each do |text|
+        node = sentence(text)
+        expect(node['effects'].first['items'].first).to include('value' => 'X', 'type' => 'stat_change')
+        expect(node['variables']['X']['cases']).to eq(cases)
+      end
+    end
+  end
+
   describe 'movement after combat' do
     let(:initiates) { { 'type' => 'initiates', 'who' => 'unit' } }
 

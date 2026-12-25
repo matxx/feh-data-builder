@@ -120,6 +120,7 @@ A tree of `all`, `any`, `not`, and atoms:
 | `support` | `who` | ally has a support with unit |
 | `foe_attacks_ally` | `within`, and `weapons` or `range` (a number, or `unit`: the one of unit) | a foe uses … and initiates combat against an ally within 2 spaces of unit |
 | `savior` | `who` (`unit`, `foe`, `any`), `negated` | unit triggers Savior |
+| `dragonflowers` | `who`, `op`, `value` | unit has been enhanced using Dragonflowers three or more times |
 | `any_ally_hp` | `op`, `value` | an ally's HP ≤ 80%; `that_ally` is then this ally |
 | `stat_sum_compare` | `who`, `stats`, `op`, `other`, `other_stats`, `plus` | unit's Def+Res ≥ foe's Def+Res |
 | `near_terrain` | `who` (`unit`, `unit_or_foe`), `within`, `terrain` (`vein`, `difficult`, `defensive`, `impassable`) | any space within 2 spaces of unit has a Divine Vein effect applied or counts as difficult terrain |
@@ -256,7 +257,8 @@ A value is a number, `X`, `Y` or `Z` (with `negative` when the text writes `-X`)
 - `expr` is for display. `formula` is there only when the whole expression is understood; the engine reads nothing else.
 - `max` and `min` are the limits; `aoe` means that the amount also counts for a Special triggered before combat.
 - `variables` on a clause defines `X`, `Y`, `Z`: `cases` in order, each with a `value` and an `if`, a `for` or nothing
-  (the default). With `count`, the `if` of a case compares that count.
+  (the default). With `count`, the `if` of a case compares that count. "Based on the number of times unit has been
+  enhanced using Dragonflowers (one or more times grants +6, zero times grants +4)" is a bonus of `X` too.
 
 Nodes of a formula, besides numbers:
 
@@ -274,6 +276,7 @@ Nodes of a formula, besides numbers:
 | `spaces_moved` | `unit`, `initiator` | number of spaces from start position to end position of … |
 | `max_cooldown`, `cooldown` | who | unit's max Special cooldown count value |
 | `great_talent` | list of stats; `of` | Atk 【Great Talent】 of unit |
+| `dragonflowers` | who | number of times unit has been enhanced using Dragonflowers |
 | `titles` | target | number of distinct game titles among allies |
 | `damage_taken` | who | damage dealt to unit |
 | `strikes` | who | number of times unit has attacked in the current combat |

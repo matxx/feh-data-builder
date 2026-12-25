@@ -132,6 +132,7 @@ module FehSkillEffects
       # `a space adjacent to`, `any space within 2 spaces of`
       SPACE = '(?:a|any) space (?:(?<adjacent>adjacent to)|within (?<within>\d+) spaces of)'
       GRAMMAR = [
+        *Dragonflowers::EFFECTS,
         [/\Aneutralizes effects of ?(?<status>#{KEYWORD})\z/io,
          ->(m) { { 'type' => 'neutralize', 'what' => 'status', 'status' => Vocabulary.keyword(m[:status]), 'who' => 'unit' } },],
         [/\Aunit can move to #{SPACE} (?:any|an?) (?:(?<moves>#{TargetNames::MOVES}) )?ally(?: within (?<ally>\d+) spaces(?: of unit)?)?\z/io,
@@ -193,7 +194,7 @@ module FehSkillEffects
          ->(m) { { 'type' => 'effective', 'against' => Conditions.list(m[:classes]) } },],
         [/\AGrants (?<stats>#{STATS})\+(?<n>\d+)\z/o,
          ->(m) { { 'type' => 'stats', 'stats' => Vocabulary.stats(m[:stats]), 'value' => m[:n].to_i } },],
-        [/\A(?<verb>grants|inflicts) (?:an )?(?:additional )?(?<kind>bonus|penalty) (?:to|on) (?:(?<target>.+?)'s )?(?<stats>#{STATS})(?<during> during combat)? = (?<expr>.+)\z/io,
+        [/\A(?<verb>grants|inflicts) (?:an )?(?:additional |further )?(?<kind>bonus|penalty) (?:to|on) (?:(?<target>.+?)'s )?(?<stats>#{STATS})(?<during> during combat)? = (?<expr>.+)\z/io,
          ->(m) { formula_change(m) },],
         [/\A(?<who>unit )?deals \+(?<n>#{AMOUNT}) damage(?<per> per attack)?\z/io,
          ->(m) { { 'type' => 'damage', 'value' => Vocabulary.amount(m[:n]) } },],
