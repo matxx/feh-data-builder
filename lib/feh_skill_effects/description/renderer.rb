@@ -16,6 +16,7 @@ module FehSkillEffects
         'unit' => '{unit}', 'foe' => '{foe}', 'target' => '{target}', 'target_ally' => '{ally}', 'that_ally' => '{ally}',
         'ally' => '{ally}', 'allies' => '{allies}', 'foes' => '{foes}',
         'those_allies' => '{allies}', 'those_foes' => '{foes}', 'adjacent' => '{allies}',
+        'nearest_foes' => 'closest {foes}', 'nearest_ally' => 'closest {ally}', 'pair_up_cohort' => 'Pair Up cohort',
       }.freeze
       TIMINGS = {
         'start_of_turn' => 'start of turn', 'start_of_turn_and_after_action' => 'start of turn and after action',
@@ -23,7 +24,7 @@ module FehSkillEffects
         'start_of_enemy_phase' => 'start of enemy phase', 'start_of_combat' => 'start of combat',
         'after_combat' => 'after combat', 'combat' => nil, 'special_triggers' => 'when Special triggers',
         'start_of_odd_turn' => 'start of odd turns', 'start_of_even_turn' => 'start of even turns',
-        'start_of_turn_1' => 'start of turn 1',
+        'start_of_turn_1' => 'start of turn 1', 'after_action' => 'after action',
       }.freeze
       SCOPES = { 'combat' => nil, 'next_action' => 'until next action', 'turn' => 'for 1 turn',
                  'after_combat' => 'after combat', }.freeze
@@ -110,7 +111,9 @@ module FehSkillEffects
       def effect(node)
         case node['type']
         when 'grant', 'inflict'
-          "#{target(node['target'])} #{node['items'].map { |item| item(item, node['type']) }.join(', ')}"
+          "#{target(node['target'])} #{'additional ' if node['additional']}" \
+          "#{node['items'].map { |item| item(item, node['type']) }.join(', ')}"
+        when 'great_talent' then "#{target(node['target'])} #{stats(node['stats'])} [Great Talent]+#{node['value']}"
         when 'stats' then "#{stats(node['stats'])}+#{node['value']}"
         when 'keyword' then "[#{node['keyword']}]#{" #{target(node['target'])}" if node['target']}"
         when 'special_cooldown' then format('Special cooldown %+d', node['value'])
@@ -194,7 +197,8 @@ module FehSkillEffects
         include = node['include'] ? "#{WHO[node['include']]}+" : ''
         scope = SCOPES[node['scope']]
         of = node['of'] && " of #{WHO.fetch(node['of'], node['of'].tr('_', ' '))}"
-        "#{include}#{who}#{area}#{of}#{" (#{scope})" if scope}"
+        splash = node['splash'] && " +{foes} ≤#{node['splash']}"
+        "#{include}#{who}#{area}#{of}#{splash}#{' on map' if node['map']}#{" (#{scope})" if scope}"
       end
     end
   end

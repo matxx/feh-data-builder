@@ -24,6 +24,18 @@ module FehSkillEffects
       last.values.sort_by { |skill| skill['id_tag'] }
     end
 
+    # the skills learned by the `count` most recent heroes (highest `id_num`), with their refines
+    def recent_skills(count)
+      learned = recent_heroes(count).flat_map { |hero| hero['skills'].flatten.compact }.to_set
+      skills.select { |skill| learned.include?(skill['id_tag']) || learned.include?(skill['refine_base']) }
+            .to_set { |skill| skill['id_tag'] }
+    end
+
+    def recent_heroes(count)
+      heroes = read('files/assets/Common/SRPG/Person/*.json').to_h { |hero| [hero['id_tag'], hero] }.values
+      heroes.max_by(count) { |hero| hero['id_num'] }
+    end
+
     private
 
     def read(pattern)

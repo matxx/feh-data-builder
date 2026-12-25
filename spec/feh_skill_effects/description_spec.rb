@@ -102,6 +102,31 @@ RSpec.describe FehSkillEffects::Description do
       described_class.render(FehSkillEffects::Description.parse(text))
     end
 
+    it 'reads a keyword glued to the words around it' do
+      expect(render('At start of turn, grants【Gallop】to unit.')).to eq("- start of turn:\n  - {unit} [Gallop]")
+    end
+
+    it 'reads a Great Talent' do
+      expect(render('At start of turn, grants Spd【Great Talent】+1 to unit.'))
+        .to eq("- start of turn:\n  - {unit} Spd [Great Talent]+1")
+    end
+
+    it 'reads an additional bonus' do
+      expect(render('If unit initiates combat, grants an additional Atk/Spd+3 to unit during combat.'))
+        .to eq("- if {unit}{initiates}:\n  - {unit} additional Atk/Spd+3")
+    end
+
+    it 'reads the closest foes and the foes around them' do
+      expect(render('At start of player phase or enemy phase, inflicts Atk/Spd-5 on closest foes and any foe ' \
+                    'within 2 spaces of those foes through their next actions.'))
+        .to eq("- start of player/enemy phase:\n  - closest {foes} +{foes} ≤2 Atk/Spd-5 (until next action)")
+    end
+
+    it 'reads the after-action timing' do
+      expect(render('After unit acts (if Canto triggers, after Canto), grants【Canto (1)】to unit.'))
+        .to eq("- after action:\n  - {unit} [Canto (1)]")
+    end
+
     it 'shows the cap of a computed amount and its calculation' do
       expect(render("If unit initiates combat, grants bonus to unit's Atk/Spd = number of foes within 2 spaces " \
                     'of unit × 3 (max 9) during combat.'))

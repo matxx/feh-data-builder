@@ -221,6 +221,13 @@ module FehSkillEffects
         [/\AEffect: ?(?<keyword>#{KEYWORD})\z/io, lambda { |m|
           { 'type' => 'keyword', 'keyword' => Vocabulary.keyword(m[:keyword]) }
         },],
+        [/\Agrants (?<stats>#{STATS}) ?【Great Talent】 ?\+(?<n>\d+) to (?<target>.+)\z/o, lambda { |m|
+          { 'type' => 'great_talent', 'stats' => Vocabulary.stats(m[:stats]), 'value' => m[:n].to_i,
+            'target' => Targets.parse(m[:target]), }
+        },],
+        [/\A(?<verb>grants|inflicts) an additional (?<items>.+?) (?:to|on) (?<target>.+)\z/io, lambda { |m|
+          grant(m)&.merge('additional' => true)
+        },],
         [/\A(?<verb>grants|inflicts) (?<items>.+?)(?: |(?<=】))(?:to|on) (?<target>.+)\z/io, ->(m) { grant(m) }],
         [/\A(?<verb>grants|inflicts) (?<items>.+?)\z/io, ->(m) { grant(m, implicit: true) }],
         [/\Aunit makes a guaranteed follow-up attack\z/i, ->(_) { { 'type' => 'follow_up', 'who' => 'unit' } }],
@@ -236,7 +243,7 @@ module FehSkillEffects
       module_function
 
       def parse(text)
-        text = text.strip
+        text = spaced(text.strip)
         phrase = PHRASES[text.sub(/\A./, &:downcase)]
         return phrase.dup if phrase
 
@@ -246,6 +253,11 @@ module FehSkillEffects
           return node if node
         end
         { 'type' => 'text', 'text' => text }
+      end
+
+      # the game often glues a keyword to the next or previous word (`grants【Gallop】to unit`)
+      def spaced(text)
+        text.gsub(/(?<=[a-z])【/, ' 【').gsub(/】(?=[a-z])/, '】 ')
       end
 
       # `grants Atk+5,【Null Follow-Up】, and Deep Wounds to unit`

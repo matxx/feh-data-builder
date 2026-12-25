@@ -42,6 +42,9 @@ module FehSkillEffects
         [/\Anearest foes within (?<spaces>\d+) spaces(?: of (?<of>unit|both unit and target))?\z/,
          ->(m) { { 'who' => 'nearest_foes', 'within' => m[:spaces].to_i, 'of' => m[:of] }.compact.reject { |_, v| v == 'unit' } },],
         [/\A(?<include>unit) and adjacent (?<who>allies)\z/, :adjacent],
+        [/\A(?:closest|nearest) foes and (?:any )?foes? within (?<spaces>\d+) spaces of those foes\z/,
+         ->(m) { { 'who' => 'nearest_foes', 'splash' => m[:spaces].to_i } },],
+        [/\A(?<who>allies|foes) on the map\z/, ->(m) { { 'who' => m[:who], 'map' => true } }],
       ].freeze
 
       module_function
