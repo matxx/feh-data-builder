@@ -41,7 +41,10 @@ module FehSkillEffects
       def unwrap(paragraph)
         lines = paragraph.split("\n").map(&:strip).reject(&:empty?)
         lines.inject do |text, line|
-          separator = line.start_with?('―') || text.end_with?('―', ':') ? "\n" : ' '
+          separator = if line.start_with?('―') || text.end_with?('―', ':') then "\n"
+                      elsif text.match?(/[a-z]-\z/) then '' # a word cut at its hyphen: `area-of-` / `effect`
+                      else ' '
+                      end
           "#{text}#{separator}#{line}"
         end.to_s
       end

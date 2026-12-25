@@ -250,7 +250,7 @@ module FehSkillEffects
       body, notes = Text.strip_trailing_groups(text)
       body = "#{body} (#{notes.shift[/\Acooldown count[+-]\d+/]})" if body.end_with?('Special trigger') && notes.any?
       # `(max 14)` belongs to the formula it ends
-      body = "#{body} (#{notes.shift})" while notes.first&.match?(/\A(?:max|min) \d+\z/)
+      body = "#{body} (#{notes.shift})" while notes.first&.match?(/\A(?:max|min) \d+%?\z/)
       [body, notes]
     end
 

@@ -79,7 +79,7 @@ module FehSkillEffects
         result
       end
 
-      # => { 'X' => { 'count' => 'allies adjacent to unit', 'cases' => [{ 'if' => { 'op' => '=', 'value' => 0 },
+      # => { 'X' => { 'count' => { 'who' => 'allies', 'within' => 1 }, 'cases' => [{ 'if' => { 'op' => '=', 'value' => 0 },
       #    'value' => 10 }, ...] } }; the condition compares the count
       def table(match)
         rows = match[:rows].split('; ').map { |row| TABLE_ROW.match(row.strip) }
@@ -89,7 +89,7 @@ module FehSkillEffects
           { 'if' => { 'op' => row[:op] || '=', 'value' => row[:n].to_i },
             'value' => { 'expr' => row[:value], 'formula' => row[:value].to_i }, }
         end
-        { match[:name] => { 'count' => match[:what], 'cases' => cases } }
+        { match[:name] => { 'count' => Targets.parse(match[:what]), 'cases' => cases } }
       end
 
       def variable_case(condition, expr)

@@ -189,17 +189,34 @@ definition, listed once in a status table; the glossary of the description fills
 
 ## Values
 
-A value is a number or a formula:
+A value is a number, `X`, `Y` or `Z` (with `negative` when the text writes `-X`), or an amount:
 
 ```json
-{ "expr": [ "count", { "of": "foes", "in": { "area": "rows_or_columns", "size": 3 } } ], "times": 3, "plus": 5,
-  "max": 14 }
+{ "expr": "number of foes within 2 spaces of unit × 3, + 5", "max": 14,
+  "formula": { "sum": [ { "product": [ { "count": { "who": "foes", "within": 2 } }, 3 ] }, 5 ] } }
 ```
 
-- Atoms: `const`, `stat` (`who`, `stat`, `percent`), `count` (targets or statuses), `difference` (two stats),
-  `hp_missing`, `turn`, `variable` (X, Y defined in the notes).
-- Operations: `times`, `plus`, `percent`, `max`, `min`, `floor`.
-- The renderer shows the cap, or ∞ when there is none, with the formula on hover.
+- `expr` is for display. `formula` is there only when the whole expression is understood; the engine reads nothing else.
+- `max` and `min` are the limits; `aoe` means that the amount also counts for a Special triggered before combat.
+- `variables` on a clause defines `X`, `Y`, `Z`: `cases` in order, each with a `value` and an `if`, a `for` or nothing
+  (the default). With `count`, the `if` of a case compares that count.
+
+Nodes of a formula, besides numbers:
+
+| Node | Fields | Text |
+| --- | --- | --- |
+| `sum`, `product`, `greatest` | list of nodes | `+`, `-` (a product by -1), `×`, the greater of |
+| `percent` | `term` | 20% of … |
+| `variable` | | X, Y, Z |
+| `stat` | `of`, `at` (`start_of_combat`, `current`) | unit's Spd at start of combat |
+| `difference` | stat, or `compared`: the stats of the condition; `at` | difference between Def stats |
+| `count` | target | number of allies within 2 spaces |
+| `statuses` | `of` (list) | number of Bonus effects active on unit, excluding stat bonuses |
+| `total` | `of` (list) or `among` (target, highest unit), `stat` | total bonuses on unit |
+| `each` | `of` (`changed`: whose stats change) or `among` | current bonus on each of unit's stats |
+| `spaces_moved` | `unit`, `initiator` | number of spaces from start position to end position of … |
+| `max_cooldown`, `cooldown` | who | unit's max Special cooldown count value |
+| `damage_taken` | who | damage dealt to unit |
 
 ## Notes
 

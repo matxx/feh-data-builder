@@ -36,6 +36,8 @@ sentences fully understood. Work in small batches and commit each one.
 
 ## Rules
 
+- The simulator (feh-battle-simulator) reads `formula`, never `expr`: a new amount needs a formula node, documented in
+  `docs/design.md`. Run its tests too after changing the output.
 - The official English text is the source; fandom texts may differ and are never used.
 - Keep unknown parts as text: never guess an effect.
 - Values the record holds must be checked against it; a mismatch is a parser bug until proven otherwise.

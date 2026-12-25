@@ -42,6 +42,7 @@ Metrics/MethodLength:
 # Configuration parameters: CountComments, Max, CountAsOne.
 Metrics/ModuleLength:
   Exclude:
+    - 'lib/feh_skill_effects/description/formula.rb'
     - 'lib/feh_skill_effects/description.rb'
     - 'lib/feh_skill_effects/description/conditions.rb'
     - 'lib/feh_skill_effects/description/effects.rb'

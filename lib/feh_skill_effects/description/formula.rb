@@ -1,0 +1,134 @@
+# frozen_string_literal: true
+
+module FehSkillEffects
+  module Description
+    # The tree of a computed amount: `number of foes within 2 spaces of unit × 3, + 5`.
+    #
+    # => { 'sum' => [{ 'product' => [{ 'count' => { 'who' => 'foes', 'within' => 2 } }, 3] }, 5] }
+    #
+    # The nodes are described in docs/design.md. A comma before an operator applies it to all that precedes
+    # (`A - B, × 2` is `(A - B) × 2`). nil when a part is not understood: nothing is guessed.
+    module Formula
+      STAT = '(?:HP|Atk|Spd|Def|Res)'
+      WHO = '(?:unit|foe|target|ally)'
+      START = ' (?:at (?:the )?start of combat|before combat)'
+      TERMS = [
+        [/\A\d+%?\z/, ->(m) { m[0].to_i }],
+        [/\A\d+\.\d+\z/, ->(m) { m[0].to_f }],
+        [/\A(?<name>[XYZ])\+(?<n>\d+)\z/, ->(m) { { 'sum' => [{ 'variable' => m[:name] }, m[:n].to_i] } }],
+        [/\A[XYZ]\z/, ->(m) { { 'variable' => m[0] } }],
+        [/\A(?<n>\d+|[XYZ])% of (?<term>.+)\z/, lambda { |m|
+          term = parse(m[:term])
+          term && { 'percent' => m[:n].match?(/\d/) ? m[:n].to_i : { 'variable' => m[:n] }, 'term' => term }
+        },],
+        [/\A(?<a>#{WHO}'s #{STAT}) minus (?<b>#{WHO}'s #{STAT})(?: during combat)?\z/o, ->(m) { minus(parse(m[:a]), parse(m[:b])) }],
+        [/\A(?<of>#{WHO})'s (?<stat>#{STAT})(?<start>#{START})?\z/o, ->(m) { stat(m[:of], m[:stat], start: m[:start]) }],
+        [/\A(?:(?<of>#{WHO})'s )?current HP\z/o, ->(m) { { 'stat' => 'hp', 'of' => m[:of] || 'unit', 'at' => 'current' } }],
+        [/\A(?:the )?greater of (?<of>#{WHO})'s (?<a>#{STAT}) or (?<b>#{STAT})(?<start>#{START})?\z/o,
+         ->(m) { { 'greatest' => [m[:a], m[:b]].map { |name| stat(m[:of], name, start: m[:start]) } } },],
+        [/\A(?:the )?greater of (?<of>#{WHO})'s (?<a>#{STAT}) or (?<other>#{WHO})'s (?<b>#{STAT})(?<start>#{START})?\z/o,
+         ->(m) { { 'greatest' => [[m[:of], m[:a]], [m[:other], m[:b]]].map { |who, name| stat(who, name, start: m[:start]) } } },],
+        [/\A(?:the )?greater of (?<of>#{WHO})'s or (?<other>#{WHO})'s (?<b>#{STAT})(?<start>#{START})?\z/o,
+         ->(m) { { 'greatest' => [m[:of], m[:other]].map { |who| stat(who, m[:b], start: m[:start]) } } },],
+        # the stats compared by the condition of the clause
+        [/\Adifference between stats\z/, ->(_) { { 'difference' => 'compared' } }],
+        [/\Adifference between (?<stat>#{STAT}) stats(?<start>#{START})?\z/o,
+         ->(m) { { 'difference' => Vocabulary.stats(m[:stat]).first, 'at' => m[:start] && 'start_of_combat' }.compact },],
+        [/\Adifference between (?<stat>#{STAT}) stats \((?<a>#{WHO})'s \k<stat> minus (?<b>#{WHO})'s \k<stat>\)(?<start>#{START})?\z/o,
+         ->(m) { minus(stat(m[:a], m[:stat], start: m[:start]), stat(m[:b], m[:stat], start: m[:start])) },],
+        [/\Anumber of spaces from start position to end position of (?<who>unit|foe|whoever initiated combat)\z/,
+         ->(m) { { 'spaces_moved' => m[:who].sub('whoever initiated combat', 'initiator') } },],
+        [/\A(?<who>unit|foe)'s max(?:imum)? Special cooldown count(?: value)?\z/, ->(m) { { 'max_cooldown' => m[:who] } }],
+        [/\A(?:(?<who>unit|foe)'s )?current Special cooldown count(?: value)?\z/, ->(m) { { 'cooldown' => m[:who] || 'unit' } }],
+        [/\Adamage dealt to unit\z/, ->(_) { { 'damage_taken' => 'unit' } }],
+        # one value per stat of the effect; `those stats` are the ones it changes
+        [/\A(?:any )?current (?<kind>bonus|penalty) on each of those stats\z/, ->(m) { { 'each' => m[:kind], 'of' => 'changed' } }],
+        [/\A(?:any )?current (?<kind>bonus|penalty) on each of (?<who>unit|foe|target)'s stats\z/, ->(m) { { 'each' => m[:kind], 'of' => m[:who] } }],
+        [/\Ahighest (?<kind>bonus|penalty) on each stat (?:between|among) (?<area>.+)\z/, ->(m) { among({ 'each' => m[:kind] }, m[:area]) }],
+        [/\A(?:any )?current (?<kind>bonus|penalty) on (?<who>unit|foe)'s (?<stat>Atk|Spd|Def|Res)\z/,
+         ->(m) { { 'total' => m[:kind], 'of' => [m[:who]], 'stat' => Vocabulary.stats(m[:stat]).first } },],
+        [/\Atotal (?<kind>bonuses|penalties) on (?<who>unit and foe|unit|foe)\z/,
+         ->(m) { { 'total' => KINDS.fetch(m[:kind]), 'of' => m[:who].split(' and ') } },],
+        [/\Ahighest total (?<kind>bonuses|penalties) (?:among|between) (?<area>.+)\z/, ->(m) { among({ 'total' => KINDS.fetch(m[:kind]) }, m[:area]) }],
+        [/\Atotal (?<kind>bonuses|penalties) on (?<side>ally|foe) with the highest total \k<kind> within (?<n>\d+) spaces\z/,
+         ->(m) { among({ 'total' => KINDS.fetch(m[:kind]) }, "#{Targets.plural(m[:side])} within #{m[:n]} spaces of unit") },],
+        [/\A(?:the )?(?:total )?number of ?(?<what>.+)\z/, ->(m) { statuses(m[:what]) || count(m[:what]) }],
+      ].freeze
+      KINDS = { 'bonuses' => 'bonus', 'penalties' => 'penalty' }.freeze
+      EXCLUDED = /,? excluding stat (?:bonuses|penalties)(?: and stat (?:bonuses|penalties))?,?/
+      STATUSES = /\A(?:(?<a>Bonus|Penalty) effects(?: and (?<b>Penalty|Bonus) effects)?) active on (?<of>unit and foe|unit|foe)\z/
+
+      module_function
+
+      def parse(text)
+        text = text.strip.delete_suffix(',').delete_suffix('.')
+        operation(text, /, (?<op>[-+×]) /) || operation(text, / (?<op>[-+]) /) || operation(text, / (?<op>×) /) || term(text)
+      end
+
+      # The last operator of its kind, outside parentheses, applied to what is on both sides.
+      def operation(text, operator)
+        last = nil
+        Text.each_top_level_match(text, operator) { |match| last = match }
+        return unless last
+
+        left = parse(last.pre_match)
+        right = parse(last.post_match)
+        return unless left && right
+        return minus(left, right) if last[:op] == '-'
+
+        flat(last[:op] == '+' ? 'sum' : 'product', left, right)
+      end
+
+      def flat(key, left, right)
+        nodes = [left, right].flat_map { |node| node.is_a?(Hash) && node.key?(key) ? node[key] : [node] }
+        { key => nodes }
+      end
+
+      def minus(left, right)
+        flat('sum', left, right.is_a?(Integer) ? -right : flat('product', right, -1))
+      end
+
+      def term(text)
+        TERMS.each do |pattern, builder|
+          match = pattern.match(text)
+          node = match && builder.call(match)
+          return node if node
+        end
+        nil
+      end
+
+      def stat(who, name, start: nil)
+        { 'stat' => Vocabulary.stats(name).first, 'of' => who, 'at' => start && 'start_of_combat' }.compact
+      end
+
+      def among(node, area)
+        target = Targets.parse(area)
+        node.merge('among' => target) unless target['who'] == 'text'
+      end
+
+      def count(text)
+        text, including = text.split(/, including (?=unit\z|target\z)/)
+        target = Targets.parse(text)
+        return if target['who'] == 'text'
+
+        { 'count' => including ? target.merge('include' => including) : target }
+      end
+
+      # `Bonus effects active on unit and Penalty effects active on foe`, only without the stat bonuses and penalties
+      def statuses(text)
+        text = text.tr('【】', ' ').squeeze(' ').strip
+        return unless text.match?(EXCLUDED)
+
+        parts = text.gsub(EXCLUDED, '').strip.split(/ and (?=(?:Bonus|Penalty) effects active)/).map { |part| STATUSES.match(part) }
+        return unless parts.all?
+
+        nodes = parts.flat_map { |match| status_counts(match) }
+        nodes.size == 1 ? nodes.first : { 'sum' => nodes }
+      end
+
+      def status_counts(match)
+        [match[:a], match[:b]].compact.map { |kind| { 'statuses' => kind.downcase, 'of' => match[:of].split(' and ') } }
+      end
+    end
+  end
+end

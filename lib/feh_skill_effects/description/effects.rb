@@ -117,7 +117,7 @@ module FehSkillEffects
         [/\Ainflicts Special cooldown charge -(?<n>#{AMOUNT}) on (?<target>.+?) per attack\z/io,
          lambda { |m|
            { 'type' => 'special_charge', 'value' => -Vocabulary.amount(m[:n]), 'per' => 'attack',
-             'target' => Targets.parse(m[:target]), }
+             'target' => Targets.parse(m[:target]), 'negative' => m[:n].match?(/[XYZ]/) || nil, }.compact
          },],
         [/\AEffective against (?<classes>.+?) foes\z/i,
          ->(m) { { 'type' => 'effective', 'against' => Conditions.list(m[:classes]) } },],
@@ -132,12 +132,11 @@ module FehSkillEffects
         },],
         [/\A(?:unit )?deals damage = (?<n>\d+)% of (?<who>unit|foe)'s (?<stat>Atk|Spd|Def|Res)\z/io,
          lambda { |m|
-           { 'type' => 'damage',
-             'value' => { 'percent' => m[:n].to_i, 'of' => m[:who], 'stat' => Vocabulary.stats(m[:stat]).first }, }
+           { 'type' => 'damage', 'value' => stat_percent(m) }
          },],
-        [/\Areduces damage from (?<source>.+?) by an additional (?<n>\d+)\z/i,
+        [/\Areduces damage from (?<source>.+?) by an additional (?<n>#{AMOUNT})\z/io,
          lambda { |m|
-           { 'type' => 'damage_reduction', 'value' => m[:n].to_i, 'from' => m[:source], 'additional' => true }
+           { 'type' => 'damage_reduction', 'value' => Vocabulary.amount(m[:n]), 'from' => m[:source], 'additional' => true }
          },],
         [/\Agrants another action to (?<target>.+)\z/i, lambda { |m|
           { 'type' => 'another_action', 'target' => Targets.parse(m[:target]) }
@@ -163,6 +162,10 @@ module FehSkillEffects
          ->(m) { { 'type' => 'damage_reduction', 'value' => Vocabulary.amount(m[:n]), 'from' => m[:source] } },],
         [/\Areduces damage from (?<source>.+?) by (?<n>\d+)% of (?<who>unit|foe)'s (?<stat>Atk|Spd|Def|Res)\z/io,
          ->(m) { { 'type' => 'damage_reduction', 'value' => stat_percent(m), 'from' => m[:source] } },],
+        [/\Areduces damage from attacks during combat and (?:from )?area-of-effect Specials (?:\(excluding Røkkr area-of-effect Specials\) )?by percentage = difference between stats × (?<n>\d+)(?: \(max \d+%\))?\z/i,
+         ->(m) { { 'type' => 'dodge', 'multiplier' => m[:n].to_i } },],
+        [/\Areduces damage from (?<source>.+?) by percentage = (?<expr>.+)\z/i,
+         ->(m) { { 'type' => 'damage_reduction', 'percent' => Values.parse(m[:expr]), 'from' => m[:source] } },],
         [/\Areduces damage from (?<source>foe's (?:first )?attacks?) by (?<n>.+)\z/io,
          ->(m) { { 'type' => 'damage_reduction', 'value' => Values.parse(m[:n]), 'from' => m[:source] } },],
         [/\A(?:unit )?deals \+(?<n>#{AMOUNT}) damage when Special triggers\z/io,
@@ -217,9 +220,7 @@ module FehSkillEffects
         [/\Ainflicts weapon-triangle disadvantage on (?<color>[a-z]+) foes\z/i,
          ->(m) { { 'type' => 'triangle_disadvantage', 'color' => m[:color] } },],
         [/\A(?:unit )?deals damage = (?<n>\d+)% of difference between stats\z/i,
-         ->(m) { { 'type' => 'damage', 'value' => { 'percent' => m[:n].to_i, 'of' => 'stat_difference' } } },],
-        [/\Areduces damage from attacks during combat and from area-of-effect Specials \(excluding Røkkr area-of-effect Specials\) by percentage = difference between stats × (?<n>\d+)\z/i,
-         ->(m) { { 'type' => 'dodge', 'multiplier' => m[:n].to_i } },],
+         ->(m) { { 'type' => 'damage', 'value' => { 'percent' => m[:n].to_i, 'of' => 'stat_difference', 'formula' => { 'percent' => m[:n].to_i, 'term' => { 'difference' => 'compared' } } } } },],
         [/\A(?<who>foe|unit) suffers \+(?<n>#{AMOUNT}) damage\z/io, ->(m) { { 'type' => 'damage_taken', 'who' => m[:who], 'value' => Vocabulary.amount(m[:n]) } }],
         [/\AGrants weapon-triangle advantage against (?<color>[a-z]+) foes\z/i, ->(m) { { 'type' => 'triangle_advantage', 'color' => m[:color] } }],
         [/\Adeals (?<n>\d+) damage to (?<target>unit|foe)(?<begins> as combat begins)?\z/i,
@@ -231,7 +232,7 @@ module FehSkillEffects
         [%r{\ATreats foe's Def/Res as if reduced by (?<n>\d+)%(?: when Special triggers)?\z}i,
          ->(m) { { 'type' => 'special_defense_percent', 'percent' => m[:n].to_i } },],
         [/\AUnit deals additional damage = total (?<what>bonuses on unit|penalties on foe)\z/i,
-         ->(m) { { 'type' => 'damage', 'value' => { 'expr' => "total #{m[:what]}", 'formula' => { 'total' => m[:what].start_with?('bonuses') ? 'unit_bonuses' : 'foe_penalties' } } } },],
+         ->(m) { { 'type' => 'damage', 'value' => Values.parse("total #{m[:what]}") } },],
         [/\ABoosts damage (?:dealt )?by (?<n>\d+)%\z/i, ->(m) { { 'type' => 'special_damage_percent', 'percent' => m[:n].to_i } }],
         [/\ARestores HP = (?<n>\d+)% of damage dealt\z/i, ->(m) { { 'type' => 'special_drain', 'percent' => m[:n].to_i } }],
         [/\A(?:before combat this unit initiates, )?foes in an area near target take damage equal to(?: (?<times>[\d.]+) ×)?(?: \(unit's Atk (?:minus|-) foe's Def or Res\))?\z/i,
@@ -259,7 +260,7 @@ module FehSkillEffects
         [/\AEnables ?(?<keyword>#{KEYWORD}) ?during turns (?<from>\d+) through (?<to>\d+)\z/io,
          ->(m) { { 'type' => 'keyword', 'keyword' => Vocabulary.keyword(m[:keyword]), 'turns' => [m[:from].to_i, m[:to].to_i] } },],
         [/\Aenables unit to use ?(?<keyword>#{KEYWORD}) ?on ally\z/io, ->(m) { { 'type' => 'keyword', 'keyword' => Vocabulary.keyword(m[:keyword]) } }],
-        [/\Arestores (?<n>\d+)% of (?<who>unit|target)'s maximum HP\z/i, ->(m) { { 'type' => 'heal', 'value' => { 'percent' => m[:n].to_i, 'of' => m[:who], 'stat' => 'hp' }, 'target' => Targets.parse(m[:who]) } }],
+        [/\Arestores (?<n>\d+)% of (?<who>unit|target)'s maximum HP\z/i, ->(m) { { 'type' => 'heal', 'value' => Values.stat_share(m[:n].to_i, m[:who], 'hp'), 'target' => Targets.parse(m[:who]) } }],
         [/\A(?:unit )?deals damage = (?<expr>.+?)(?<special> when Special triggers)?\z/i,
          ->(m) { { 'type' => m[:special] ? 'special_damage' : 'damage', 'value' => Values.parse(m[:expr]) } },],
         [/\Areduces damage from (?<source>.+?) by (?<additional>an additional )?(?<expr>.+)\z/i,
@@ -325,19 +326,23 @@ module FehSkillEffects
       end
 
       def cooldown_count(match)
-        value = Vocabulary.amount(match[:n])
-        value = -value if match[:sign] == '-' && value.is_a?(Integer)
-        node = { 'type' => 'cooldown_count', 'value' => value }
+        node = { 'type' => 'cooldown_count', **signed(match[:sign], match[:n]) }
         node['target'] = Targets.parse(match[:target]) if match[:target]
         node['before'] = match[:before] if match[:before]
         node
       end
 
+      # `-5` => { 'value' => -5 }, `-X` => { 'value' => 'X', 'negative' => true }
+      def signed(sign, text)
+        value = Vocabulary.amount(text)
+        return { 'value' => value } if sign == '+'
+
+        value.is_a?(Integer) ? { 'value' => -value } : { 'value' => value, 'negative' => true }
+      end
+
       def item(text)
         if (change = STAT_CHANGE.match(text))
-          value = Vocabulary.amount(change[:amount])
-          value = -value if change[:sign] == '-' && value.is_a?(Integer)
-          { 'stats' => Vocabulary.stats(change[:stats]), 'value' => value }
+          { 'stats' => Vocabulary.stats(change[:stats]), **signed(change[:sign], change[:amount]) }
         elsif text.match?(/\A#{KEYWORD}\z/o)
           { 'status' => Vocabulary.keyword(text) }
         elsif text.match?(/\A[A-Z][a-z]+(?: [A-Z][a-z]+)*\z/)
@@ -346,7 +351,7 @@ module FehSkillEffects
       end
 
       def stat_percent(match)
-        { 'percent' => match[:n].to_i, 'of' => match[:who], 'stat' => Vocabulary.stats(match[:stat]).first }
+        Values.stat_share(match[:n].to_i, match[:who], Vocabulary.stats(match[:stat]).first)
       end
 
       def formula_change(match)

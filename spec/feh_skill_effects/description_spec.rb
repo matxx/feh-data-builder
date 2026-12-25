@@ -166,7 +166,41 @@ RSpec.describe FehSkillEffects::Description do
                     'number of foes within 2 spaces of unit × 3, + 5 (max 14) during combat.')
     expect(node['effects'].first['items'].first['value'])
       .to eq('expr' => 'number of foes within 2 spaces of unit × 3, + 5', 'max' => 14,
-             'formula' => { 'term' => { 'count' => { 'who' => 'foes', 'within' => 2 } }, 'times' => 3, 'plus' => 5 },)
+             'formula' => { 'sum' => [{ 'product' => [{ 'count' => { 'who' => 'foes', 'within' => 2 } }, 3] }, 5] },)
+  end
+
+  describe FehSkillEffects::Description::Formula do
+    unit = { 'stat' => 'hp', 'of' => 'unit', 'at' => 'start_of_combat' }
+    current = { 'stat' => 'hp', 'of' => 'unit', 'at' => 'current' }
+    {
+      'unit\'s HP at start of combat - current HP, × 2' =>
+        { 'product' => [{ 'sum' => [unit, { 'product' => [current, -1] }] }, 2] },
+      '12 - foe\'s max Special cooldown count value × 2' =>
+        { 'sum' => [12, { 'product' => [{ 'max_cooldown' => 'foe' }, 2, -1] }] },
+      'number of【Bonus】effects active on unit and【Penalty】effects active on foe, excluding stat bonuses and stat ' \
+      'penalties, × 2, + 5' =>
+        { 'sum' => [{ 'product' => [{ 'sum' => [{ 'statuses' => 'bonus', 'of' => ['unit'] },
+                                                { 'statuses' => 'penalty', 'of' => ['foe'] },] }, 2,] }, 5,] },
+      '20% of the greater of unit\'s Spd or Def' =>
+        { 'percent' => 20, 'term' => { 'greatest' => [{ 'stat' => 'spd', 'of' => 'unit' },
+                                                      { 'stat' => 'def', 'of' => 'unit' },] }, },
+      '5 + any current penalty on each of those stats' => { 'sum' => [5, { 'each' => 'penalty', 'of' => 'changed' }] },
+      'highest penalty on each stat between target and foes within 2 spaces of target' =>
+        { 'each' => 'penalty', 'among' => { 'who' => 'foes', 'include' => 'target', 'within' => 2, 'of' => 'target' } },
+      'number of foes within 3 spaces of target, including target' =>
+        { 'count' => { 'who' => 'foes', 'within' => 3, 'of' => 'target', 'include' => 'target' } },
+      'number of songs × 2' => nil,
+    }.each do |text, formula|
+      it("reads #{text}") { expect(described_class.parse(text)).to eq(formula) }
+    end
+  end
+
+  it 'joins a word cut at its hyphen, and reads a percentage by a formula' do
+    node = sentence("If unit's Spd > foe's Spd, reduces damage from foe's first attack by percentage = 50 - unit's " \
+                    "current Special cooldown\ncount value × 10 (max 40%) during combat.")
+    expect(node['effects'].first['percent']).to include('max' => 40, 'formula' => Hash)
+    expect(sentence("Grants weapon-\ntriangle advantage against colorless foes.")['effects'].first['type'])
+      .to eq('triangle_advantage')
   end
 
   describe 'the variables of the notes' do
@@ -185,7 +219,7 @@ RSpec.describe FehSkillEffects::Description do
       expect(node).to include('uses' => 1, 'uses_per' => 'combat')
       expect(node['variables']['X']).to include('max' => 30)
       expect(node['variables']['X']['cases'].map { |entry| entry['value']['formula'] })
-        .to eq([{ 'term' => { 'difference' => 'def' }, 'times' => 2, 'plus' => 10 }, 10])
+        .to eq([{ 'sum' => [10, { 'product' => [{ 'difference' => 'def' }, 2] }] }, 10])
     end
   end
 

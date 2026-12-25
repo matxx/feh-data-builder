@@ -141,9 +141,9 @@ module FehSkillEffects
         when 'cooldown_count' then "#{target(node['target'] || { 'who' => 'unit' })} cooldown #{signed(node['value'])}"
         when 'special_charge' then "#{target(node['target'])} Special charge #{signed(node['value'])}#{per(node['per'])}"
         when 'damage' then "+#{value(node['value'])} damage"
-        when 'special_damage' then "+#{node['value']} Special damage"
+        when 'special_damage' then "+#{value(node['value'])} Special damage"
         when 'damage_reduction' then damage_reduction(node)
-        when 'heal' then "#{target(node['target'])} heal #{node['value']}"
+        when 'heal' then "#{target(node['target'])} heal #{value(node['value'])}"
         when 'effective' then "effective vs #{node['against'].join('/')}"
         when 'phantom_stat' then "#{WHO[node['who']]} #{stat_name(node['stat'])} counts as +#{node['value']} when compared"
         when 'prevent_counter', 'prevent_follow_up', 'follow_up', 'attacks_twice', 'prevent_special'
