@@ -22,8 +22,6 @@ module FehSkillEffects
           { 'type' => 'neutralize', 'what' => 'unit_special_charge_penalty' },
         'neutralizes effects that grant "Special cooldown charge +X" to foe or inflict "Special cooldown charge -X" on unit' =>
           { 'type' => 'neutralize', 'what' => 'special_charge_effects' },
-        'unit can use the following 【Style】:' => { 'type' => 'style' },
-        'unit can use the following 【Arcane Style】:' => { 'type' => 'style' },
         'warp movement granted by this skill is not affected by movement-obstruction effects from skills' => { 'type' => 'warp_unobstructed' },
         "neutralizes 【Panic】 and any penalties to unit's Atk/Res that take effect on unit at this time" =>
           { 'type' => 'neutralize', 'what' => 'new_penalties', 'who' => 'unit', 'stats' => %w[atk res], 'statuses' => ['Panic'] },
@@ -139,6 +137,7 @@ module FehSkillEffects
         *Partners::EFFECTS,
         *Engage::EFFECTS,
         *Duo::EFFECTS,
+        *Styles::EFFECTS,
         [/\Aneutralizes effects of ?(?<status>#{KEYWORD})\z/io,
          ->(m) { { 'type' => 'neutralize', 'what' => 'status', 'status' => Vocabulary.keyword(m[:status]), 'who' => 'unit' } },],
         [/\Aunit can move to #{SPACE} (?:any|an?) (?:(?<moves>#{TargetNames::MOVES}) )?ally(?: within (?<ally>\d+) spaces(?: of unit)?)?\z/io,

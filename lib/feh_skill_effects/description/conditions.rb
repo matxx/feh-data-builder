@@ -20,6 +20,7 @@ module FehSkillEffects
         *Partners::CONDITIONS,
         *Engage::CONDITIONS,
         *Duo::CONDITIONS,
+        *Styles::CONDITIONS,
         *Statuses::CONDITIONS,
         [/\A#{WHO} initiates combat\z/o, ->(m) { { 'type' => 'initiates', 'who' => m[:who] } }],
         [/\A#{WHO}'s HP #{COMPARE} (?<value>\d+)%(?<start> at start of combat)?\z/o,
@@ -50,7 +51,7 @@ module FehSkillEffects
         [/\A#{WHO} is inflicted with (?<status>Panic)\z/o, ->(m) { { 'type' => 'status_active', 'who' => m[:who], 'status' => m[:status] } }],
         [/\A#{WHO} transforms\z/o, ->(m) { { 'type' => 'transforms', 'who' => m[:who] } }],
         [/\A#{WHO} is transformed\z/o, ->(m) { { 'type' => 'transforms', 'who' => m[:who] } }],
-        [/\A#{WHO} uses (?<weapons>[a-z ,]+?)(?: weapons?| attacks?)?\z/o,
+        [/\A#{WHO} uses (?<weapons>(?:(?! is )[a-z ,])+?)(?: weapons?| attacks?)?\z/o,
          ->(m) { { 'type' => 'weapon', 'who' => m[:who], 'weapons' => list(m[:weapons]) } },],
         [/\A#{WHO} is (?<move>infantry|armored|cavalry|flying)\z/o,
          ->(m) { { 'type' => 'move', 'who' => m[:who], 'move' => m[:move] } },],
@@ -361,8 +362,9 @@ module FehSkillEffects
         { 'any' => nodes } if nodes.all?
       end
 
+      # `sword, lance, or beast damage`: the weapon is `beast`
       def list(text)
-        text.split(/, (?:or |and )?| or | and /).map(&:strip).reject(&:empty?)
+        text.split(/, (?:or |and )?| or | and /).map { |name| name.strip.delete_suffix(' damage') }.reject(&:empty?)
       end
     end
   end

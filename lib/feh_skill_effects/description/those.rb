@@ -13,11 +13,16 @@ module FehSkillEffects
       module_function
 
       def call(parsed)
-        [*parsed['body'], *parsed['glossary'].values].each do |paragraph|
-          last = nil
-          paragraph.each { |sentence| last = sentence(sentence, last) }
-        end
+        [*parsed['body'], *parsed['glossary'].values].each { |paragraph| paragraph(paragraph) }
         parsed
+      end
+
+      def paragraph(sentences)
+        last = nil
+        sentences.each do |sentence|
+          paragraph(sentence['body']) if sentence.is_a?(Hash) && sentence['style']
+          last = sentence(sentence, last)
+        end
       end
 
       # => the last target, for the next sentence

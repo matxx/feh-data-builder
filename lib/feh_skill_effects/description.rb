@@ -113,9 +113,6 @@ module FehSkillEffects
       'If unit or ally cannot move to the target space (if another ally or foe is occupying the space), unit and ' \
       'ally will not move' => 'move_if_free',
       'Range = 2' => 'range_2',
-      'Unit can use the following【Style】:' => 'style_intro',
-      'Unit can use the following Style:' => 'style_intro',
-      'Unit can use the following【Range+ Style】:' => 'style_intro',
       "Skill effect's Range is treated as the unit's Range prior to using this Style" => 'style_range_from_unit',
       'Only highest value applied; does not stack' => 'no_stack',
       'Resets at end of combat' => 'resets_after_combat',
@@ -132,7 +129,7 @@ module FehSkillEffects
     # sentences that explain the rules of a status or a mode, kept as is
     RULE = /\A#{Regexp.union(
       'Cannot move through spaces within', 'Unit suffers a counterattack if any', "Unit's negative effects that last",
-      'Unit cannot move or attack structures', 'If unit can transform, transformation effects gain', 'Once used, ',
+      'If unit can transform, transformation effects gain', 'Once used, ',
       'Does not trigger', 'Effect cannot be triggered', 'If unit uses Cadenza', "Unit's space before movement",
       'Unit cannot move, ', 'When a foe triggers both', 'Using this skill has no effect', 'While unit lives',
       'While attacking in Aether Raids, if unit ends movement on a space with a',
@@ -164,13 +161,14 @@ module FehSkillEffects
     DISADVANTAGE = /, and (?=if unit has weapon-triangle disadvantage)/
 
     def paragraph(text)
-      wordings = [Assists, AfterCombat, Savior, Partners, Engage, Duo, Lists, Groups]
+      wordings = [Styles, Assists, AfterCombat, Savior, Partners, Engage, Duo, Lists, Groups]
       text = wordings.reduce(text) { |result, wording| wording.normalize(result) }
       text = text.gsub(DISADVANTAGE, '. ').gsub('. if unit has weapon', '. If unit has weapon')
       return Text.sentences(text).map { |sentence| sentence(sentence) } unless text.match?(STYLE_FRAME)
 
       before, name, inside, after = text.split(STYLE_FRAME, 3).then { |head, _rest| [head, *rest_frame(text)] }
-      [*paragraph(before.to_s.strip), { 'style' => name, 'body' => paragraph(inside.to_s.strip) },
+      before, node = Styles.intro(before.to_s.strip.gsub(/\s*\n\s*/, ' '))
+      [*paragraph(before), { 'style' => name, **node, 'body' => paragraph(inside.to_s.strip) },
        *paragraph(after.to_s.strip),]
     end
 
@@ -185,6 +183,10 @@ module FehSkillEffects
     def sentence(text)
       body = text.delete_suffix('.')
       return { 'notes' => [note(body[1...-1])] } if body.start_with?('(') && Text.matching_open(body)&.zero?
+
+      style = Styles.sentence(body)
+      return style if style
+
       return { 'rule' => 'text', 'text' => body } if body.match?(RULE) && !RULES.key?(body)
       if body.start_with?('(') && (close = Text.closing_paren(body))
         return { 'notes' => [note(body[1...close])], **sentence(body[(close + 1)..].strip) }
@@ -192,8 +194,8 @@ module FehSkillEffects
 
       return gain(body) if body.match?(GAIN)
 
-      usable = Duo.sentence(body)
-      return usable if usable
+      known = Duo.sentence(body)
+      return known if known
 
       body, notes = split_notes(body)
       node = RULES.key?(body.sub(' + 1', '+1')) ? { 'rule' => RULES[body.sub(' + 1', '+1')] } : clause(body)

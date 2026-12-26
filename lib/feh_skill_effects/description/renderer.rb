@@ -82,7 +82,7 @@ module FehSkillEffects
       end
 
       def style(node, depth)
-        [bullet("{style} #{node['style']}:", depth), *node['body'].flat_map { |child| sentence(child, depth + 1) }]
+        [bullet("{style} #{node['style']}#{" if #{condition(node['if'])}" if node['if']}:", depth), *node['body'].flat_map { |child| sentence(child, depth + 1) }]
       end
 
       def bullet(text, depth)

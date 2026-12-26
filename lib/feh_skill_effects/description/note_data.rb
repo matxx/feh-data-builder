@@ -16,6 +16,7 @@ module FehSkillEffects
       # `max 14; if <condition>, value is treated as 14`, `Y = ...; max 3; if <condition>, Y is treated as 3`
       TREATED_AS = /\A(?<case>if .+), (?:then the )?(?:value|[XYZ]) is treated as (?<n>\d+)\z/
       USES = /\b(?<count>once|twice) per (?<per>combat|turn)\b/
+      FIRST_COMBAT = /\bonly applies to first combat per turn when Style is used by unit\b/
       AS_SPECIAL = /\bcounts as if damage reduction is from a Special\b/
       # `Y = ...; if <condition>, max 60%; otherwise, max 40%`
       CASE_LIMIT = /\A(?:(?<case>if .+)|otherwise), (?<limit>max \d+%?)\z/
@@ -99,10 +100,11 @@ module FehSkillEffects
 
       def read_text(node, text)
         variables(text).each { |name, definition| (node['variables'] ||= {})[name] = definition }
-        return unless (match = USES.match(text))
-
-        node['uses'] = match[:count] == 'once' ? 1 : 2
-        node['uses_per'] = match[:per]
+        if (match = USES.match(text))
+          node.merge!('uses' => match[:count] == 'once' ? 1 : 2, 'uses_per' => match[:per])
+        elsif text.match?(FIRST_COMBAT)
+          node.merge!('uses' => 1, 'uses_per' => 'turn')
+        end
       end
 
       # `if foe's Def > unit's Def, X = 10 + difference between Def stats × 2; otherwise, X = 10; max 30`

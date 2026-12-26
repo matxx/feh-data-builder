@@ -21,6 +21,7 @@ module FehSkillEffects
       SQUARE = '(?<rows>\d+) rows and \d+ columns centered on unit'
       BAND = '(?<n>\d+) (?<axis>rows|columns) centered on unit'
       WEAPONS = '(?:bow|dagger|magic|staff|sword|lance|axe)'
+      WEAPONS_OR_BEASTS = '(?:sword|lance|axe|bow|dagger|magic|staff|dragon|beast)'
       TARGETS = [
         [ONE_ALLY, ->(m) { one_ally(m) }],
         [/\A(?:(?<include>unit) and )?(?:(?<moves>#{TargetNames::MOVES}) )?(?<who>allies|foes) within #{SQUARE}\z/o,

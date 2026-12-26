@@ -12,7 +12,13 @@ module FehSkillEffects
 
       GRAMMAR = [
         *Partners::TARGETS,
+        *Styles::TARGETS,
         *Duo::TARGETS,
+        [/\A(?:(?<include>unit) and )?(?<weapons>#{Duo::WEAPONS_OR_BEASTS}(?:,? (?:or )?#{Duo::WEAPONS_OR_BEASTS})*) allies within (?<n>\d+) spaces of unit\z/o,
+         lambda { |m|
+           { 'who' => 'allies', 'include' => m[:include], 'within' => m[:n].to_i,
+             'weapons' => m[:weapons].scan(/#{Duo::WEAPONS_OR_BEASTS}/o), }.compact
+         },],
         [/\A(?<include>unit|foe|target) and (?<who>allies|foes) #{AREA}\z/o, :area],
         [/\A(?<who>allies|foes|ally|foe) #{AREA}\z/o, :area],
         [/\A(?<who>foes) that are within (?<spaces>\d+) spaces of another foe\z/, lambda { |m|

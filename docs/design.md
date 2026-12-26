@@ -281,7 +281,26 @@ definition, listed once in a status table; the glossary of the description fills
 moment. `damage` with `aoe` also counts for a Special triggered before combat.
 
 A sentence `{ "gain": <target>, "skill": [<sentence>, ...] }` gives other units a skill, written from their point of view.
-`{ "style": <name>, "body": [...] }` holds everything between the two lines of a Style, active only while it is used.
+
+**Styles**
+
+`{ "style": <name>, "kind": <keyword>, "if": <condition>, "body": [<sentence>, ...] }` holds everything between the two
+lines of a Style, active only while it is used. `kind` is `Style`, `Arcane Style`, `Range+ Style` or `Range+ Arcane Style`:
+the rules common to the last two are in their definition, in the glossary.
+
+- Where the unit attacks from: `attack_range` (`range`, and `arcane_range` with an arcane weapon), `attack_area` (`within`,
+  `rows`: 3 rows or 3 columns), `assist_area` for an Assist, `style_range` (the Range the unit needs).
+- `style_counter`: who counterattacks besides the foes with the Range of the attack: armored foes with a Range (`armored`:
+  a number, `any`, or `unit`: the one of its weapon).
+- `style_bulwark`: the Bulwark foes stop the unit `within` this distance (`range`: the one of the Style).
+- During the combat: `no_damage`, `counts_as_color`, `triangle_advantage` and `triangle_stage` (`moves`).
+- `prevent_area_special`, and `reset_style`: the Style can be used again.
+- Rules: `style_no_move`, `style_no_structures`, `style_no_canto_remaining`, `no_movement_effects`, `style_once_per_turn`,
+  `style_not_on_turn_1`, `style_cooldown_2_turns`, `style_cooldown_2_turns_if_action` (only when it gives another action),
+  `style_disabled_by_others`, `style_ends_status`.
+
+Conditions only found there: `own_weapon` (equipped with their character-specific weapon) and `style_unique` (no other ally
+has the same Style). A target can `exclude` the `target` of the Assist and the `refreshers` (allies with Sing or Dance).
 
 ## Values
 

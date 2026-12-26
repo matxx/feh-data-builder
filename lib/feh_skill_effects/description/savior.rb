@@ -43,7 +43,7 @@ module FehSkillEffects
       end
 
       def list(text)
-        text.split(/, (?:or |and )?| or | and /).map { |name| name.strip.sub(/\Aan? /, '') }.reject(&:empty?)
+        text.split(/, (?:or |and )?| or | and /).map { |name| name.strip.sub(/\Aan? /, '').delete_suffix(' damage') }.reject(&:empty?)
       end
     end
   end
