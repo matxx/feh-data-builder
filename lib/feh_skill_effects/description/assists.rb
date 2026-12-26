@@ -17,7 +17,10 @@ module FehSkillEffects
           'grants \1 to target ally for 1 turn.',
         # `Grants Atk+3 and the following status to <target>: "..."`
         /grants (?:(?<stats>[^":]+?),? and )?the following status(?:es)? to (?<target>[^":(]*?target[^":(]*?)(?: for 1 turn)?(?<note> \([^)]*\))?: (?<first>"[^"]+")(?: and (?<second>"[^"]+"))?/i =>
-          ->(m) { "grants #{[m[:stats], m[:first], m[:second]].compact.join(' and ')} to #{m[:target]} for 1 turn#{m[:note]}." },
+          ->(m) { "grants #{[m[:stats], m[:first], m[:second]].compact.join(' and ').gsub('."', '"')} to #{m[:target]} for 1 turn#{m[:note]}." },
+        # the limit in the notes is only about the cooldown
+        /(?<if>If a Rally or movement Assist skill is used by unit), grants (?<status>【[^】]+】) and (?<cooldown>Special cooldown count-\d) to (?<to>unit, target ally, and allies [^.()]+?)(?= \(Special cooldown)/ =>
+          '\k<if>, grants \k<status> to \k<to>. \k<if>, grants \k<cooldown> to \k<to>',
         ', and afterward, once per turn, grants another action to unit' =>
           ', and grants another action to unit (once per turn)',
         /\bSpecial cooldown(?=[+-]\d)/ => 'Special cooldown count',

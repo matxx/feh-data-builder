@@ -22,7 +22,7 @@ module FehSkillEffects
         # the unit or ally who attacks is the one who can attack again
         [/If unit or ally on the map initiates combat and the Feud effect triggers on foe during that combat, enables/,
          'For unit and allies on the map, if unit or ally initiates combat and the Feud effect triggers on foe, enables',],
-        [/(?<=Cadenza】against any foe within Z spaces of unit) or ally(?= after combat)/, ''],
+        [/(?<=against any foe within Z spaces of unit) or ally(?= after combat)/, ''],
         # several effects after combat, and the Cadenza of the same sentence
         [/,? triggers the following effects after combat \(excluding after ?【Cadenza】\); (?<penalty>inflicts\b[^:]+): applies (?<vein>Divine Vein \(\w+\)) (?<area>[^;]+); (?<cadenza>enables ?【Cadenza】 ?against [^.(]+?)(?= \(once per turn\))/,
          ' and if unit has not triggered Cadenza, \k<penalty> after combat and applies 【\k<vein>】 \k<area> after combat. ' \

@@ -40,4 +40,11 @@ RSpec.describe FehSkillEffects::Description::Cadenza do
            'foes dealt 0 damage), grants another action to unit after combat.'
     expect(sentences(text).first['if']).to include('type' => 'special_hits', 'op' => '≥', 'value' => 2)
   end
+
+  it 'reads the area of a Cadenza given to the whole team' do
+    text = 'If unit or ally on the map initiates combat and the Feud effect triggers on foe during that combat, ' \
+           'enables【Cadenza】against any foe within Z spaces of unit or ally after combat (excluding after ' \
+           '【Cadenza】; Z = attack range of unit or ally who triggers Cadenza +1; once per turn for the whole team).'
+    expect(cadenza(text)).to include('area' => { 'of' => 'unit', 'range_plus' => 1 }, 'shared' => true)
+  end
 end

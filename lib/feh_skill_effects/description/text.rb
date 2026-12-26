@@ -9,17 +9,18 @@ module FehSkillEffects
     # by an empty line; the closing paragraphs that start with `【Term】` define the
     # keywords used above them.
     module Text
-      FULL_WIDTH_DIGITS = '０１２３４５６７８９'
-
       # what is between the two lines of a Style, blank lines included, is one paragraph
       STYLE = /^―{2,} [^\n]+ ―{2,}$.*?^―{2,}$/m
+
+      # the game puts spaces around some keywords only (`grants【Dodge】to unit`): here all of them have some
+      KEYWORD_EDGE = /(?<=[a-zA-Z,;)])(?=【)|(?<=】)(?=[a-zA-Z(])/
 
       STEPS = { '(' => 1, '【' => 1, ')' => -1, '】' => -1 }.freeze
 
       module_function
 
       def normalize(text)
-        text.delete_prefix('$a').tr(FULL_WIDTH_DIGITS, '0123456789').tr('’“”', %('"")).delete("\r").tr("\u00a0", ' ')
+        text.delete_prefix('$a').tr('０-９’“”', %(0-9'"")).delete("\r").tr("\u00a0", ' ').gsub(KEYWORD_EDGE, ' ')
       end
 
       # => { body: [paragraph, ...], glossary: { term => definition } }
@@ -45,7 +46,8 @@ module FehSkillEffects
         lines = paragraph.split("\n").map(&:strip).reject(&:empty?)
         lines.inject do |text, line|
           separator = if line.start_with?('―') || text.end_with?('―', ':') then "\n"
-                      elsif text.match?(/[a-z]-\z/) then '' # a word cut at its hyphen: `area-of-` / `effect`
+                      # a word cut at its hyphen (`area-of-` / `effect`), or a list of stats (`Atk/Spd/` / `Def/Res`)
+                      elsif text.match?(%r{[a-z]-\z|/\z}) then ''
                       else ' '
                       end
           "#{text}#{separator}#{line}"
