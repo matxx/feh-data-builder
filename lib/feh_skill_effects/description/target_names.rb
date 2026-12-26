@@ -5,6 +5,8 @@ module FehSkillEffects
     # The targets known by their whole text => their `who`
     module TargetNames
       ALL = {
+        # the one who fights a foe of the group
+        'combat target' => 'combat_target',
         'unit' => 'unit', 'foe' => 'foe', 'target' => 'target', 'target ally' => 'target_ally',
         'target foe' => 'foe', 'that ally' => 'that_ally', 'the ally' => 'that_ally', 'ally' => 'ally',
         'that foe' => 'foe', 'all allies' => 'allies', 'all foes' => 'foes', 'those allies' => 'those_allies',

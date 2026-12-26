@@ -21,6 +21,7 @@ module FehSkillEffects
       # `Y = ...; if <condition>, max 60%; otherwise, max 40%`
       CASE_LIMIT = /\A(?:(?<case>if .+)|otherwise), (?<limit>max \d+%?)\z/
       TURN_CASES = {
+        /\Aon (?<turns>turns \d+ through \d+)\z/ => ->(m) { Conditions.parse(m[:turns]) },
         /\Aon turn (?<n>\d+)\z/ => ->(m) { { 'type' => 'turn', 'op' => '=', 'value' => m[:n].to_i } },
         /\Aon (?<parity>odd|even)-numbered turns\z/ => ->(m) { { 'type' => "#{m[:parity]}_turn" } },
       }.freeze

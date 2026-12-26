@@ -37,6 +37,8 @@ module FehSkillEffects
         [/\Adistance from unit to foe\z/, ->(_) { { 'distance' => 'foe' } }],
         # the stats compared by the condition of the clause
         [/\Adifference between stats\z/, ->(_) { { 'difference' => 'compared' } }],
+        [/\Adifference between (?<stat>#{STAT}) stats of combat target\z/o,
+         ->(m) { { 'difference' => Vocabulary.stats(m[:stat]).first, 'of' => 'combat_target' } },],
         [/\Adifference between (?<stat>#{STAT}) stats(?<start>#{START})?\z/o,
          ->(m) { { 'difference' => Vocabulary.stats(m[:stat]).first, 'at' => m[:start] && 'start_of_combat' }.compact },],
         [/\Adifference between (?<stat>#{STAT}) stats \((?<a>#{WHO})'s \k<stat> minus (?<b>#{WHO})'s \k<stat>\)(?<start>#{START})?\z/o,
@@ -49,6 +51,15 @@ module FehSkillEffects
         # one value per stat of the effect; `those stats` are the ones it changes
         [/\A(?:any )?current (?<kind>bonus|penalty) on each of those stats\z/, ->(m) { { 'each' => m[:kind], 'of' => 'changed' } }],
         [/\A(?:any )?current (?<kind>bonus|penalty) on each of (?<who>unit|foe|target)'s stats\z/, ->(m) { { 'each' => m[:kind], 'of' => m[:who] } }],
+        [/\A(?:the )?greater of the Def and Res advantages of unit\z/,
+         ->(_) { { 'greatest' => %w[Def Res].map { |name| minus(stat('unit', name), stat('foe', name)) } + [0] } },],
+        [/\Agreater of turn number and spaces moved\z/, ->(_) { { 'greatest' => [{ 'turn' => 'number' }, { 'spaces_moved' => 'unit' }] } }],
+        [/\Anumber of spaces from start position to end position\z/, ->(_) { { 'spaces_moved' => 'unit' } }],
+        [/\Aunit's Special cooldown count(?: value)? at start of combat\z/, ->(_) { { 'cooldown' => 'unit', 'at' => 'start_of_combat' } }],
+        [/\A(?:the )?highest total (?<kind>bonuses|penalties) among unit, foe, and (?<area>allies .+)\z/,
+         lambda { |m|
+           { 'greatest' => [parse("highest total #{m[:kind]} among unit and #{m[:area]}"), parse("total #{m[:kind]} on foe")] }
+         },],
         [/\Ahighest (?<kind>bonus|penalty) on each stat (?:between|among) (?<area>.+)\z/, ->(m) { among({ 'each' => m[:kind] }, m[:area]) }],
         [/\A(?:any )?current (?<kind>bonus|penalty) on (?<who>unit|foe)'s (?<stat>Atk|Spd|Def|Res)\z/,
          ->(m) { { 'total' => m[:kind], 'of' => [m[:who]], 'stat' => Vocabulary.stats(m[:stat]).first } },],
@@ -68,14 +79,22 @@ module FehSkillEffects
         [/\Avalue of (?<of>unit|foe)'s ?【Great Talent】\z/, ->(m) { { 'great_talent' => 'each', 'of' => m[:of] } }],
         [/\Amaximum value of ?【Great Talent】 ?among (?<area>.+)\z/, ->(m) { among({ 'great_talent' => 'each' }, m[:area]) }],
         [/\Anumber of times unit has attacked in the current combat\z/, ->(_) { { 'strikes' => 'unit' } }],
+        [/\Anumber of times unit has attacked in the current combat, including this one,?\z/,
+         ->(_) { { 'sum' => [{ 'strikes' => 'unit' }, 1] } },],
         [/\Anumber of types of ?【?Bonus】? ?effects, excluding stat bonuses, and ?【?Penalty】? ?effects, excluding stat penalties, active on player team and enemy team(?: during combat)?\z/,
          ->(_) { { 'status_types' => %w[bonus penalty] } },],
+        [/\A(?<who>unit|foe)'s max HP\z/, ->(m) { { 'max_hp' => m[:who] } }],
+        [/\Aunit's max HP before entering battle\z/, ->(_) { { 'max_hp' => 'unit', 'at' => 'start_of_battle' } }],
+        [/\A(?:the )?number of ?Bonus effects and Penalty effects active on (?<area>target and foes .+?), excluding stat bonuses and stat penalties\z/,
+         ->(m) { { 'sum' => %w[bonus penalty].map { |kind| among({ 'statuses' => kind }, m[:area]) } } },],
+        [/\Anumber of (?<weapon>staff) and (?<move>flying) allies on the map, including unit\z/,
+         ->(m) { { 'count' => { 'who' => 'allies', 'include' => 'unit', 'map' => true, 'classes' => [m[:weapon], m[:move]] } } },],
         [/\A(?:the )?number of distinct game titles among (?<area>.+)\z/, ->(m) { titles(m[:area]) }],
         [/\A(?:the )?(?:total )?number of ?(?<what>.+)\z/, ->(m) { statuses(m[:what]) || count(m[:what]) }],
       ].freeze
       KINDS = { 'bonuses' => 'bonus', 'penalties' => 'penalty' }.freeze
       EXCLUDED = /,? excluding stat (?:bonuses|penalties)(?: and stat (?:bonuses|penalties))?,?/
-      STATUSES = /\A(?:(?<a>Bonus|Penalty) effects(?: and (?<b>Penalty|Bonus) effects)?) active on (?<of>unit and foe|unit or ally|unit|foe)\z/
+      STATUSES = /\A(?:(?<a>Bonus|Penalty) effects(?: and (?<b>Penalty|Bonus) effects)?) (?:active )?on (?<of>unit and foe|unit or ally|unit|foe)\z/
 
       module_function
 
@@ -92,9 +111,12 @@ module FehSkillEffects
 
       # `highest total bonuses ... ÷ 2`
       def share(text)
-        match = /\A(?<term>.+?) ?÷ ?(?<n>2|4|5|10)\z/.match(text)
+        match = /\A(?<term>.+?) ?÷ ?(?<n>\d+)\z/.match(text)
         term = match && parse(match[:term])
-        term && { 'percent' => 100 / match[:n].to_i, 'term' => term }
+        return unless term
+
+        n = match[:n].to_i
+        (100 % n).zero? ? { 'percent' => 100 / n, 'term' => term } : { 'quotient' => [term, n] }
       end
 
       # The last operator of its kind, outside parentheses, applied to what is on both sides.
@@ -162,7 +184,7 @@ module FehSkillEffects
         text = text.tr('【】', ' ').squeeze(' ').strip
         return unless text.match?(EXCLUDED)
 
-        parts = text.gsub(EXCLUDED, '').strip.split(/ and (?=(?:Bonus|Penalty) effects active)/).map { |part| STATUSES.match(part) }
+        parts = text.gsub(EXCLUDED, '').strip.split(/(?<=unit|foe|ally) and (?=(?:Bonus|Penalty) effects active)/).map { |part| STATUSES.match(part) }
         return unless parts.all?
 
         nodes = parts.flat_map { |match| status_counts(match) }

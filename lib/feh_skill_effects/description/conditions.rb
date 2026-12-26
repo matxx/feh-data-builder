@@ -23,14 +23,20 @@ module FehSkillEffects
         *Styles::CONDITIONS,
         *Statuses::CONDITIONS,
         *Cadenza::CONDITIONS,
-        [/\A#{WHO} initiates combat\z/o, ->(m) { { 'type' => 'initiates', 'who' => m[:who] } }],
+        [/\A#{WHO} initiate(?:s|d) combat\z/o, ->(m) { { 'type' => 'initiates', 'who' => m[:who] } }],
         [/\A#{WHO}'s HP #{COMPARE} (?<value>\d+)%(?<start> at start of combat)?\z/o,
          ->(m) { compare('hp_percent', m) },],
         [/\Aan ally's HP #{COMPARE} (?<value>\d+)%\z/o, ->(m) { { 'type' => 'any_ally_hp', 'op' => m[:op], 'value' => m[:value].to_i } }],
         [/\A#{WHO}'s HP is (?<full>not )?full\z/o,
          ->(m) { { 'type' => 'hp_full', 'who' => m[:who], 'full' => m[:full].nil? } },],
-        [/\A#{WHO}'s (?<stat>HP|Atk|Spd|Def|Res) #{COMPARE} (?<other>unit|foe)'s (?<stat2>HP|Atk|Spd|Def|Res)(?:(?<sign>[+-])(?<plus>\d+))?\z/o,
+        [/\A#{WHO}'s (?<stat>HP|Atk|Spd|Def|Res) #{COMPARE} (?<other>unit|foe|target ally)'s (?<stat2>HP|Atk|Spd|Def|Res)(?:(?<sign>[+-])(?<plus>\d+))?\z/o,
          ->(m) { stat_compare(m) },],
+        [/\Afoe's Def ≥ foe's Res at start of combat\z/,
+         lambda { |_|
+           { 'type' => 'stat_compare', 'who' => 'foe', 'stat' => 'def', 'op' => '≥', 'other' => 'foe', 'other_stat' => 'res', 'at' => 'start_of_combat' }
+         },],
+        [/\Acombat target's Def > foe's Def\z/,
+         ->(_) { { 'type' => 'stat_compare', 'who' => 'combat_target', 'stat' => 'def', 'op' => '>', 'other' => 'foe', 'other_stat' => 'def' } },],
         [/\A#{WHO}'s Range = (?<range>\d)\z/o, lambda { |m|
           { 'type' => 'range', 'who' => m[:who], 'range' => m[:range].to_i }
         },],
@@ -45,7 +51,7 @@ module FehSkillEffects
          ->(m) { { 'type' => 'near_ally', 'who' => m[:who], 'within' => 1, 'negated' => true } },],
         [/\A(?:unit or foe's|unit's or foe's) Special is ready,? or (?:if )?(?:unit's or foe's Special )?triggered before or during this combat\z/,
          ->(_) { { 'type' => 'special_ready_or_triggered', 'who' => 'unit_or_foe' } },],
-        [/\A(?<keyword>Bonus|Penalty) is active on #{WHO}\z/o,
+        [/\A(?<keyword>Bonus|Penalty) (?:is|effects are) active on #{WHO}\z/o,
          ->(m) { { 'type' => 'status_active', 'who' => m[:who], 'status' => m[:keyword] } },],
         [/\A(?<keyword>#{KEYWORD}) ?(?:is|effects are) active on #{WHO}\z/o,
          ->(m) { { 'type' => 'status_active', 'who' => m[:who], 'status' => Vocabulary.keyword(m[:keyword]) } },],
@@ -88,7 +94,7 @@ module FehSkillEffects
          ->(m) { { 'all' => [{ 'type' => 'initiates', 'who' => 'unit' }, { 'type' => 'foe_kind', 'kinds' => [m[:color]] }] } },],
         [/\A#{WHO} does not trigger the "(?:unit |foe )?attacks twice" effect\z/o,
          ->(m) { { 'type' => 'attacks_twice', 'who' => m[:who], 'negated' => true } },],
-        [/\A(?:the )?number of spaces from unit's space to foe's space #{COMPARE} (?<n>\d+)\z/o,
+        [/\A(?:the )?(?:number of spaces|distance) from unit's space to foe's space #{COMPARE} (?<n>\d+)\z/o,
          ->(m) { { 'type' => 'distance', 'op' => m[:op], 'spaces' => m[:n].to_i } },],
         [/\Ait is unit's first(?<second> or second)? combat (?:this turn initiated by foe|initiated by foe this turn) where (?<rest>the number of spaces .+)\z/,
          lambda { |m|
@@ -101,7 +107,9 @@ module FehSkillEffects
         [/\A#{WHO} is (?<kinds>[a-z]+(?:, [a-z]+)*,? or [a-z]+)\z/o, ->(m) { kinds(m[:who], list(m[:kinds])) }],
         [/\A(?:the )?number of allies adjacent to unit #{COMPARE} (?<value>\d+)\z/o,
          ->(m) { { 'type' => 'adjacent_allies', 'op' => m[:op], 'value' => m[:value].to_i } },],
-        [/\Aused on turn (?<n>\d+) onward\z/, ->(m) { { 'type' => 'turn', 'op' => '≥', 'value' => m[:n].to_i } }],
+        [/\A(?:it is )?turns (?<from>\d+) through (?<to>\d+)\z/,
+         ->(m) { { 'all' => [['≥', m[:from]], ['≤', m[:to]]].map { |op, n| { 'type' => 'turn', 'op' => op, 'value' => n.to_i } } } },],
+        [/\A(?:it is |used on )turn (?<n>\d+) onward\z/, ->(m) { { 'type' => 'turn', 'op' => '≥', 'value' => m[:n].to_i } }],
         [/\Atarget is an (?<move>infantry) or (?<move2>flying) ally\z/,
          ->(m) { { 'any' => [m[:move], m[:move2]].map { |move| { 'type' => 'move', 'who' => 'target_ally', 'move' => move } } } },],
         [/\Aany space within (?<spaces>\d+) spaces of (?<who>unit or foe|unit) has a Divine Vein effect applied(?<defensive>, is defensive terrain)?,? or counts as difficult (?:terrain, excluding impassable terrain|or impassable terrain for units other than flying)\z/,
@@ -157,6 +165,8 @@ module FehSkillEffects
          ->(m) { { 'type' => 'max_cooldown', 'who' => m[:who], 'op' => m[:op], 'value' => m[:value].to_i } },],
         [/\Ait is unit's first combat initiated by (?:foe|unit) or first combat initiated by (?:unit|foe) that turn\z/,
          ->(_) { { 'type' => 'first_combat_of_turn' } },],
+        [/\Ait is (?<who>unit's or ally's|foe's) first combat (?:they initiate|initiated against them) this turn\z/,
+         ->(m) { { 'type' => 'first_combat_of_turn', 'who' => m[:who] == "foe's" ? 'foe' : 'unit_or_ally', 'by' => 'unit' } },],
         [/\A(?:it is |during )?unit's first combat initiated by (?<by>foe|unit)(?: (?:that|this|each) turn)?\z/,
          ->(m) { { 'type' => 'first_combat_of_turn', 'who' => 'unit', 'by' => m[:by] } },],
         [/\A#{WHO}'s (?<stats>#{STAT} ?\+ ?#{STAT}) #{COMPARE} (?<other>unit|foe)'s (?<stats2>#{STAT} ?\+ ?#{STAT})(?: ?(?<sign>[+-]) ?(?<plus>\d+))?\z/o,
@@ -210,7 +220,7 @@ module FehSkillEffects
         [/\A(?:(?<who>unit|foe)'s )?Special triggers\z/, lambda { |m|
           { 'type' => 'special_triggers', 'who' => m[:who] || 'unit' }
         },],
-        [/\A(?:(?<who>unit|foe)'s )?Special triggered\z/, lambda { |m|
+        [/\A(?:(?<who>unit|foe)'s )?Special (?:is )?triggered\z/, lambda { |m|
           { 'type' => 'special_triggered', 'who' => m[:who] || 'unit' }
         },],
         [/\ACanto triggers\z/, ->(_) { { 'type' => 'canto_triggers' } }],
@@ -220,8 +230,11 @@ module FehSkillEffects
         [/\A(?<var>[XYZ]) (?<op>≥|≤|=|>|<) (?<value>\d+)\z/, lambda { |m|
           { 'type' => 'variable', 'var' => m[:var], 'op' => m[:op], 'value' => m[:value].to_i }
         },],
-        [/\A(?:(?<who>unit)'s )?Special cooldown count is at its maximum value\z/,
-         ->(m) { { 'type' => 'special_cooldown_max', 'who' => m[:who] || 'unit' } },],
+        [/\A(?:(?<who>unit)'s )?Special cooldown count is at its maximum value(?: - (?<minus>\d))?\z/,
+         ->(m) { { 'type' => 'special_cooldown_max', 'who' => m[:who] || 'unit', 'minus' => m[:minus]&.to_i }.compact },],
+        [/\Aunit is not adjacent to an ally with an active ?(?<status>#{KEYWORD}) ?effect\z/o,
+         ->(m) { { 'type' => 'near_ally', 'who' => 'unit', 'within' => 1, 'status' => Vocabulary.keyword(m[:status]), 'negated' => true } },],
+        [/\Aunit or foe is engaged\z/, ->(_) { { 'any' => %w[unit foe].map { |who| { 'type' => 'engaged', 'who' => who } } } }],
         [/\A#{WHO}'s attack can trigger (?:unit|foe)'s Special\z/o, lambda { |m|
           { 'type' => 'can_trigger_special', 'who' => m[:who] }
         },],
@@ -262,7 +275,7 @@ module FehSkillEffects
       end
 
       def parse_text(text)
-        atom(text) || nested(text) || both(text) || join(text, ' or ', 'any') || join(text, ' and ', 'all') ||
+        atom(text) || nested(text) || both(text) || either(text) || join(text, ' or ', 'any') || join(text, ' and ', 'all') ||
           { 'type' => 'text', 'text' => text }
       end
 
@@ -284,6 +297,15 @@ module FehSkillEffects
 
         nodes = parts.map { |part| parse_text(part.delete_prefix('if ')) }
         { 'all' => nodes } if nodes.none? { |node| node['type'] == 'text' }
+      end
+
+      # `A and B, or if C and D`; `A, if B and C, or if D`: one of the parts
+      def either(text)
+        return unless text.include?(', or if ') && text.include?(' and ')
+
+        parts = Text.split_top_level(text, /, (?:or )?(?=if )/)
+        nodes = parts.map { |part| parse_text(part.delete_prefix('if ')) }
+        { 'any' => nodes } if nodes.none? { |node| node['type'] == 'text' }
       end
 
       def atom(text)
@@ -332,7 +354,7 @@ module FehSkillEffects
 
       def stat_compare(match)
         node = { 'type' => 'stat_compare', 'who' => match[:who], 'stat' => Vocabulary.stats(match[:stat]).first,
-                 'op' => match[:op], 'other' => match[:other], 'other_stat' => Vocabulary.stats(match[:stat2]).first, }
+                 'op' => match[:op], 'other' => match[:other].tr(' ', '_'), 'other_stat' => Vocabulary.stats(match[:stat2]).first, }
         node['plus'] = match[:plus].to_i * (match[:sign] == '-' ? -1 : 1) if match[:plus]
         node
       end

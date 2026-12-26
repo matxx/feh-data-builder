@@ -146,6 +146,8 @@ A tree of `all`, `any`, `not`, and atoms:
 | `special_hits` | `who`, `op`, `value` | unit deals damage to 2 or more foes at the same time using a Special |
 | `special_before_combat` | `who` | unit's Special triggered before this combat or is ready at start of combat |
 | `feud_triggers` | `who` | the Feud effect triggers on foe |
+| `engaged` | `who` | unit is engaged |
+| `special_cooldown_max` | `who`, `minus` | unit's Special cooldown count is at its maximum value - 1 |
 
 A clause or an effect with `except` (a condition) is not executed when this one is met: "excluding when unit's Savior
 effect triggers". `only_if` is one more condition, read in a note: "triggers only when unit's Range = 1". `as_special`: the
@@ -170,6 +172,10 @@ damage reductions count as those of a Special. A Value with `treated_as` (`if`, 
 | (any area) | `move`, `status` | infantry allies (a name or a list of names), allies with 【Bonded】 |
 | (any area) | `hp` (`op`, `value`: a percentage) | allies on map with HP ≥ 50% |
 | (any area) | `closest_to_foes`, `acted_this_turn` | allies with the fewest spaces to a foe; allies which have already acted |
+| (any area) | `or` (`status` or `hp`) | allies in the area, or anywhere with 【Bonded】 or HP ≥ 50% |
+| (any area) | `without`, `classes` | allies without 【Coax】; staff and flying allies |
+| `foes` with `special_area` | | foes within range of unit's Special |
+| `combat_target` | | in a group of foes: the unit in combat with this foe |
 | `where` | `base`, `if` | foes … with Res < unit's Res |
 
 ## Effects
@@ -193,6 +199,10 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | --- | --- |
 | `extra_damage` | `value`, `per` (`attack`, `first_attack`, `special`) |
 | `damage` with `on: "first_follow_up"` | `value`: only for unit's first follow-up attack |
+| `damage` with `on: "potent_follow"` or `"area_special"` | `value`: only for Potent Follow, or for the area-of-effect Special |
+| `attack_with` | `stat`, `percent`: used instead of Atk when the Special triggers |
+| `special_reduction_uses` | `times`: the damage reductions of the Special which work once per combat work this often |
+| `pierce_damage_reduction` | `percent` (a number or a Value): this part of the foe's non-Special reductions is ignored |
 | `damage_reduction` | `percent` or `value`, `from` (display); `strikes` (`all`, `first`, `follow_up`, `second_onward`, `next`, `adjacent`, `none`), `special` (only the foe's Specials), `aoe` (also area-of-effect Specials); without `strikes`, not understood |
 | `true_damage` / `fixed_damage` | `value` |
 | `precombat_damage` | `value`, `who` |
@@ -211,7 +221,9 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `counter` | `mode` (`any_range`, `prevented`) |
 | `vantage`, `desperation`, `brave` | |
 | `foe_vantage` | foe can counterattack before unit's first attack |
-| `special_cooldown` | `value` (cooldown count change) |
+| `foe_desperation` | foe can make a follow-up attack before unit's next attack |
+| `full_potent_follow` | a Potent Follow which triggers is raised to 100% |
+| `cooldown_count` | `value`, `before`: an attack, or "each of unit's attacks" |
 | `special_charge` | `value`, `per` (`attack`, `foe_attack`), `who` |
 | `special_charge_inhibit` | `value` |
 | `effective` | `against` |
@@ -219,7 +231,7 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `damage_scale` | `who`, `percent`: damage from the attacks of `who` calculated at X% |
 | `damage_taken` | `who`, `value`: `who` suffers more damage from attacks |
 | `precombat_heal` | `value`: restored as combat begins |
-| `disable_ally_skills`, `disable_foe_skills_outside_combat` | |
+| `disable_ally_skills`, `disable_foe_skills_outside_combat` | `color`: only the foes of this color |
 | `dodge` | `percent_of` (`stat_difference`) |
 
 **Map**
@@ -228,7 +240,7 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | --- | --- |
 | `status` | `status` (keyword id: Guard, Exposure, Null Follow-Up…), `who`, `scope` |
 | `movement` | `value` |
-| `warp` | `within` of an ally, itself within `ally_within` and of `move` type; `of: "support_partner"`: only this ally, or one with the status `or_status` |
+| `warp` | `within` of an ally, itself within `ally_within` and of `move` type; `of: "support_partner"`: only this ally, or one with the status `or_status`; `after` (`combat`, `assist`): only an ally which did one of them this turn |
 | `guidance` | allies (of `move` type) within `ally_within` can move to a space `within` of unit |
 | `move_away` | `who`, `value`: moved away from the other fighter after combat |
 | `follow` | foe takes the space unit leaves with the `move_away` of the same clause |
@@ -243,6 +255,10 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `difficult_terrain` | `who`, and `within` or `diagonal` |
 | `pass` | |
 | `canto` | `kind`, `value` |
+| `remove_status` | `status`, `target`: neutralizes this status |
+| `immune` | `statuses`, `target`: they cannot be inflicted |
+| `additional_bonus` | `value`, `max`, `target`: added to each bonus already there, after the start-of-turn skills |
+| `destroy_ice` | `rows`: the ice of the enemy team around unit is destroyed |
 | `cooldown_reset`, `refresh` | |
 
 **Assists**
@@ -337,7 +353,7 @@ Nodes of a formula, besides numbers:
 | `stat` | `of`, `at` (`start_of_combat`, `current`) | unit's Spd at start of combat |
 | `difference` | stat, or `compared`: the stats of the condition; `at` | difference between Def stats |
 | `count` | target | number of allies within 2 spaces |
-| `statuses` | `of` (list) | number of Bonus effects active on unit, excluding stat bonuses |
+| `statuses` | `of` (list) or `among` (target) | number of Bonus effects active on unit, excluding stat bonuses |
 | `total` | `of` (list) or `among` (target, highest unit), `stat` or `stats` (their sum) | total bonuses on unit |
 | `each` | `of` (`changed`: whose stats change) or `among` | current bonus on each of unit's stats |
 | `spaces_moved` | `unit`, `initiator` | number of spaces from start position to end position of … |
@@ -347,7 +363,10 @@ Nodes of a formula, besides numbers:
 | `dragonflowers` | who | number of times unit has been enhanced using Dragonflowers |
 | `titles` | target | number of distinct game titles among allies |
 | `damage_taken` | who | damage dealt to unit |
-| `strikes` | who | number of times unit has attacked in the current combat |
+| `strikes` | who | number of times unit has attacked in the current combat (`+ 1` when it includes the current attack) |
+| `quotient` | term, number | X ÷ 3 |
+| `turn` | | number of turns |
+| `max_hp` | who, `at` (`start_of_battle`) | foe's max HP |
 | `status_types` | list of kinds | number of types of Bonus and Penalty effects active on both teams |
 
 ## Notes

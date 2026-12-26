@@ -46,7 +46,7 @@ module FehSkillEffects
         [/\A(?:closest|nearest) foes(?: within (?<within>\d+) spaces of unit)? and (?:any )?foes? within (?<spaces>\d+) spaces of those foes\z/,
          ->(m) { { 'who' => 'nearest_foes', 'within' => m[:within]&.to_i, 'splash' => m[:spaces].to_i }.compact },],
         [/\Afoes in cardinal directions of unit and target\z/, ->(_) { { 'who' => 'foes', 'cardinal' => true, 'of' => 'unit_and_target' } }],
-        [/\Afoes with (?<stat>Atk|Spd|Def|Res) (?<op>[<>≤≥]) unit's (?:Atk|Spd|Def|Res) and that are within (?<spaces>\d+) spaces of another foe\z/,
+        [/\Afoes with (?<stat>Atk|Spd|Def|Res) (?<op>[<>≤≥]) unit's (?:Atk|Spd|Def|Res) (?:and )?that are within (?<spaces>\d+) spaces of another foe\z/,
          lambda { |m|
            { 'who' => 'foes', 'within' => m[:spaces].to_i, 'of' => 'another_foe',
              'filter' => { 'stat' => Vocabulary.stats(m[:stat]).first, 'op' => m[:op] }, }
@@ -78,7 +78,22 @@ module FehSkillEffects
          ->(m) { { 'who' => m[:who], 'map' => true, 'hp' => { 'op' => m[:op], 'value' => m[:value].to_i } } },],
         [/\A(?<include>unit) and (?<who>allies) on the map\z/, ->(m) { { 'who' => m[:who], 'include' => 'unit', 'map' => true } }],
         [/\A(?<who>allies|foes) on the map\z/, ->(m) { { 'who' => m[:who], 'map' => true } }],
-        [/\A(?<who>allies|foes) on the map whose (?<stat>Atk|Spd|Def|Res) (?<op>[<>≤≥]) unit's (?:Atk|Spd|Def|Res)(?: at start of combat)?\z/,
+        [/\A(?<who>allies|foes) within (?<n>\d+) spaces of unit with (?<stat>Atk|Spd|Def|Res) (?<op>[<>≤≥]) unit's (?:Atk|Spd|Def|Res)\+(?<plus>\d+)\z/,
+         lambda { |m|
+           { 'who' => m[:who], 'within' => m[:n].to_i, 'filter' => { 'stat' => Vocabulary.stats(m[:stat]).first, 'op' => m[:op], 'plus' => m[:plus].to_i } }
+         },],
+        # in the area, or anywhere with this status or these HP
+        [/\Aunit and allies within (?:(?<n>\d+) spaces of unit|(?<rows>\d+) rows or \d+ columns centered on unit) or with (?:the (?<status>#{Vocabulary::KEYWORD}) effect active|HP ≥ (?<hp>\d+)%)\z/o,
+         lambda { |m|
+           { 'who' => 'allies', 'include' => 'unit', 'within' => m[:n]&.to_i, 'rows' => m[:rows]&.to_i, 'columns' => m[:rows]&.to_i,
+             'or' => m[:status] ? { 'status' => Vocabulary.keyword(m[:status]) } : { 'hp' => { 'op' => '≥', 'value' => m[:hp].to_i } }, }.compact
+         },],
+        [/\Aallies with the (?<status>#{Vocabulary::KEYWORD}) effect active but without the (?<without>#{Vocabulary::KEYWORD}) effect active on the map\z/o,
+         ->(m) { { 'who' => 'allies', 'map' => true, 'status' => Vocabulary.keyword(m[:status]), 'without' => Vocabulary.keyword(m[:without]) } },],
+        [/\Afoes within range of unit's Special\z/, ->(_) { { 'who' => 'foes', 'special_area' => true } }],
+        [/\A(?<who>foes) within (?<n>\d+) spaces of target with (?<status>#{Vocabulary::KEYWORD}) active\z/o,
+         ->(m) { { 'who' => m[:who], 'within' => m[:n].to_i, 'of' => 'target', 'status' => Vocabulary.keyword(m[:status]) } },],
+        [/\A(?<who>allies|foes) on the map (?:whose|with) (?<stat>Atk|Spd|Def|Res) (?<op>[<>≤≥]) unit's (?:Atk|Spd|Def|Res)(?: at start of combat)?\z/,
          ->(m) { { 'who' => m[:who], 'map' => true, 'filter' => { 'stat' => Vocabulary.stats(m[:stat]).first, 'op' => m[:op] } } },],
       ].freeze
 

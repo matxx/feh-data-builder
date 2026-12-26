@@ -30,12 +30,14 @@ module FehSkillEffects
       'At start of turn and after unit acts (if Canto triggers, after Canto)' => 'start_of_turn_and_after_action',
       'At start of turn and after unit acts' => 'start_of_turn_and_after_action',
       'At start of turn, and after unit acts' => 'start_of_turn_and_after_action',
+      'At start of turn or after unit acts (if Canto triggers, after Canto)' => 'start_of_turn_and_after_action',
       'At start of turn or after unit acts or triggers Canto' => 'start_of_turn_and_after_action',
       "#{AFTER_ACTION} or, if defending in Aether Raids, at the start of enemy phase" =>
         'after_action_or_raid_defense',
       'After unit acts (if Canto triggers, then after unit acts and again after unit moves with Canto)' =>
         'after_action_and_canto',
       AFTER_ACTION => 'after_action',
+      'After unit acts without entering combat' => 'after_action_without_combat',
       'After Canto (including cases where action is ended due to Canto Control)' => 'after_canto',
       'After Canto' => 'after_canto',
       'After unit acts' => 'after_action',
@@ -161,7 +163,7 @@ module FehSkillEffects
     DISADVANTAGE = /, and (?=if unit has weapon-triangle disadvantage)/
 
     def paragraph(text)
-      wordings = [Styles, Assists, AfterCombat, Savior, Partners, Engage, Duo, Cadenza, Lists, Groups]
+      wordings = [Phrasings, Styles, Assists, AfterCombat, Savior, Partners, Engage, Duo, Cadenza, Lists, Groups]
       text = wordings.reduce(text) { |result, wording| wording.normalize(result) }
       text = text.gsub(DISADVANTAGE, '. ').gsub('. if unit has weapon', '. If unit has weapon')
       return Text.sentences(text).map { |sentence| sentence(sentence) } unless text.match?(STYLE_FRAME)

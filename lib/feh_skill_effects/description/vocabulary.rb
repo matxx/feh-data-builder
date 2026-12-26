@@ -16,13 +16,14 @@ module FehSkillEffects
         /grants\b/i, /inflicts\b/i, /restores\b/i, /reduces\b/i, /neutralizes\b/i,
         Assists::START, Savior::START, AfterCombat::START, /applies(?= ?【?Divine Vein)/i, /accelerates\b/i, /enables\b/i, /triggers\b/i, /disables\b/i, /calculates\b/i,
         /boosts\b/i, /allies within \d+ spaces(?: of unit)? can move\b/i, /treats\b/i, /deals\b/i, /slows\b/i, /removes\b/i, /cancels\b/i, /re-enables\b/i,
+        /any "reduces damage by X%" effect that can be triggered only once\b/i, /raises a triggered Potent Follow\b/, /converts stat penalties\b/i,
         /foes with Range = \d cannot\b/i, /foes cannot (?:move through|warp)\b/i,
         # with `unit and`: the list of effects is also split before these starts
         /unit and (?:adjacent )?(?:(?:infantry|armored|cavalry|flying|and),? )+allies(?: within \d+ spaces)? can move\b/i,
         /foes in an? (?:area near|wide area around) target take damage\b/i, /(?:in|de)creases Spd difference\b/i, /(?:in|de)creases the Spd difference\b/i,
         /(?:unit|foe|target|target ally|the ally|that ally) (?:deals|makes|can|cannot|attacks|takes|suffers|recovers|moves|is granted|transforms|survives)\b/i,
-        /(?:unit or ally|ally) (?:deals|makes|attacks twice|survives)\b/i,
-        /(?:unit's|foe's|unit's or ally's) (?:attacks|Special|first attack|first follow-up attack|next attack)\b/i,
+        /(?:unit or ally|ally) (?:deals|makes|attacks twice|survives|can)\b/i,
+        /(?:unit's|foe's|unit's or ally's) (?:attacks|Special|first attack|first follow-up attack|next attack|Potent Follow)\b/i,
       ).freeze
 
       module_function

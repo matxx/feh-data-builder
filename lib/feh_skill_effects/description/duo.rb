@@ -51,7 +51,7 @@ module FehSkillEffects
       EFFECTS = [
         [/\Aneutralizes any ?【?Penalty】?(?: effects)? (?:active )?on (?<target>(?!unit\z|foe\z|target).+)\z/i,
          ->(m) { { 'type' => 'neutralize', 'what' => 'penalty_effects', 'target' => Targets.parse(m[:target]) } },],
-        [/\Aneutralizes (?<n>any|two) ?【Bonus】 ?(?:effects )?(?<only>\(excluding stat bonuses\) )?(?:active )?on (?<target>foes .+)\z/i,
+        [/\Aneutralizes (?<n>any|two) ?【Bonus】 ?(?:effects )?(?<only>\(excluding stat bonuses\) )?(?:active )?on (?<target>(?:target and )?foes .+)\z/i,
          lambda { |m|
            { 'type' => 'neutralize', 'what' => 'bonus_effects', 'target' => Targets.parse(m[:target]),
              'count' => m[:n] == 'two' ? 2 : nil, 'statuses_only' => m[:only] && true, }.compact

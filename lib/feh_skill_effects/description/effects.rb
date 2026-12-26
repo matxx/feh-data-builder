@@ -27,6 +27,17 @@ module FehSkillEffects
           { 'type' => 'neutralize', 'what' => 'new_penalties', 'who' => 'unit', 'stats' => %w[atk res], 'statuses' => ['Panic'] },
         "calculates damage using the lower of foe's Def or Res" => { 'type' => 'lower_def_res' },
         'unit attacks twice' => { 'type' => 'attacks_twice', 'who' => 'unit' },
+        "neutralizes effects that allow foe to make a follow-up attack before unit's next attack" =>
+          { 'type' => 'neutralize', 'what' => 'foe_desperation' },
+        "foe can make a follow-up attack before unit's next attack" => { 'type' => 'foe_desperation' },
+        'neutralizes effects that boost values along with weapon-triangle advantage or reduce values along with ' \
+        'weapon-triangle disadvantage (Triangle Adept) on unit and foe' => { 'type' => 'neutralize', 'what' => 'triangle_adept' },
+        "calculates damage using the lower of foe's Def or Res when Special triggers" =>
+          { 'type' => 'lower_def_res', 'timing' => 'special_triggers' },
+        'any "reduces damage by X%" effect that can be triggered only once per combat by unit\'s equipped Special skill can be ' \
+        'triggered up to twice per combat' => { 'type' => 'special_reduction_uses', 'times' => 2 },
+        'raises a triggered Potent Follow to 100%' => { 'type' => 'full_potent_follow' },
+        'converts stat penalties into bonuses' => { 'type' => 'penalties_to_bonuses', 'target' => { 'who' => 'unit' } },
         'unit can counterattack regardless of foe\'s range' => { 'type' => 'counter_any_range' },
         'unit makes a guaranteed follow-up attack' => { 'type' => 'follow_up', 'who' => 'unit' },
         'foe cannot make a follow-up attack' => { 'type' => 'prevent_follow_up', 'who' => 'foe' },
@@ -139,6 +150,12 @@ module FehSkillEffects
         *Duo::EFFECTS,
         *Styles::EFFECTS,
         *Cadenza::EFFECTS,
+        [/\Adisables skills of all (?<color>red|blue|green|colorless) foes, excluding foe in combat\z/i,
+         ->(m) { { 'type' => 'disable_foe_skills_outside_combat', 'color' => m[:color] } },],
+        [/\Acalculates damage using (?<n>\d+)% of unit's (?<stat>Atk|Spd|Def|Res) instead of the value of unit's Atk\z/i,
+         ->(m) { { 'type' => 'attack_with', 'stat' => Vocabulary.stats(m[:stat]).first, 'percent' => m[:n].to_i } },],
+        [/\Aneutralizes ?(?<status>【(?!Bonus|Penalty)[^】]+】) ?on (?<target>.+)\z/i,
+         ->(m) { { 'type' => 'remove_status', 'status' => Vocabulary.keyword(m[:status]), 'target' => Targets.parse(m[:target]) } },],
         [/\Aneutralizes effects of ?(?<status>#{KEYWORD})\z/io,
          ->(m) { { 'type' => 'neutralize', 'what' => 'status', 'status' => Vocabulary.keyword(m[:status]), 'who' => 'unit' } },],
         [/\Aunit can move to #{SPACE} (?:any|an?) (?:(?<moves>#{TargetNames::MOVES}) )?ally(?: within (?<ally>\d+) spaces(?: of unit)?)?\z/io,
@@ -239,9 +256,9 @@ module FehSkillEffects
         [/\Aneutralizes penalties on (?<who>unit|foe)\z/i, lambda { |m|
           { 'type' => 'neutralize', 'what' => 'penalties', 'who' => m[:who] }
         },],
-        [/\Aneutralizes penalties to (?<who>unit|foe)'s (?<stats>#{STATS})\z/io,
+        [/\Aneutralizes penalties to (?:(?<who>unit|foe)'s )?(?<stats>#{STATS})\z/io,
          lambda { |m|
-           { 'type' => 'neutralize', 'what' => 'penalties', 'who' => m[:who], 'stats' => Vocabulary.stats(m[:stats]) }
+           { 'type' => 'neutralize', 'what' => 'penalties', 'who' => m[:who] || 'unit', 'stats' => Vocabulary.stats(m[:stats]) }
          },],
         [/\Areduces damage from (?<source>.+?) by (?<n>#{AMOUNT})%\z/io,
          ->(m) { { 'type' => 'damage_reduction', 'percent' => Vocabulary.amount(m[:n]), 'from' => m[:source] } },],
@@ -286,7 +303,7 @@ module FehSkillEffects
          },],
         [/\Areduces the percentage of foe's non-Special "reduce damage by X%" skills by (?<n>\d+)%\z/i,
          ->(m) { { 'type' => 'pierce_damage_reduction', 'percent' => m[:n].to_i } },],
-        [/\A(?<verb>grants|inflicts) Special cooldown count ?(?<sign>[+-]) ?(?<n>#{AMOUNT})(?: (?:to|on) (?<target>.+?))?(?: before (?<before>[^,]+?'s first attack(?: and before .+?'s first follow-up attack)?|[^,]+?'s first follow-up attack|Special triggers before combat))?\z/io,
+        [/\A(?<verb>grants|inflicts) Special cooldown count ?(?<sign>[+-]) ?(?<n>#{AMOUNT})(?: (?:to|on) (?<target>.+?))?(?: before (?<before>each of (?:unit's|unit's or ally's) attacks|[^,]+?'s first attack(?: and before .+?'s first follow-up attack)?|[^,]+?'s first follow-up attack|Special triggers before combat))?\z/io,
          ->(m) { cooldown_count(m) },],
         [/\A(?:grants )?Special cooldown charge \+(?<n>#{AMOUNT}) per attack\z/io,
          lambda { |m|
@@ -307,6 +324,25 @@ module FehSkillEffects
         },],
         [/\Ainflicts weapon-triangle disadvantage on (?<color>[a-z]+) foes\z/i,
          ->(m) { { 'type' => 'triangle_disadvantage', 'color' => m[:color] } },],
+        [/\AUnit deals \+(?<n>\d+) damage when area-of-effect Special triggers\z/i,
+         ->(m) { { 'type' => 'damage', 'value' => m[:n].to_i, 'on' => 'area_special' } },],
+        [/\Adeals damage to foe = (?<expr>.+?)(?: as combat begins)?\z/i,
+         ->(m) { { 'type' => 'precombat_damage', 'value' => Values.parse(m[:expr]), 'target' => { 'who' => 'foe' } } },],
+        [/\Areduces the percentage of foe's non-Special "reduce damage by X%" skills by percentage = (?<expr>.+)\z/i,
+         ->(m) { { 'type' => 'pierce_damage_reduction', 'percent' => Values.parse(m[:expr]) } },],
+        [/\Adestroys enemy army's Divine Vein ice effects \(such as Ice or Icicle\) applied on spaces within (?<n>\d+) rows or \d+ columns centered on unit\z/i,
+         ->(m) { { 'type' => 'destroy_ice', 'rows' => m[:n].to_i } },],
+        [/\AUnit can move to a space within (?<n>\d+) spaces of any ally within (?<ally>\d+) spaces that has entered combat or used an Assist skill during the current turn\z/i,
+         ->(m) { { 'type' => 'warp', 'within' => m[:n].to_i, 'ally_within' => m[:ally].to_i, 'after' => %w[combat assist] } },],
+        [/\AUnit and allies within (?<n>\d+) rows or \d+ columns centered on unit cannot be inflicted with (?<status>#{KEYWORD})\z/io,
+         lambda { |m|
+           { 'type' => 'immune', 'statuses' => [Vocabulary.keyword(m[:status])],
+             'target' => { 'who' => 'allies', 'include' => 'unit', 'rows' => m[:n].to_i, 'columns' => m[:n].to_i }, }
+         },],
+        [/\Agrants an additional \+(?<n>\d+), up to (?<max>\d+), to each bonus on (?<target>.+)\z/i,
+         ->(m) { { 'type' => 'additional_bonus', 'value' => m[:n].to_i, 'max' => m[:max].to_i, 'target' => Targets.parse(m[:target]) } },],
+        [/\Aunit's Potent Follow deals damage = (?<expr>.+)\z/i,
+         ->(m) { { 'type' => 'damage', 'value' => Values.parse(m[:expr]), 'on' => 'potent_follow' } },],
         [/\A(?:unit )?deals damage = (?<n>\d+)% of difference between stats\z/i,
          ->(m) { { 'type' => 'damage', 'value' => { 'percent' => m[:n].to_i, 'of' => 'stat_difference', 'formula' => { 'percent' => m[:n].to_i, 'term' => { 'difference' => 'compared' } } } } },],
         [/\A(?<who>foe|unit) suffers \+(?<n>#{AMOUNT}) damage\z/io, ->(m) { { 'type' => 'damage_taken', 'who' => m[:who], 'value' => Vocabulary.amount(m[:n]) } }],
@@ -336,7 +372,7 @@ module FehSkillEffects
         [/\A(?<who>foes) with Range = (?<range>\d) cannot move through spaces adjacent to unit\z/i,
          ->(m) { { 'type' => 'obstruct', 'who' => 'foes', 'range' => m[:range].to_i, 'within' => 1 } },],
         [/\Ainflicts "restricts movement to 1 space" on (?<target>.+)\z/i, ->(m) { { 'type' => 'gravity', 'target' => Targets.parse(m[:target]) } }],
-        [/\A(?<change>De|In)creases (?:the )?Spd difference necessary for (?<who>unit or ally|unit|ally|foe) to make a follow-up attack by (?<n>#{AMOUNT})\z/io,
+        [/\A(?<change>De|In)creases (?:the )?Spd difference necessary for (?<who>unit or ally|unit|ally|foe|combat target) to make a follow-up attack by (?<n>#{AMOUNT})\z/io,
          lambda { |m|
            { 'type' => 'follow_up_threshold', 'who' => m[:who].tr(' ', '_'), **signed(m[:change].casecmp?('de') ? '-' : '+', m[:n]) }
          },],
