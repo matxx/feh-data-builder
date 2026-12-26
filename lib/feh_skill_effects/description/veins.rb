@@ -35,6 +35,7 @@ module FehSkillEffects
          ->(m) { { 'of' => 'foe', 'line' => m[:n].to_i, 'rows' => m[:behind] ? 2 : 1 } },],
         [/\Afoe's space and each space diagonally adjacent to foe's space\z/,
          ->(_) { { 'of' => 'foe', 'diagonal' => true } },],
+        [/\Aunit's space and that ally's space\z/, ->(_) { { 'of' => 'unit_and_ally', 'within' => 0 } }],
         [/\Athat space\z/, ->(_) { { 'of' => 'unit', 'within' => 0 } }],
       ].freeze
 

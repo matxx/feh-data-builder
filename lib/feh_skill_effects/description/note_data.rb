@@ -15,7 +15,9 @@ module FehSkillEffects
       VARIABLE = /\A(?:(?<case>.+?),? )?(?<name>[ABXYZ]) ?= (?<expr>.+)\z/
       # `max 14; if <condition>, value is treated as 14`, `Y = ...; max 3; if <condition>, Y is treated as 3`
       TREATED_AS = /\A(?<case>if .+), (?:then the )?(?:value|[XYZ]) is treated as (?<n>\d+)\z/
-      USES = /\b(?<count>once|twice) per (?<per>combat|turn)\b/
+      USES = /\b(?<count>once|twice) per (?<per>combat|turn|map)\b/
+      # the turn when it triggers, and the next two
+      NOT_AGAIN = /\bnot again for 2 turns after triggering\b/
       FIRST_COMBAT = /\bonly applies to first combat per turn when Style is used by unit\b/
       AS_SPECIAL = /\bcounts as if damage reduction is from a Special\b/
       # `Y = ...; if <condition>, max 60%; otherwise, max 40%`
@@ -101,8 +103,11 @@ module FehSkillEffects
 
       def read_text(node, text)
         variables(text).each { |name, definition| (node['variables'] ||= {})[name] = definition }
-        if (match = USES.match(text))
+        # `includes effects such as the "once per combat" from Armored Floe` is about others
+        if (match = USES.match(text.gsub(/"[^"]*"/, '')))
           node.merge!('uses' => match[:count] == 'once' ? 1 : 2, 'uses_per' => match[:per])
+        elsif text.match?(NOT_AGAIN)
+          node.merge!('uses' => 1, 'uses_per' => 'three_turns')
         elsif text.match?(FIRST_COMBAT)
           node.merge!('uses' => 1, 'uses_per' => 'turn')
         end

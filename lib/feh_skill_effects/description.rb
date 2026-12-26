@@ -40,6 +40,9 @@ module FehSkillEffects
       'After unit acts without entering combat' => 'after_action_without_combat',
       'After Canto (including cases where action is ended due to Canto Control)' => 'after_canto',
       'After Canto' => 'after_canto',
+      'After ally is defeated in combat initiated by foe' => 'ally_defeated',
+      'After unit or ally defeats a foe in combat they initiate' => 'foe_defeated',
+      'After ally acts' => 'ally_acts',
       'After unit acts' => 'after_action',
       'At start of every third turn' => 'start_of_every_third_turn',
       'At the start of every third turn' => 'start_of_every_third_turn',
@@ -52,6 +55,8 @@ module FehSkillEffects
       'At start of turn' => 'start_of_turn',
       'At the start of turn' => 'start_of_turn',
       'At start of player phase or enemy phase' => 'start_of_phase',
+      'At start of player phase or, if defending in Aether Raids, at the start of turn 1 of enemy phase' =>
+        'start_of_player_phase_or_raid_defense',
       'At start of player phase' => 'start_of_player_phase',
       'At start of enemy phase (except for in Pawns of Loki)' => 'start_of_enemy_phase',
       'At start of enemy phase' => 'start_of_enemy_phase',
@@ -163,7 +168,9 @@ module FehSkillEffects
     DISADVANTAGE = /, and (?=if unit has weapon-triangle disadvantage)/
 
     def paragraph(text)
-      wordings = [Phrasings, Styles, Assists, AfterCombat, Savior, Partners, Engage, Duo, Cadenza, Lists, Groups]
+      wordings = [
+        Uniques, Phrasings, Styles, Assists, AfterCombat, Savior, Partners, Engage, Duo, Cadenza, Lists, Groups,
+      ]
       text = wordings.reduce(text) { |result, wording| wording.normalize(result) }
       text = text.gsub(DISADVANTAGE, '. ').gsub('. if unit has weapon', '. If unit has weapon')
       return Text.sentences(text).map { |sentence| sentence(sentence) } unless text.match?(STYLE_FRAME)

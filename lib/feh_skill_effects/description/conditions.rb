@@ -15,6 +15,7 @@ module FehSkillEffects
       # the subject an elided condition borrows: `unit initiates combat or is within 2 spaces of an ally`
       SUBJECT = /\A(?:unit or ally|target ally|unit|foe|target)\b/
       GRAMMAR = [
+        *Uniques::CONDITIONS,
         *Savior::CONDITIONS,
         *Dragonflowers::CONDITIONS,
         *Partners::CONDITIONS,
@@ -38,7 +39,7 @@ module FehSkillEffects
         [/\Acombat target's Def > foe's Def\z/,
          ->(_) { { 'type' => 'stat_compare', 'who' => 'combat_target', 'stat' => 'def', 'op' => '>', 'other' => 'foe', 'other_stat' => 'def' } },],
         [/\A#{WHO}'s Range = (?<range>\d)\z/o, lambda { |m|
-          { 'type' => 'range', 'who' => m[:who], 'range' => m[:range].to_i }
+          { 'type' => 'range', 'who' => m[:who].tr(' ', '_'), 'range' => m[:range].to_i }
         },],
         [/\A#{WHO} is (?:adjacent to|within (?<spaces>\d+) spaces of) an? (?<move>infantry|armored|cavalry|flying) ally\z/o,
          ->(m) { { 'type' => 'near_ally', 'who' => m[:who], 'within' => (m[:spaces] || 1).to_i, 'move' => m[:move] } },],
@@ -176,7 +177,7 @@ module FehSkillEffects
         [/\A#{WHO} is (?<move>infantry|armored|cavalry|flying) or (?<move2>infantry|armored|cavalry|flying)\z/o,
          ->(m) { { 'any' => [m[:move], m[:move2]].map { |move| { 'type' => 'move', 'who' => m[:who], 'move' => move } } } },],
         [/\Aunit has not used or been the target of an Assist skill during the current turn\z/, ->(_) { { 'type' => 'no_assist_this_turn' } }],
-        [/\Adefending in Aether Raids, at the start of enemy turn 1, if conditions for transforming are met\z/,
+        [/\Adefending in Aether Raids, at the start of enemy turn 1, if (?:conditions for transforming are met|unit can transform)\z/,
          ->(_) { { 'type' => 'aether_raids_defense_transform' } },],
         [/\A#{WHO} is within (?<spaces>\d+) spaces of an ally with HP #{COMPARE} (?<value>\d+)%\z/o,
          ->(m) { { 'type' => 'near_ally', 'who' => m[:who], 'within' => m[:spaces].to_i, 'ally_hp' => { 'op' => m[:op], 'value' => m[:value].to_i } } },],

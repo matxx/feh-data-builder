@@ -72,8 +72,8 @@ module FehSkillEffects
         [/\Atotal (?<kind>bonuses|penalties) on (?<side>ally|foe) with the highest total \k<kind> within (?<n>\d+) spaces\z/,
          ->(m) { among({ 'total' => KINDS.fetch(m[:kind]) }, "#{Targets.plural(m[:side])} within #{m[:n]} spaces of unit") },],
         # what 【Great Talent】 has added to these stats
-        [/\A(?:(?<of>unit|foe)'s )?(?<stat>#{STAT}) ?【Great Talent】\z/o,
-         ->(m) { { 'great_talent' => Vocabulary.stats(m[:stat]), 'of' => m[:of] || 'unit' } },],
+        [/\A(?:(?<of>unit's or ally|unit|foe)'s )?(?<stat>#{STAT}) ?【Great Talent】\z/o,
+         ->(m) { { 'great_talent' => Vocabulary.stats(m[:stat]), 'of' => m[:of]&.sub("unit's or ally", 'unit_or_ally') || 'unit' } },],
         [%r{\A(?:total )?value of (?<stats>#{STAT}(?:(?:/| and )#{STAT})*) ?【Great Talent】\z}o,
          ->(m) { { 'great_talent' => Vocabulary.stats(m[:stats].gsub(' and ', '/')), 'of' => 'unit' } },],
         [/\Avalue of (?<of>unit|foe)'s ?【Great Talent】\z/, ->(m) { { 'great_talent' => 'each', 'of' => m[:of] } }],

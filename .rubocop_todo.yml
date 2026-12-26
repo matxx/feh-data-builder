@@ -49,6 +49,7 @@ Metrics/ModuleLength:
     - 'lib/feh_skill_effects/description/effects.rb'
     - 'lib/feh_skill_effects/description/note_data.rb'
     - 'lib/feh_skill_effects/description/phrasings.rb'
+    - 'lib/feh_skill_effects/description/uniques.rb'
     - 'lib/feh_skill_effects/description/renderer.rb'
     - 'lib/feh_skill_effects/description/styles.rb'
     - 'lib/feh_skill_effects/description/targets.rb'

@@ -42,7 +42,7 @@ module FehSkillEffects
         [/If (?<if>it is unit's first combat[^.]+?), unit attacks twice during combat, but if unit can make a follow-up attack, (?=calculates damage)/,
          'If \k<if>, unit attacks twice during combat. If \k<if>, and if unit can make a follow-up attack, ',],
         [/If both of the following conditions are met, (?<effect>reduces [^:]+?):\s+- (?<a>[^.]+)\.\s+- (?<b>[^.]+)\.\s+(?<note>\([^)]*\))/,
-         ->(m) { "If #{lower(m[:a])}, and if #{lower(m[:b])}, #{m[:effect]} #{m[:note]}" },],
+         ->(m) { "If #{lower(m[:a])}, and also, if #{lower(m[:b])}, #{m[:effect]} #{m[:note].sub(/\A\(Once/, '(once')}" },],
       ].freeze
 
       # --- the units concerned
@@ -57,7 +57,6 @@ module FehSkillEffects
         [/Grants (?<stats>#{STATS}\+\d+) to (?<allies>allies within \d+ spaces of unit) during combat and those allies can (?<rest>counterattack [^.]+)/o,
          'For \k<allies>, grants \k<stats> to ally and ally can \k<rest> during combat',],
         [/(?<=, |and )unit and allies can (?=make a follow-up attack before|counterattack regardless)/, 'unit or ally can '],
-        [/unit's or ally's (?=#{STATS} = highest bonus on each stat between target)/o, "target's "],
         [/(?<=grants Special cooldown count-1 )before each of (?:their|#{BOTH}) attacks/o, "to unit or ally before each of #{BOTH} attacks"],
         [/ or ally's skills and foe's skills that change attack priority/, " and foe's skills that change attack priority"],
         [/(?<=, )if Def ≥ foe's Def/, "if #{BOTH} Def ≥ foe's Def"],

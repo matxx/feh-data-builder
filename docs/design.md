@@ -87,6 +87,8 @@ A sentence of the description is one clause, or several joined by "and also".
 | `per_attack` | per attack / when unit deals damage |
 | `after_combat` | After combat |
 | `after_start_of_turn`, `after_start_of_phase`, `after_start_of_enemy_phase` | After start-of-turn skills trigger |
+| `ally_defeated`, `foe_defeated` | After an ally is defeated in a combat initiated by a foe; after unit or an ally defeats a foe in a combat they initiate |
+| `ally_acts` | After an ally takes its action; `target_ally` is this ally |
 | `assist_used` | If unit uses an Assist skill… |
 | `special_triggered` | when Special triggers |
 | `movement` | movement phase (Pass, Obstruct, warp) |
@@ -139,6 +141,10 @@ A tree of `all`, `any`, `not`, and atoms:
 | `color` | `who`, `color` | foe is red |
 | `assist_equipped` | `who`, `kinds` | unit has Sing or Dance equipped |
 | `acted_this_turn` | `who` | unit has already acted at least once on the current turn, even if it can act again |
+| `same_hp_parity` | | unit's and foe's HP are both odd or both even numbers |
+| `first_combat_against` | `who`, `kinds` | it is unit's first combat this turn against such a foe, among those initiated by the same side |
+| `used_on_map` | | the effect of this skill limited to once per map has already been triggered |
+| `no_defeat_this_phase` | | none of the units on player team have been defeated on the current turn |
 | `can_transform` | | unit's conditions for transforming are met |
 | `cadenza` | `who`, `negated` | unit has triggered 【Cadenza】: this combat is one |
 | `entered_combat_on_map` | `who` | foe has entered combat aside from this combat on the current map |
@@ -201,9 +207,10 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `damage` with `on: "first_follow_up"` | `value`: only for unit's first follow-up attack |
 | `damage` with `on: "potent_follow"` or `"area_special"` | `value`: only for Potent Follow, or for the area-of-effect Special |
 | `attack_with` | `stat`, `percent`: used instead of Atk when the Special triggers |
-| `special_reduction_uses` | `times`: the damage reductions of the Special which work once per combat work this often |
+| `special_reduction_uses` | `times`: the damage reductions of the Special which work once per combat work this often (a number or `unlimited`) |
+| `minimum_damage` | `foe_hp_minus`, `on` (`first`, `all`): before reductions, an attack deals at least foe's HP minus this |
 | `pierce_damage_reduction` | `percent` (a number or a Value): this part of the foe's non-Special reductions is ignored |
-| `damage_reduction` | `percent` or `value`, `from` (display); `strikes` (`all`, `first`, `follow_up`, `second_onward`, `next`, `adjacent`, `none`), `special` (only the foe's Specials), `aoe` (also area-of-effect Specials); without `strikes`, not understood |
+| `damage_reduction` | `percent` or `value`, `from` (display); `strikes` (`all`, `first`, `follow_up`, `second_onward`, `next`, `adjacent`, `none`), `special` (only the foe's Specials), `aoe` (also area-of-effect Specials); without `strikes`, not understood; `consecutive`: the percentage for the attacks foe makes without a counterattack in between |
 | `true_damage` / `fixed_damage` | `value` |
 | `precombat_damage` | `value`, `who` |
 | `heal` | `value`, `when` |
@@ -240,15 +247,15 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | --- | --- |
 | `status` | `status` (keyword id: Guard, Exposure, Null Follow-Up…), `who`, `scope` |
 | `movement` | `value` |
-| `warp` | `within` of an ally, itself within `ally_within` and of `move` type; `of: "support_partner"`: only this ally, or one with the status `or_status`; `after` (`combat`, `assist`): only an ally which did one of them this turn |
-| `guidance` | allies (of `move` type) within `ally_within` can move to a space `within` of unit |
+| `warp` | `within` of an ally, itself within `ally_within` and of `move` type; `of: "support_partner"`: only this ally, or one with the status `or_status`; `after` (`combat`, `assist`): only an ally which did one of them this turn; `of: "space"`: around the spaces within `space_within` with one of `space_with` (`ally`, `vein`, `defensive`, `difficult`) |
+| `guidance` | allies (of `move` type) within `ally_within` (none: anywhere) can move to a space `within` of unit |
 | `move_away` | `who`, `value`: moved away from the other fighter after combat |
 | `follow` | foe takes the space unit leaves with the `move_away` of the same clause |
 | `swap_spaces` | `with` (`foe`, `support_partner`) |
 | `cadenza` | `area`, `per_turn` (uses), `repeats` (again after a Cadenza in the area), `shared` (uses of the whole team), `only` (`fought`): another attack after combat. `area` is around `of` (`unit`, `target`): `within`, `range_plus` (attack range + n), `square`, `cardinal`, `special` (the one of the area-of-effect Special) |
 | `disable_foe_savior`, `disable_savior`, `prevent_savior` | nobody protects foe; unit protects nobody; nobody protects unit |
 | `great_talent` | `stats`, `value`, `max`, `max_allies` (limit for allies, when it differs) |
-| `warp_to_foe` | `at` this distance of a foe itself within `foe_within`: the nearest of these spaces |
+| `warp_to_foe` | `at` this distance of a foe itself within `foe_within`, or of those which have entered combat (`only: "fought"`): the nearest of these spaces |
 | `warp_unobstructed` | the warps of unit ignore the skills which prevent them |
 | `obstruct` | `who`, `within`, `range` (only foes with this Range) |
 | `prevent_warp` | `within`, `range` |
@@ -256,6 +263,9 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `pass` | |
 | `canto` | `kind`, `value` |
 | `remove_status` | `status`, `target`: neutralizes this status |
+| `protect_bonuses` | `target`: its bonuses cannot be neutralized at the start of a phase or by a Duo Skill |
+| `end_action` | `target` (none: unit) |
+| `remove_vein` | `of`: the Divine Vein under unit |
 | `immune` | `statuses`, `target`: they cannot be inflicted |
 | `additional_bonus` | `value`, `max`, `target`: added to each bonus already there, after the start-of-turn skills |
 | `destroy_ice` | `rows`: the ice of the enemy team around unit is destroyed |
@@ -285,8 +295,8 @@ The player triggers them: their sentences have no `timing`. `{ "usable_if": <con
 **Divine Veins**
 
 `apply_vein` has `vein` (`Stone`), `turns`, `area` and the spaces it leaves out: `exclude` (`foes`, `destructible`,
-`warp_spaces`) and `exclude_vein`. An area has a center `of` (`unit`, `foe`, `target`, `nearest_foes`, with `lowest`: only
-those with the lowest Def or Res) and one shape: `within`, `at` (exactly this distance), `square`, `cross`, `line` (with
+`warp_spaces`) and `exclude_vein`. An area has a center `of` (`unit`, `foe`, `target`, `unit_and_ally`, `nearest_foes`, with `lowest`:
+only those with the lowest Def or Res) and one shape: `within`, `at` (exactly this distance), `square`, `cross`, `line` (with
 the number of `rows`, across the direction of the attack), `diagonal`.
 
 The definition of a vein, in the glossary, starts with `{ "space": "allies" | "foes" }`: whom the space concerns. In the
@@ -296,7 +306,13 @@ Types only found there: `impassable`, `allies_can_enter`, `ally_hit_first`, `bec
 An item of `grant` or `inflict` can be an effect without a name (`grants "foe cannot make a follow-up attack"`):
 `{ "type": "effect", "effect": <its text>, "body": [<clause>, ...] }`, a status with its own definition.
 
-In a clause `for` a group, `unit_or_ally` and `ally` are the member of the group.
+In a clause `for` a group, `unit_or_ally` and `ally` are the member of the group, and a condition with `who: "owner"` is
+about the unit which has the skill.
+
+`uses` and `uses_per` tell how often a clause works: `combat`, `turn`, `map` (for the whole team) or `three_turns` (not
+again for 2 turns after triggering).
+
+The turns of phrase of only one or two skills are in `description/uniques.rb`: it rewrites them like those of the others.
 
 Keyword statuses (`【Bonus】`, `【Penalty】` effects such as Gravity, Panic, Exposure) are ids with their own
 definition, listed once in a status table; the glossary of the description fills it.
