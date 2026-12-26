@@ -6,7 +6,8 @@ module FehSkillEffects
     # - `deals damage = value of Def【Great Talent】 (max 9; excluding ...)`: a limit. In `(X = ...; max 5)` it is the
     #   limit of X, see NoteData;
     # - `max 14; if unit triggers Savior, value is treated as 14`: `treated_as`, with its condition;
-    # - `reduces damage from foe's attacks by 15 (including area-of-effect Specials; ...)`: also counts for them.
+    # - `reduces damage from foe's attacks by 15 (including area-of-effect Specials; ...)`, `unit deals +25 damage
+    #   (including ...)`: also counts for them.
     #
     # The note at the end of a clause is about its last effect, the one it follows, even when that one is not understood.
     module NoteLimits
@@ -16,10 +17,10 @@ module FehSkillEffects
       module_function
 
       def call(node, texts)
-        node = node['effects'].last if node['effects']
+        node = (node['also'] || node['effects']).last while node['effects']
         parts = texts.flat_map { |text| text.split('; ').take_while { |part| !part.match?(DEFINITION) } }
         limits(amounts(node), parts)
-        node['aoe'] = true if node['type'] == 'damage_reduction' && parts.any?(AOE)
+        node['aoe'] = true if %w[damage damage_reduction].include?(node['type']) && parts.any?(AOE)
       end
 
       def limits(amounts, parts)

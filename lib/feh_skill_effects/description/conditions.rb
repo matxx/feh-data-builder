@@ -65,6 +65,38 @@ module FehSkillEffects
          lambda { |m|
            { 'type' => 'near_ally', 'who' => 'unit', 'rows' => m[:rows].to_i, 'columns' => m[:columns].to_i }
          },],
+        [/\Athere is an ally within (?<columns>\d+) columns or (?<rows>\d+) rows centered on unit\z/,
+         ->(m) { { 'type' => 'near_ally', 'who' => 'unit', 'rows' => m[:rows].to_i, 'columns' => m[:columns].to_i } },],
+        [/\Aunit and foe are (?<color>colorless)\z/,
+         ->(m) { { 'all' => %w[unit foe].map { |who| { 'type' => 'color', 'who' => who, 'color' => m[:color] } } } },],
+        [/\A#{WHO}'s (?<stat>Atk|Spd|Def|Res) at (?:the )?start of (?<at>battle|combat) #{COMPARE} (?<value>\d+)\z/o,
+         lambda { |m|
+           { 'type' => 'stat_threshold', 'who' => m[:who], 'stat' => Vocabulary.stats(m[:stat]).first, 'op' => m[:op],
+             'value' => m[:value].to_i, 'at' => "start_of_#{m[:at]}", }
+         },],
+        [/\A#{WHO}'s (?<stat>Atk|Spd|Def|Res) at start of combat #{COMPARE} (?<other>unit|foe)'s (?<stat2>Atk|Spd|Def|Res)(?:(?<sign>[+-])(?<plus>\d+))?\z/o,
+         ->(m) { stat_compare(m).merge('at' => 'start_of_combat') },],
+        [/\Aunit has already acted at least once on the current turn\z/, ->(_) { { 'type' => 'acted_this_turn', 'who' => 'unit' } }],
+        [/\A(?<status>Foresight Snare) is active on #{WHO}\z/o,
+         ->(m) { { 'type' => 'status_active', 'who' => m[:who], 'status' => m[:status] } },],
+        [/\Aunit has an area-of-effect Special equipped\z/, ->(_) { { 'type' => 'aoe_special', 'who' => 'unit' } }],
+        [/\Aunit has a Special that triggers when unit attacks(?: \(excluding area-of-effect Specials\))? ?(?:equipped)?\z/,
+         ->(_) { { 'type' => 'can_trigger_special', 'who' => 'unit' } },],
+        [/\Aunit initiates combat against an? (?<color>red|blue|green|colorless) foe\z/,
+         ->(m) { { 'all' => [{ 'type' => 'initiates', 'who' => 'unit' }, { 'type' => 'foe_kind', 'kinds' => [m[:color]] }] } },],
+        [/\A#{WHO} does not trigger the "(?:unit |foe )?attacks twice" effect\z/o,
+         ->(m) { { 'type' => 'attacks_twice', 'who' => m[:who], 'negated' => true } },],
+        [/\A(?:the )?number of spaces from unit's space to foe's space #{COMPARE} (?<n>\d+)\z/o,
+         ->(m) { { 'type' => 'distance', 'op' => m[:op], 'spaces' => m[:n].to_i } },],
+        [/\Ait is unit's first(?<second> or second)? combat (?:this turn initiated by foe|initiated by foe this turn) where (?<rest>the number of spaces .+)\z/,
+         lambda { |m|
+           { 'all' => [{ 'type' => 'first_combat_of_turn', 'who' => 'unit', 'by' => 'foe', 'count' => m[:second] && 2 }.compact, read_atom(m[:rest])] }
+         },],
+        [/\A(?:the )?number of spaces from start position to end position #{COMPARE} (?<n>\d+)\z/o,
+         ->(m) { { 'type' => 'spaces_moved', 'who' => 'unit', 'op' => m[:op], 'value' => m[:n].to_i } },],
+        [/\Aunit is within (?<spaces>\d+) spaces of an ally with (?:the )?(?<status>#{KEYWORD}) ?effect active\z/o,
+         ->(m) { { 'type' => 'near_ally', 'who' => 'unit', 'within' => m[:spaces].to_i, 'status' => Vocabulary.keyword(m[:status]) } },],
+        [/\A#{WHO} is (?<kinds>[a-z]+(?:, [a-z]+)*,? or [a-z]+)\z/o, ->(m) { kinds(m[:who], list(m[:kinds])) }],
         [/\A(?:the )?number of allies adjacent to unit #{COMPARE} (?<value>\d+)\z/o,
          ->(m) { { 'type' => 'adjacent_allies', 'op' => m[:op], 'value' => m[:value].to_i } },],
         [/\Aused on turn (?<n>\d+) onward\z/, ->(m) { { 'type' => 'turn', 'op' => '≥', 'value' => m[:n].to_i } }],
@@ -101,7 +133,7 @@ module FehSkillEffects
         },],
         [/\A(?<who>unit|foe|unit or foe) initiates combat after moving to a different space\z/,
          ->(m) { { 'type' => 'initiates_after_moving', 'who' => m[:who] } },],
-        [/\A#{WHO}'s HP > 1 and foe would reduce unit's HP to 0(?: during combat)?\z/o, lambda { |m|
+        [/\A#{WHO}'s HP > 1 and foe would reduce (?:unit's|ally's) HP to 0(?: during combat)?\z/o, lambda { |m|
           { 'type' => 'would_die', 'who' => m[:who] }
         },],
         [/\A#{WHO} is defeated in combat\z/o, ->(m) { { 'type' => 'defeated', 'who' => m[:who] } }],
@@ -214,13 +246,21 @@ module FehSkillEffects
         text, notes = Text.strip_trailing_groups(text.sub(DURING_COMBAT, ''))
         moment = 'combat' if in_combat
         moment = 'special_triggers' if text.match?(SPECIAL_TRIGGERS)
-        node = parse_text(text.sub(SPECIAL_TRIGGERS, '').gsub(', and also, if ', ' and if '))
+        node = clauses(text.sub(SPECIAL_TRIGGERS, ''))
         node = { 'at' => moment }.merge(node) if moment && node['type'] != 'text'
         notes.any? ? node.merge('notes' => notes) : node
       end
 
+      # `A or B, and also, if C or D`: both
+      def clauses(text)
+        nodes = text.split(', and also, if ').map { |part| parse_text(part) }
+        return { 'all' => nodes } if nodes.size > 1 && nodes.none? { |node| node['type'] == 'text' }
+
+        parse_text(text.gsub(', and also, if ', ' and if '))
+      end
+
       def parse_text(text)
-        atom(text) || nested(text) || join(text, ' or ', 'any') || join(text, ' and ', 'all') ||
+        atom(text) || nested(text) || both(text) || join(text, ' or ', 'any') || join(text, ' and ', 'all') ||
           { 'type' => 'text', 'text' => text }
       end
 
@@ -232,6 +272,15 @@ module FehSkillEffects
         return if others.empty?
 
         nodes = [first, *others].map { |part| parse_text(part.delete_prefix('if ')) }
+        { 'all' => nodes } if nodes.none? { |node| node['type'] == 'text' }
+      end
+
+      # `unit initiates combat or foe's Range = 2, and if ...`: the `or` is inside the first part
+      def both(text)
+        parts = Text.split_top_level(text, /, and (?=if )/)
+        return if parts.size < 2 || !text.include?(' or ') || text.include?(', or ')
+
+        nodes = parts.map { |part| parse_text(part.delete_prefix('if ')) }
         { 'all' => nodes } if nodes.none? { |node| node['type'] == 'text' }
       end
 
@@ -297,6 +346,19 @@ module FehSkillEffects
       def count_compare(what, operator, value)
         amount = Formula.parse("number of #{what}")
         amount && { 'type' => 'count_compare', 'expr' => "number of #{what}", 'formula' => amount, 'op' => operator, 'value' => value.to_i }
+      end
+
+      MOVES = %w[infantry armored cavalry flying].freeze
+      WEAPONS = %w[beast dragon].freeze
+
+      # `foe is beast, cavalry, or flying`; nil for another word
+      def kinds(who, names)
+        nodes = names.map do |name|
+          next { 'type' => 'move', 'who' => who, 'move' => name } if MOVES.include?(name)
+
+          { 'type' => 'weapon', 'who' => who, 'weapons' => [name] } if WEAPONS.include?(name)
+        end
+        { 'any' => nodes } if nodes.all?
       end
 
       def list(text)

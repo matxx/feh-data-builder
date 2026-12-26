@@ -47,7 +47,9 @@ Metrics/ModuleLength:
     - 'lib/feh_skill_effects/description/conditions.rb'
     - 'lib/feh_skill_effects/description/duo.rb'
     - 'lib/feh_skill_effects/description/effects.rb'
+    - 'lib/feh_skill_effects/description/note_data.rb'
     - 'lib/feh_skill_effects/description/renderer.rb'
+    - 'lib/feh_skill_effects/description/targets.rb'
 
 # Configuration parameters: AllowedMethods, AllowedPatterns, Max.
 Metrics/PerceivedComplexity:
@@ -60,6 +62,11 @@ Metrics/PerceivedComplexity:
 RSpec/ExampleLength:
   Exclude:
     - 'spec/feh_skill_effects/description_spec.rb'
+
+# the phrases of recent skills, for the whole grammar
+RSpec/SpecFilePathFormat:
+  Exclude:
+    - 'spec/feh_skill_effects/description/recent_spec.rb'
 
 # Configuration parameters: Max.
 RSpec/MultipleExpectations:

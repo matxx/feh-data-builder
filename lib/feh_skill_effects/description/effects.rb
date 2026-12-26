@@ -22,6 +22,11 @@ module FehSkillEffects
           { 'type' => 'neutralize', 'what' => 'unit_special_charge_penalty' },
         'neutralizes effects that grant "Special cooldown charge +X" to foe or inflict "Special cooldown charge -X" on unit' =>
           { 'type' => 'neutralize', 'what' => 'special_charge_effects' },
+        'unit can use the following 【Style】:' => { 'type' => 'style' },
+        'unit can use the following 【Arcane Style】:' => { 'type' => 'style' },
+        'warp movement granted by this skill is not affected by movement-obstruction effects from skills' => { 'type' => 'warp_unobstructed' },
+        "neutralizes 【Panic】 and any penalties to unit's Atk/Res that take effect on unit at this time" =>
+          { 'type' => 'neutralize', 'what' => 'new_penalties', 'who' => 'unit', 'stats' => %w[atk res], 'statuses' => ['Panic'] },
         "calculates damage using the lower of foe's Def or Res" => { 'type' => 'lower_def_res' },
         'unit attacks twice' => { 'type' => 'attacks_twice', 'who' => 'unit' },
         'unit can counterattack regardless of foe\'s range' => { 'type' => 'counter_any_range' },
@@ -167,6 +172,16 @@ module FehSkillEffects
          ->(m) { { 'type' => 'reduce_status_effect', 'status' => Vocabulary.keyword(m[:keyword]), 'percent' => m[:n].to_i } },],
         [/\Aunit's next attack deals damage (?:=|equal to) total damage reduced(?<first> from foe's first attack)?\z/i,
          ->(m) { { 'type' => 'reflect_damage', 'strikes' => m[:first] ? 'first' : 'all' } },],
+        [/\Aunit's next attack deals damage = (?<n>\d+)% of foe's (?<first>first-)?attack damage prior to reductions\z/i,
+         ->(m) { { 'type' => 'reflect_damage', 'strikes' => m[:first] ? 'first' : 'all', 'percent' => m[:n].to_i } },],
+        [/\A(?<verb>grants) (?<a>#{STATS}\+\d+) and an additional (?<b>#{STATS}\+[XYZ]) to (?<target>unit)\z/io,
+         ->(m) { { 'type' => 'grant', 'items' => [item(m[:a]), item(m[:b])], 'target' => Targets.parse(m[:target]) } },],
+        [/\Agrants (?<stats>#{STATS})\+(?<n>\d+)\+X to unit\z/io,
+         ->(m) { { 'type' => 'grant', 'items' => [item("#{m[:stats]}+#{m[:n]}"), item("#{m[:stats]}+X")], 'target' => { 'who' => 'unit' } } },],
+        [/\Aunit can move to the nearest spaces (?:adjacent to|that are (?<n>two|\d) spaces away from) a foe within (?<within>\d+) spaces\z/i,
+         lambda { |m|
+           { 'type' => 'warp_to_foe', 'at' => { nil => 1, 'two' => 2 }.fetch(m[:n]) { m[:n].to_i }, 'foe_within' => m[:within].to_i }
+         },],
         [/\A(?<verb>boosts|reduces) (?:(?<who>unit|foe)'s )?(?<stats>#{STATS}) by (?<n>\d+)%\z/io,
          lambda { |m|
            { 'type' => 'stat_percent', 'who' => m[:who], 'stats' => Vocabulary.stats(m[:stats]),
@@ -238,7 +253,7 @@ module FehSkillEffects
          ->(m) { { 'type' => 'dodge', 'multiplier' => m[:n].to_i } },],
         [/\Areduces damage from (?<source>.+?) by percentage = (?<expr>.+)\z/i,
          ->(m) { { 'type' => 'damage_reduction', 'percent' => Values.parse(m[:expr]), 'from' => m[:source] } },],
-        [/\Areduces damage from (?<source>foe's (?:first )?attacks?) by (?<n>.+)\z/io,
+        [/\Areduces damage from (?<source>foe's (?:first )?attacks?) by (?!an additional )(?<n>.+)\z/io,
          ->(m) { { 'type' => 'damage_reduction', 'value' => Values.parse(m[:n]), 'from' => m[:source] } },],
         [/\A(?:unit )?deals \+(?<n>#{AMOUNT}) damage when Special triggers\z/io,
          ->(m) { { 'type' => 'special_damage', 'value' => Vocabulary.amount(m[:n]) } },],
@@ -271,7 +286,7 @@ module FehSkillEffects
          },],
         [/\Areduces the percentage of foe's non-Special "reduce damage by X%" skills by (?<n>\d+)%\z/i,
          ->(m) { { 'type' => 'pierce_damage_reduction', 'percent' => m[:n].to_i } },],
-        [/\A(?<verb>grants|inflicts) Special cooldown count ?(?<sign>[+-]) ?(?<n>#{AMOUNT})(?: (?:to|on) (?<target>.+?))?(?: before (?<before>[^,]+?'s first attack(?: and before .+?'s first follow-up attack)?|[^,]+?'s first follow-up attack))?\z/io,
+        [/\A(?<verb>grants|inflicts) Special cooldown count ?(?<sign>[+-]) ?(?<n>#{AMOUNT})(?: (?:to|on) (?<target>.+?))?(?: before (?<before>[^,]+?'s first attack(?: and before .+?'s first follow-up attack)?|[^,]+?'s first follow-up attack|Special triggers before combat))?\z/io,
          ->(m) { cooldown_count(m) },],
         [/\A(?:grants )?Special cooldown charge \+(?<n>#{AMOUNT}) per attack\z/io,
          lambda { |m|

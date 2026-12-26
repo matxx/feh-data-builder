@@ -8,6 +8,11 @@ module FehSkillEffects
       CANTO = /Enables ?【Canto \(X\)】\.\s+If unit's Range = 1, X = (?<melee>\d); otherwise, X = (?<ranged>\d)\./
       SPACES = "the number of spaces from unit's space to foe's space"
       CONDITIONS = [
+        [/\Aunit initiates combat, if (?<foe>foe initiates combat and #{SPACES} ≥ \d, or) (?<near>it is unit's first or second combat this turn initiated by foe where #{SPACES} ≤ \d)\z/o,
+         lambda { |m|
+           far = Conditions.parse_text(m[:foe].delete_suffix(', or'))
+           { 'any' => [{ 'type' => 'initiates', 'who' => 'unit' }, far, Conditions.read_atom(m[:near])] }
+         },],
         [/\Afoe initiates combat and #{SPACES} ≥ (?<far>\d), or if it is unit's first combat this turn initiated by foe where #{SPACES} ≤ (?<near>\d)\z/o,
          lambda { |m|
            { 'any' => [{ 'all' => [{ 'type' => 'initiates', 'who' => 'foe' }, distance('≥', m[:far])] },

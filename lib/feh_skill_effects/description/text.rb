@@ -11,6 +11,9 @@ module FehSkillEffects
     module Text
       FULL_WIDTH_DIGITS = '０１２３４５６７８９'
 
+      # what is between the two lines of a Style, blank lines included, is one paragraph
+      STYLE = /^―{2,} [^\n]+ ―{2,}$.*?^―{2,}$/m
+
       STEPS = { '(' => 1, '【' => 1, ')' => -1, '】' => -1 }.freeze
 
       module_function
@@ -24,7 +27,7 @@ module FehSkillEffects
       def segment(text)
         result = { body: [], glossary: {} }
         term = nil
-        normalize(text).split(/\n{2,}/).each do |paragraph|
+        normalize(text).gsub(STYLE) { |style| style.squeeze("\n") }.split(/\n{2,}/).each do |paragraph|
           if paragraph =~ /\A【([^】]+)】\n(.*)\z/m
             term = ::Regexp.last_match(1)
             result[:glossary][term] = unwrap(::Regexp.last_match(2))

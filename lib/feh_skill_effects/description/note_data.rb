@@ -12,11 +12,13 @@ module FehSkillEffects
     # - `as_special`: the damage reductions of the node count as those of a Special.
     # The notes stay as they are, for display.
     module NoteData
-      VARIABLE = /\A(?:(?<case>.+?),? )?(?<name>[XYZ]) = (?<expr>.+)\z/
+      VARIABLE = /\A(?:(?<case>.+?),? )?(?<name>[ABXYZ]) ?= (?<expr>.+)\z/
       # `max 14; if <condition>, value is treated as 14`, `Y = ...; max 3; if <condition>, Y is treated as 3`
       TREATED_AS = /\A(?<case>if .+), (?:then the )?(?:value|[XYZ]) is treated as (?<n>\d+)\z/
       USES = /\b(?<count>once|twice) per (?<per>combat|turn)\b/
       AS_SPECIAL = /\bcounts as if damage reduction is from a Special\b/
+      # `Y = ...; if <condition>, max 60%; otherwise, max 40%`
+      CASE_LIMIT = /\A(?:(?<case>if .+)|otherwise), (?<limit>max \d+%?)\z/
       TURN_CASES = {
         /\Aon turn (?<n>\d+)\z/ => ->(m) { { 'type' => 'turn', 'op' => '=', 'value' => m[:n].to_i } },
         /\Aon (?<parity>odd|even)-numbered turns\z/ => ->(m) { { 'type' => "#{m[:parity]}_turn" } },
@@ -31,6 +33,8 @@ module FehSkillEffects
           ->(node) { hoist(node) if node.is_a?(Hash) && node.key?('effects') },
           ->(node) { lend_to_previous(node) if node.is_a?(Array) },
         ].each { |pass| each_node(parsed, &pass) }
+        lend_to_all(parsed['body'])
+        parsed['body'].each { |paragraph| lend_to_next(paragraph) }
         GreatTalent.call(parsed)
         Partners.call(parsed)
         parsed
@@ -42,6 +46,34 @@ module FehSkillEffects
         found = {}
         each_node(clause) { |node| found.merge!(node['variables']) if node.is_a?(Hash) && node['variables'] }
         clause['variables'] = found.merge(clause['variables'] || {}) if found.any?
+      end
+
+      # a paragraph which only defines a variable, at the end: for every sentence before it
+      def lend_to_all(paragraphs)
+        paragraphs.each_with_index do |paragraph, index|
+          next unless paragraph.size == 1 && paragraph.first['variables'] && !paragraph.first.key?('effects')
+
+          paragraphs.first(index).flatten.grep(Hash).each do |sentence|
+            next unless sentence['effects']
+
+            sentence['variables'] = paragraph.first['variables'].merge(sentence['variables'] || {})
+          end
+        end
+      end
+
+      # `... (X = <definition>). If foe's attack triggers foe's Special, reduces damage by X × 3`; the definition can
+      # also come with the last sentence which uses it
+      def lend_to_next(sentences)
+        sentences.grep(Hash).each_cons(2) do |previous, sentence|
+          previous['variables'] = sentence['variables'] if sentence['variables'] && undefined_variable?(previous)
+          next unless previous['variables'] && sentence['effects']
+
+          sentence['variables'] = previous['variables'].merge(sentence['variables'] || {})
+        end
+      end
+
+      def undefined_variable?(sentence)
+        !sentence['variables'] && sentence['effects'].to_s.match?(/"[XYZ]"/)
       end
 
       # `Grants Atk+X to unit. (X = ...)`: a sentence made of a note is about the one before it
@@ -98,7 +130,16 @@ module FehSkillEffects
           definition['cases'].unshift(variable_case(match[:case], match[:n]))
         elsif part.match?(Values::LIMITS)
           definition.merge!(Values.limits(part))
+        elsif (match = CASE_LIMIT.match(part))
+          limit_case(definition, match)
         end
+      end
+
+      # the same value, with another limit
+      def limit_case(definition, match)
+        value = definition['cases'].last['value'].except('max').merge(Values.limits(match[:limit]))
+        definition['cases'].pop unless definition['cases'].last['if']
+        definition['cases'] << (match[:case] ? { 'value' => value, 'if' => case_condition(match[:case]) } : { 'value' => value })
       end
 
       def variable_case(condition, expr)

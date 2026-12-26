@@ -13,6 +13,8 @@ module FehSkillEffects
       AOE = /, including when dealing damage with a Special triggered before combat\z/
       # `number of spaces ... (max 4) × 2`: at most 8
       INNER_MAX = /\A(?<term>[^()]+) \(max (?<max>\d+)\) × (?<n>\d+)\z/
+      EXCLUSION = /\Aexcluding stat (?:bonuses|penalties)\z/
+      LIMITED_EXCLUSION = /\Amax \d+; excluding stat (?:bonuses|penalties)\z/
       LIMITS = /\A(?:(?:max|min):? \+?\d+%?(?:[;,] )?)+\.?\z/
 
       module_function
@@ -22,8 +24,8 @@ module FehSkillEffects
           return parse("#{inner[:term]} × #{inner[:n]}").merge('expr' => text, 'max' => inner[:max].to_i * inner[:n].to_i)
         end
 
-        expr, groups = Text.strip_trailing_groups(text.strip)
-        node = { 'expr' => expr.delete_suffix(',') }
+        expr, groups = expr_and_notes(text)
+        node = { 'expr' => expr }
         groups.each do |group|
           if group.match?(LIMITS)
             node.merge!(limits(group))
@@ -35,6 +37,14 @@ module FehSkillEffects
         formula = Formula.parse(node['expr'])
         node['formula'] = formula if formula
         node
+      end
+
+      def expr_and_notes(text)
+        expr, groups = Text.strip_trailing_groups(text.strip)
+        # `number of Bonus effects active on foe + 10 (max 14; excluding stat bonuses)`
+        groups = groups.flat_map { |group| group.match?(LIMITED_EXCLUSION) ? group.split('; ') : [group] }
+        expr = "#{expr}, #{groups.delete(groups.grep(EXCLUSION).first)}" if groups.any?(EXCLUSION)
+        [expr.delete_suffix(','), groups]
       end
 
       # `number of ..., max 3`, `15% of foe's Atk, including when dealing damage with ...`

@@ -78,6 +78,8 @@ A sentence of the description is one clause, or several joined by "and also".
 | `turn_start` | At start of turn |
 | `turn_start_odd`, `turn_start_even`, `turn_start_n` | At start of odd/even turns, of turn 1 |
 | `enemy_phase_start` | At start of enemy phase |
+| `start_of_phase_and_after_combat` | At start of player phase or enemy phase, and after combat |
+| `start_of_turn_3_onward` | At start of turn 3 and all later turns |
 | `after_action` | after unit acts (if Canto triggers, after Canto) |
 | `combat_start` | At start of combat (stats known before combat) |
 | `combat` | during combat (default) |
@@ -132,7 +134,12 @@ A tree of `all`, `any`, `not`, and atoms:
 | `no_vein` | `veins` | there is no 【Divine Vein (Ice)】 currently applied by unit or allies |
 | `entered_combat_this_turn` | `who`, `negated` | unit has already entered combat during the current turn |
 | `duo_used` | | Duo Skill has already been used |
-| `first_combat_of_turn` | `who`, `by` | it is unit's first combat initiated by foe this turn |
+| `first_combat_of_turn` | `who`, `by`, `count` (2: the first or second one) | it is unit's first combat initiated by foe this turn |
+| `spaces_moved` | `who`, `op`, `value` | number of spaces from start position to end position of unit ≥ 2 |
+| `color` | `who`, `color` | foe is red |
+| `assist_equipped` | `who`, `kinds` | unit has Sing or Dance equipped |
+| `acted_this_turn` | `who` | unit has already acted at least once on the current turn, even if it can act again |
+| `can_transform` | | unit's conditions for transforming are met |
 
 A clause or an effect with `except` (a condition) is not executed when this one is met: "excluding when unit's Savior
 effect triggers". `only_if` is one more condition, read in a note: "triggers only when unit's Range = 1". `as_special`: the
@@ -155,6 +162,8 @@ damage reductions count as those of a Special. A Value with `treated_as` (`if`, 
 | `and` | `items` | unit and target |
 | (any area) | `square`, `rows`, `columns` | within 5 rows and 5 columns centered on unit; within 3 rows or 3 columns |
 | (any area) | `move`, `status` | infantry allies (a name or a list of names), allies with 【Bonded】 |
+| (any area) | `hp` (`op`, `value`: a percentage) | allies on map with HP ≥ 50% |
+| (any area) | `closest_to_foes`, `acted_this_turn` | allies with the fewest spaces to a foe; allies which have already acted |
 | `where` | `base`, `if` | foes … with Res < unit's Res |
 
 ## Effects
@@ -189,11 +198,12 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | --- | --- |
 | `follow_up` | `mode` (`guaranteed`, `prevented`) |
 | `potent_follow` | `percent` |
-| `reflect_damage` | `strikes` (`first`, `all`): the next attack of unit deals the damage reduced from these attacks |
+| `reflect_damage` | `strikes` (`first`, `all`): the next attack of unit deals the damage reduced from these attacks; with `percent`, this part of their damage before reductions |
 | `stat_percent` | `stats`, `percent`: weapon-triangle boosts |
 | `follow_up_threshold` | `who`, `value`: change of the Spd difference necessary for a follow-up |
 | `counter` | `mode` (`any_range`, `prevented`) |
 | `vantage`, `desperation`, `brave` | |
+| `foe_vantage` | foe can counterattack before unit's first attack |
 | `special_cooldown` | `value` (cooldown count change) |
 | `special_charge` | `value`, `per` (`attack`, `foe_attack`), `who` |
 | `special_charge_inhibit` | `value` |
@@ -218,6 +228,8 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `swap_spaces` | `with` (`foe`, `support_partner`) |
 | `disable_foe_savior`, `disable_savior`, `prevent_savior` | nobody protects foe; unit protects nobody; nobody protects unit |
 | `great_talent` | `stats`, `value`, `max`, `max_allies` (limit for allies, when it differs) |
+| `warp_to_foe` | `at` this distance of a foe itself within `foe_within`: the nearest of these spaces |
+| `warp_unobstructed` | the warps of unit ignore the skills which prevent them |
 | `obstruct` | `who`, `within`, `range` (only foes with this Range) |
 | `prevent_warp` | `within`, `range` |
 | `difficult_terrain` | `who`, and `within` or `diagonal` |
@@ -265,6 +277,12 @@ In a clause `for` a group, `unit_or_ally` and `ally` are the member of the group
 Keyword statuses (`【Bonus】`, `【Penalty】` effects such as Gravity, Panic, Exposure) are ids with their own
 definition, listed once in a status table; the glossary of the description fills it.
 
+`neutralize` with `what: "new_penalties"` (`stats`, `statuses`) stops the penalties which would take effect at the same
+moment. `damage` with `aoe` also counts for a Special triggered before combat.
+
+A sentence `{ "gain": <target>, "skill": [<sentence>, ...] }` gives other units a skill, written from their point of view.
+`{ "style": <name>, "body": [...] }` holds everything between the two lines of a Style, active only while it is used.
+
 ## Values
 
 A value is a number, `X`, `Y` or `Z` (with `negative` when the text writes `-X`), or an amount:
@@ -276,6 +294,8 @@ A value is a number, `X`, `Y` or `Z` (with `negative` when the text writes `-X`)
 
 - `expr` is for display. `formula` is there only when the whole expression is understood; the engine reads nothing else.
 - `max` and `min` are the limits; `aoe` means that the amount also counts for a Special triggered before combat.
+- A variable is lent to the next sentence of its paragraph, and a limit can depend on a condition (`if foe's Range = 2, max
+  60%; otherwise, max 40%`): two cases with the same amount.
 - `variables` on a clause defines `X`, `Y`, `Z`: `cases` in order, each with a `value` and an `if`, a `for` or nothing
   (the default). With `count`, the `if` of a case compares that count. "Based on the number of times unit has been
   enhanced using Dragonflowers (one or more times grants +6, zero times grants +4)" is a bonus of `X` too.
@@ -291,11 +311,12 @@ Nodes of a formula, besides numbers:
 | `difference` | stat, or `compared`: the stats of the condition; `at` | difference between Def stats |
 | `count` | target | number of allies within 2 spaces |
 | `statuses` | `of` (list) | number of Bonus effects active on unit, excluding stat bonuses |
-| `total` | `of` (list) or `among` (target, highest unit), `stat` | total bonuses on unit |
+| `total` | `of` (list) or `among` (target, highest unit), `stat` or `stats` (their sum) | total bonuses on unit |
 | `each` | `of` (`changed`: whose stats change) or `among` | current bonus on each of unit's stats |
 | `spaces_moved` | `unit`, `initiator` | number of spaces from start position to end position of … |
 | `max_cooldown`, `cooldown` | who | unit's max Special cooldown count value |
-| `great_talent` | list of stats; `of` | Atk 【Great Talent】 of unit |
+| `great_talent` | list of stats, or `each` (the stat being changed); `of` or `among` | Atk 【Great Talent】 of unit |
+| `distance` | `foe` | distance from unit to foe |
 | `dragonflowers` | who | number of times unit has been enhanced using Dragonflowers |
 | `titles` | target | number of distinct game titles among allies |
 | `damage_taken` | who | damage dealt to unit |

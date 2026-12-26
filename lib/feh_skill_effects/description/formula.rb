@@ -17,7 +17,7 @@ module FehSkillEffects
         [/\A\d+%?\z/, ->(m) { m[0].to_i }],
         [/\A\d+\.\d+\z/, ->(m) { m[0].to_f }],
         [/\A(?<name>[XYZ])\+(?<n>\d+)\z/, ->(m) { { 'sum' => [{ 'variable' => m[:name] }, m[:n].to_i] } }],
-        [/\A[XYZ]\z/, ->(m) { { 'variable' => m[0] } }],
+        [/\A[ABXYZ]\z/, ->(m) { { 'variable' => m[0] } }],
         [/\A(?<n>\d+|[XYZ])% of (?<term>.+)\z/, lambda { |m|
           term = parse(m[:term])
           term && { 'percent' => m[:n].match?(/\d/) ? m[:n].to_i : { 'variable' => m[:n] }, 'term' => term }
@@ -28,12 +28,13 @@ module FehSkillEffects
         [/\Aunit's current HP-(?<n>\d+)\z/, ->(m) { minus({ 'stat' => 'hp', 'of' => 'unit', 'at' => 'current' }, m[:n].to_i) }],
         [/\AHP restored to target\z/, ->(_) { { 'hp_restored' => 'target' } }],
         [/\Ahalf (?<term>.+)\z/, ->(m) { (term = parse(m[:term])) && { 'percent' => 50, 'term' => term } }],
-        [/\A(?:the )?greater of (?<of>#{WHO})'s (?<a>#{STAT}) or (?<b>#{STAT})(?<start>#{START})?\z/o,
+        [%r{\A(?:the )?greater of (?<of>#{WHO})'s (?<a>#{STAT})(?: or |/)(?<b>#{STAT})(?<start>#{START})?\z}o,
          ->(m) { { 'greatest' => [m[:a], m[:b]].map { |name| stat(m[:of], name, start: m[:start]) } } },],
         [/\A(?:the )?greater of (?<of>#{WHO})'s (?<a>#{STAT}) or (?<other>#{WHO})'s (?<b>#{STAT})(?<start>#{START})?\z/o,
          ->(m) { { 'greatest' => [[m[:of], m[:a]], [m[:other], m[:b]]].map { |who, name| stat(who, name, start: m[:start]) } } },],
         [/\A(?:the )?greater of (?<of>#{WHO})'s or (?<other>#{WHO})'s (?<b>#{STAT})(?<start>#{START})?\z/o,
          ->(m) { { 'greatest' => [m[:of], m[:other]].map { |who| stat(who, m[:b], start: m[:start]) } } },],
+        [/\Adistance from unit to foe\z/, ->(_) { { 'distance' => 'foe' } }],
         # the stats compared by the condition of the clause
         [/\Adifference between stats\z/, ->(_) { { 'difference' => 'compared' } }],
         [/\Adifference between (?<stat>#{STAT}) stats(?<start>#{START})?\z/o,
@@ -53,7 +54,10 @@ module FehSkillEffects
          ->(m) { { 'total' => m[:kind], 'of' => [m[:who]], 'stat' => Vocabulary.stats(m[:stat]).first } },],
         [/\Atotal (?<kind>bonuses|penalties) on (?<who>unit and foe|unit|foe)\z/,
          ->(m) { { 'total' => KINDS.fetch(m[:kind]), 'of' => m[:who].split(' and ') } },],
-        [/\Ahighest total (?<kind>bonuses|penalties) (?:among|between) (?<area>.+)\z/, ->(m) { among({ 'total' => KINDS.fetch(m[:kind]) }, m[:area]) }],
+        [/\A(?:the )?highest (?:value of )?total (?<kind>bonuses|penalties) (?:among|between) (?<area>.+)\z/, ->(m) { among({ 'total' => KINDS.fetch(m[:kind]) }, m[:area]) }],
+        # the sum of some stats: `highest total Atk+Spd bonuses among unit and allies ...`
+        [/\A(?:the )?highest total (?<stats>#{STAT}(?:\+#{STAT})+) (?<kind>bonuses|penalties) among (?<area>.+)\z/o,
+         ->(m) { among({ 'total' => KINDS.fetch(m[:kind]), 'stats' => Vocabulary.stats(m[:stats].tr('+', '/')) }, m[:area]) },],
         [/\Atotal (?<kind>bonuses|penalties) on (?<side>ally|foe) with the highest total \k<kind> within (?<n>\d+) spaces\z/,
          ->(m) { among({ 'total' => KINDS.fetch(m[:kind]) }, "#{Targets.plural(m[:side])} within #{m[:n]} spaces of unit") },],
         # what 【Great Talent】 has added to these stats
@@ -61,15 +65,17 @@ module FehSkillEffects
          ->(m) { { 'great_talent' => Vocabulary.stats(m[:stat]), 'of' => m[:of] || 'unit' } },],
         [%r{\A(?:total )?value of (?<stats>#{STAT}(?:(?:/| and )#{STAT})*) ?【Great Talent】\z}o,
          ->(m) { { 'great_talent' => Vocabulary.stats(m[:stats].gsub(' and ', '/')), 'of' => 'unit' } },],
+        [/\Avalue of (?<of>unit|foe)'s ?【Great Talent】\z/, ->(m) { { 'great_talent' => 'each', 'of' => m[:of] } }],
+        [/\Amaximum value of ?【Great Talent】 ?among (?<area>.+)\z/, ->(m) { among({ 'great_talent' => 'each' }, m[:area]) }],
         [/\Anumber of times unit has attacked in the current combat\z/, ->(_) { { 'strikes' => 'unit' } }],
-        [/\Anumber of types of ?【?Bonus】? effects, excluding stat bonuses, and ?【?Penalty】? effects, excluding stat penalties, active on player team and enemy team(?: during combat)?\z/,
+        [/\Anumber of types of ?【?Bonus】? ?effects, excluding stat bonuses, and ?【?Penalty】? ?effects, excluding stat penalties, active on player team and enemy team(?: during combat)?\z/,
          ->(_) { { 'status_types' => %w[bonus penalty] } },],
         [/\A(?:the )?number of distinct game titles among (?<area>.+)\z/, ->(m) { titles(m[:area]) }],
         [/\A(?:the )?(?:total )?number of ?(?<what>.+)\z/, ->(m) { statuses(m[:what]) || count(m[:what]) }],
       ].freeze
       KINDS = { 'bonuses' => 'bonus', 'penalties' => 'penalty' }.freeze
       EXCLUDED = /,? excluding stat (?:bonuses|penalties)(?: and stat (?:bonuses|penalties))?,?/
-      STATUSES = /\A(?:(?<a>Bonus|Penalty) effects(?: and (?<b>Penalty|Bonus) effects)?) active on (?<of>unit and foe|unit|foe)\z/
+      STATUSES = /\A(?:(?<a>Bonus|Penalty) effects(?: and (?<b>Penalty|Bonus) effects)?) active on (?<of>unit and foe|unit or ally|unit|foe)\z/
 
       module_function
 
@@ -81,7 +87,7 @@ module FehSkillEffects
         if (late = LATE_EXCLUSION.match(text.gsub(/【(Bonus|Penalty)】 ?/, '\1 ')))
           text = "#{late[:count]}#{late[:excluded]},#{late[:then]}#{late[:rest]}"
         end
-        operation(text, /, (?<op>[-+×]) /) || operation(text, / (?<op>[-+]) /) || operation(text, / (?<op>×) /) || share(text) || term(text)
+        operation(text, /, (?<op>[-+×]) /) || operation(text, / (?<op>[-+]) /) || operation(text, / ?(?<op>×) ?/) || share(text) || term(text)
       end
 
       # `highest total bonuses ... ÷ 2`
@@ -100,9 +106,14 @@ module FehSkillEffects
         left = parse(last.pre_match)
         right = parse(last.post_match)
         return unless left && right
-        return minus(left, right) if last[:op] == '-'
+        return product(left, right, last.post_match) if last[:op] == '×'
 
-        flat(last[:op] == '+' ? 'sum' : 'product', left, right)
+        last[:op] == '-' ? minus(left, right) : flat('sum', left, right)
+      end
+
+      # `X × 80%` is a percentage
+      def product(left, right, text)
+        text.match?(/\A\d+%\z/) ? { 'percent' => right, 'term' => left } : flat('product', left, right)
       end
 
       def flat(key, left, right)
@@ -138,6 +149,7 @@ module FehSkillEffects
       end
 
       def count(text)
+        text = text.delete_suffix(', excluding unit')
         text, including = text.split(/, including (?=unit\z|target\z)/)
         target = Targets.parse(text)
         return if target['who'] == 'text'
@@ -158,7 +170,7 @@ module FehSkillEffects
       end
 
       def status_counts(match)
-        [match[:a], match[:b]].compact.map { |kind| { 'statuses' => kind.downcase, 'of' => match[:of].split(' and ') } }
+        [match[:a], match[:b]].compact.map { |kind| { 'statuses' => kind.downcase, 'of' => match[:of].tr(' ', '_').split('_and_') } }
       end
     end
   end

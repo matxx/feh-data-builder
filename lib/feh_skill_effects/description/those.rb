@@ -25,11 +25,21 @@ module FehSkillEffects
         return unless node.is_a?(Hash) && node['effects'] && !node['for']
 
         last = nil if node['timing']
+        last = area_of(node['if']) || last
         found = effects(node, last)
         found unless node['if']
       end
 
+      # `if any foes within 3 rows or 3 columns centered on unit have Res < unit's Res+5, ... on those foes`
+      def area_of(condition)
+        return unless condition && condition['type'] == 'foe_in_area_stat'
+
+        { 'who' => 'foes', 'rows' => condition['rows'], 'columns' => condition['rows'],
+          'filter' => condition.slice('stat', 'op', 'plus'), }
+      end
+
       def effects(clause, last)
+        last = area_of(clause['if']) || last
         [*clause['effects'], *clause['also']].each do |effect|
           next last = effects(effect, last) if effect['effects']
 

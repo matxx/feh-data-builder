@@ -44,8 +44,18 @@ module FehSkillEffects
            { 'who' => 'foes', 'within' => m[:spaces].to_i, 'of' => 'another_foe',
              'filter' => { 'stat' => Vocabulary.stats(m[:stat]).first, 'op' => m[:op] }, }
          },],
-        [/\A(?<who>allies|foes)(?: on the map)? with (?:the )?(?<status>#{Vocabulary::KEYWORD}) ?effect active(?: on the map)?\z/o,
-         ->(m) { { 'who' => m[:who], 'map' => true, 'status' => Vocabulary.keyword(m[:status]) } },],
+        [/\A(?:(?<include>unit) and )?(?<who>allies|foes)(?: on the map)? with (?:the ?)?(?<status>#{Vocabulary::KEYWORD}) ?(?:effect active(?: on the map)?|effect|active)\z/o,
+         ->(m) { { 'who' => m[:who], 'include' => m[:include], 'map' => true, 'status' => Vocabulary.keyword(m[:status]) }.compact },],
+        [/\A(?:(?<include>unit) and )?(?<who>allies) on the map with (?:the ?)?(?<a>#{Vocabulary::KEYWORD}) ?or ?(?<b>#{Vocabulary::KEYWORD}) ?effects active\z/o,
+         lambda { |m|
+           { 'who' => m[:who], 'include' => m[:include], 'map' => true, 'status' => [m[:a], m[:b]].map { |name| Vocabulary.keyword(name) } }.compact
+         },],
+        [/\Aallies who have already acted at least once on the current turn\z/,
+         ->(_) { { 'who' => 'allies', 'map' => true, 'acted_this_turn' => true } },],
+        [/\A(?:(?<include>unit) and )?(?<who>allies) closest to foes\z/,
+         ->(m) { { 'who' => m[:who], 'include' => m[:include], 'closest_to_foes' => true }.compact },],
+        [/\Aall infantry allies on team with HP < unit's HP\z/,
+         ->(_) { { 'who' => 'allies', 'map' => true, 'move' => 'infantry', 'filter' => { 'stat' => 'hp', 'op' => '<' } } },],
         [/\A(?<who>allies|foes) with (?:the )?(?<status>.+?) effect within (?<spaces>\d+) spaces of unit(?:, excluding unit)?\z/,
          ->(m) { { 'who' => m[:who], 'within' => m[:spaces].to_i, 'status' => m[:status].delete('【】') } },],
         [/\A(?<who>allies|foes) on the map with (?:the )?(?<status>[^,]+?)(?: effect)? active\z/,
@@ -55,6 +65,10 @@ module FehSkillEffects
         # several move types, or some with the unit
         [/\A(?:(?<include>unit) and )?(?<adjacent>adjacent )?(?<moves>#{TargetNames::MOVES}) (?<who>allies|foes)(?: within (?<spaces>\d+) spaces(?: of unit)?)?\z/o,
          ->(m) { moves(m) if m[:adjacent] || m[:spaces] },],
+        # Pair Up is another unit, which these skills only name when it is there
+        [/\Aunit and (?:unit's )?Pair Up cohort(?: \(if any\))?\z/, ->(_) { { 'who' => 'pair_up_cohort', 'include' => 'unit' } }],
+        [/\A(?<who>allies|foes) on (?:the )?map with HP (?<op>[<>≤≥]) (?<value>\d+)%\z/,
+         ->(m) { { 'who' => m[:who], 'map' => true, 'hp' => { 'op' => m[:op], 'value' => m[:value].to_i } } },],
         [/\A(?<include>unit) and (?<who>allies) on the map\z/, ->(m) { { 'who' => m[:who], 'include' => 'unit', 'map' => true } }],
         [/\A(?<who>allies|foes) on the map\z/, ->(m) { { 'who' => m[:who], 'map' => true } }],
         [/\A(?<who>allies|foes) on the map whose (?<stat>Atk|Spd|Def|Res) (?<op>[<>≤≥]) unit's (?:Atk|Spd|Def|Res)(?: at start of combat)?\z/,
@@ -96,6 +110,8 @@ module FehSkillEffects
           target['within'] = 1
         end
         of = match.names.include?('of') && match[:of]
+        # `foe and foes within 3 spaces of that foe`
+        of = 'foe' if of == 'that foe' && target['include'] == 'foe'
         target['of'] = of if of && of != 'unit'
         target
       end

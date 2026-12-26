@@ -23,6 +23,8 @@ module FehSkillEffects
       'After start-of-turn effects trigger on enemy phase' => 'after_start_of_enemy_phase',
       "After start-of-turn skills trigger on unit's player phase" => 'after_start_of_turn',
       'After start-of-turn skills trigger' => 'after_start_of_turn',
+      'At start of turn, at start of enemy phase (except for in Summoner Duels), and after combat' =>
+        'start_of_phase_and_after_combat',
       'At start of turn, and at start of enemy phase (except for in Summoner Duels)' => 'start_of_phase',
       'At start of turn, and after unit acts (if Canto triggers, after Canto)' => 'start_of_turn_and_after_action',
       'At start of turn and after unit acts (if Canto triggers, after Canto)' => 'start_of_turn_and_after_action',
@@ -44,6 +46,7 @@ module FehSkillEffects
       'At start of even-numbered turns' => 'start_of_even_turn',
       'At the start of turn 1' => 'start_of_turn_1',
       'At start of turn 1' => 'start_of_turn_1',
+      'At start of turn 3 and all later turns' => 'start_of_turn_3_onward',
       'At start of turn' => 'start_of_turn',
       'At the start of turn' => 'start_of_turn',
       'At start of player phase or enemy phase' => 'start_of_phase',
@@ -71,6 +74,7 @@ module FehSkillEffects
     FOR_TARGET = /\A[Ff]or (?<target>[^,]+), /
     SCOPES = {
       'during combat' => 'combat',
+      'during their combat' => 'combat',
       'through its next action' => 'next_action',
       'through their next actions' => 'next_action',
       'through their next action' => 'next_action',
@@ -121,6 +125,8 @@ module FehSkillEffects
       'Does not trigger in Pawns of Loki' => 'not_in_pawns_of_loki',
       'Does not trigger when affected by effects of Foresight Snare or traps in Aether Raids' => 'not_with_traps',
       'Cadenza can be used only once per turn for player team in Summoner Duels' => 'cadenza_once_per_turn',
+      'Equipping this skill counts as equipping a Sing or Dance skill' => 'counts_as_refresh_skill',
+      'Enables the Re-Act feature in Arena or Aether Raids' => 're_act',
       'Granted only if number of that ally\'s movement type on current team ≤ 2' => 'movement_type_limit',
     }.freeze
     # sentences that explain the rules of a status or a mode, kept as is
@@ -129,6 +135,8 @@ module FehSkillEffects
       'Unit cannot move or attack structures', 'If unit can transform, transformation effects gain', 'Once used, ',
       'Does not trigger', 'Effect cannot be triggered', 'If unit uses Cadenza', "Unit's space before movement",
       'Unit cannot move, ', 'When a foe triggers both', 'Using this skill has no effect', 'While unit lives',
+      'While attacking in Aether Raids, if unit ends movement on a space with a',
+      'If defending in Aether Raids, after combat for unit or allies on the map, destroys',
     )}/
 
     module_function
@@ -149,14 +157,14 @@ module FehSkillEffects
       paragraph(Statuses.normalize(text))
     end
 
-    STYLE_FRAME = /^―{3,}(?: (?<name>.+?) ―{3,})?$/
+    STYLE_FRAME = /^―{2,}(?: (?<name>.+?) ―{2,})?$/
 
     # A paragraph; a Style frame (`――― Astra Storm Style ―――` ... `――――――`) becomes one node.
     # a new condition, not one more: a unit never has both
     DISADVANTAGE = /, and (?=if unit has weapon-triangle disadvantage)/
 
     def paragraph(text)
-      wordings = [Assists, AfterCombat, Savior, Partners, Engage, Duo]
+      wordings = [Assists, AfterCombat, Savior, Partners, Engage, Duo, Lists, Groups]
       text = wordings.reduce(text) { |result, wording| wording.normalize(result) }
       text = text.gsub(DISADVANTAGE, '. ').gsub('. if unit has weapon', '. If unit has weapon')
       return Text.sentences(text).map { |sentence| sentence(sentence) } unless text.match?(STYLE_FRAME)
@@ -189,8 +197,17 @@ module FehSkillEffects
 
       body, notes = split_notes(body)
       node = RULES.key?(body.sub(' + 1', '+1')) ? { 'rule' => RULES[body.sub(' + 1', '+1')] } : clause(body)
-      node['notes'] = notes.map { |group| note(group) } if notes.any?
+      own_notes(node, notes.map { |group| note(group) }) if notes.any?
       node
+    end
+
+    ONCE_PER_COMBAT = /\b(?:once|twice) per combat\b/
+
+    # `once per combat`, at the end of a sentence, is about its last clause only
+    def own_notes(node, notes)
+      last, all = notes.partition { |note| node['also'] && note['text']&.match?(ONCE_PER_COMBAT) }
+      node['notes'] = all if all.any?
+      (node['also'].last['notes'] ||= []).concat(last) if last.any?
     end
 
     # `Allies within 2 spaces gain: "<sentences>"`: a skill given to other units
@@ -223,10 +240,18 @@ module FehSkillEffects
       end
       condition, text = split_condition(text)
       node['if'] = condition(condition, node) if condition
-      text, *also = Text.split_top_level(text, ALSO)
+      text, *also = join_conditions(Text.split_top_level(text, ALSO))
       node['effects'] = effects(text, node)
       node['also'] = also.map { |part| clause(part) } if also.any?
       node
+    end
+
+    # `and if <condition> and if <condition>, <effects>`: one clause
+    def join_conditions(parts)
+      parts.each_with_object([]) do |part, joined|
+        alone = joined.size > 1 && joined.last.start_with?('if ') && split_condition(joined.last).first.nil?
+        alone ? joined.last << " and #{part}" : joined << part.dup
+      end
     end
 
     # `unit's HP ≥ 25% at start of combat, after combat, if unit attacked`: a timing between two conditions
@@ -271,13 +296,14 @@ module FehSkillEffects
     THOSE_STATS = /\A(?<verb>inflicts|grants) (?<kind>penalty|bonus) (?:on|to) each of those stats(?= = )/
 
     def effects(text, node)
-      text = text.gsub(SECOND_COUNT, '\k<first> and grants ').sub(/ally's first follow-up(?= during)/, '\0 attack')
+      text = text.gsub(SECOND_COUNT, '\k<first> and grants ')
+      text = text.gsub(/(?:unit|foe|ally)'s first follow-up(?= during|, )/, '\0 attack')
       # `applies【Divine Vein (Icicle)】to ..., and【Divine Vein (Vert)】to ...`
       text = text.gsub(/, and ?(?=【Divine Vein)/, ', and applies ')
       text = text.gsub(FOLLOW_UPS_AND_CHARGE, ' and \k<prevent> and neutralizes effects that \k<grant>')
       parts = Text.split_top_level(text, /,? and (?=#{Vocabulary::EFFECT_START})|, (?=#{Vocabulary::EFFECT_START})/o)
       unscoped = []
-      parts.map.with_index do |part, index|
+      nodes = parts.map.with_index do |part, index|
         part = name_stats(part, parts[index - 1]) if index.positive?
         effect, scope = effect(part)
         if scope && index == parts.size - 1
@@ -290,6 +316,31 @@ module FehSkillEffects
         unscoped << effect
         effect
       end
+      keep_in_combat(nodes, node)
+      share_before(nodes)
+    end
+
+    # `neutralizes effects that prevent unit's follow-up attacks and restores 10 HP to unit after combat`: only the
+    # last effect can be after combat
+    ONLY_IN_COMBAT = %w[follow_up prevent_follow_up damage damage_reduction precombat_damage].freeze
+
+    def keep_in_combat(nodes, node)
+      return unless node['scope'] == 'after_combat' && nodes.size > 1
+
+      nodes.each do |effect|
+        in_combat = ONLY_IN_COMBAT.include?(effect['type']) || effect['what'].to_s.include?('follow_up')
+        effect['scope'] ||= 'combat' if in_combat
+      end
+    end
+
+    # `grants Special cooldown count-2 to unit and inflicts Special cooldown count+2 on foe before unit's first attack`
+    def share_before(nodes)
+      nodes.each_cons(2) do |node, after|
+        next unless [node, after].all? { |effect| effect['type'] == 'cooldown_count' } && after['before']
+
+        node['before'] ||= after['before'] unless node['scope']
+      end
+      nodes
     end
 
     # `inflicts Atk/Spd-5 on foe and inflicts penalty on each of those stats = ...`: the stats of the part before
@@ -335,12 +386,14 @@ module FehSkillEffects
       part
     end
 
+    AMOUNT_NOTE = /\A(?:max|min):? \+?\d+%?(?:; excluding stat (?:bonuses|penalties))?\z/
+
     # Trailing parenthesized notes, except the one of `Accelerates Special trigger (cooldown count-1)`.
     def split_notes(text)
       body, notes = Text.strip_trailing_groups(text)
       body = "#{body} (#{notes.shift[/\Acooldown count[+-]\d+/]})" if body.end_with?('Special trigger') && notes.any?
       # `(max 14)` belongs to the formula it ends
-      body = "#{body} (#{notes.shift})" while notes.first&.match?(/\A(?:max|min):? \+?\d+%?\z/)
+      body = "#{body} (#{notes.shift})" while notes.first&.match?(AMOUNT_NOTE)
       [body, notes]
     end
 
