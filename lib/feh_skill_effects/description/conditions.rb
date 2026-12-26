@@ -22,6 +22,7 @@ module FehSkillEffects
         *Duo::CONDITIONS,
         *Styles::CONDITIONS,
         *Statuses::CONDITIONS,
+        *Cadenza::CONDITIONS,
         [/\A#{WHO} initiates combat\z/o, ->(m) { { 'type' => 'initiates', 'who' => m[:who] } }],
         [/\A#{WHO}'s HP #{COMPARE} (?<value>\d+)%(?<start> at start of combat)?\z/o,
          ->(m) { compare('hp_percent', m) },],

@@ -22,7 +22,7 @@ module FehSkillEffects
         /foes in an? (?:area near|wide area around) target take damage\b/i, /(?:in|de)creases Spd difference\b/i, /(?:in|de)creases the Spd difference\b/i,
         /(?:unit|foe|target|target ally|the ally|that ally) (?:deals|makes|can|cannot|attacks|takes|suffers|recovers|moves|is granted|transforms|survives)\b/i,
         /(?:unit or ally|ally) (?:deals|makes|attacks twice|survives)\b/i,
-        /(?:unit's|foe's|unit's or ally's) (?:attacks|Special|first attack|next attack)\b/i,
+        /(?:unit's|foe's|unit's or ally's) (?:attacks|Special|first attack|first follow-up attack|next attack)\b/i,
       ).freeze
 
       module_function

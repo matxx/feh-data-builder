@@ -140,6 +140,12 @@ A tree of `all`, `any`, `not`, and atoms:
 | `assist_equipped` | `who`, `kinds` | unit has Sing or Dance equipped |
 | `acted_this_turn` | `who` | unit has already acted at least once on the current turn, even if it can act again |
 | `can_transform` | | unit's conditions for transforming are met |
+| `cadenza` | `who`, `negated` | unit has triggered 【Cadenza】: this combat is one |
+| `entered_combat_on_map` | `who` | foe has entered combat aside from this combat on the current map |
+| `hit_by_area_special` | `who` | foe has been hit by an area-of-effect Special on the current turn |
+| `special_hits` | `who`, `op`, `value` | unit deals damage to 2 or more foes at the same time using a Special |
+| `special_before_combat` | `who` | unit's Special triggered before this combat or is ready at start of combat |
+| `feud_triggers` | `who` | the Feud effect triggers on foe |
 
 A clause or an effect with `except` (a condition) is not executed when this one is met: "excluding when unit's Savior
 effect triggers". `only_if` is one more condition, read in a note: "triggers only when unit's Range = 1". `as_special`: the
@@ -186,6 +192,7 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | Type | Fields |
 | --- | --- |
 | `extra_damage` | `value`, `per` (`attack`, `first_attack`, `special`) |
+| `damage` with `on: "first_follow_up"` | `value`: only for unit's first follow-up attack |
 | `damage_reduction` | `percent` or `value`, `from` (display); `strikes` (`all`, `first`, `follow_up`, `second_onward`, `next`, `adjacent`, `none`), `special` (only the foe's Specials), `aoe` (also area-of-effect Specials); without `strikes`, not understood |
 | `true_damage` / `fixed_damage` | `value` |
 | `precombat_damage` | `value`, `who` |
@@ -226,6 +233,7 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `move_away` | `who`, `value`: moved away from the other fighter after combat |
 | `follow` | foe takes the space unit leaves with the `move_away` of the same clause |
 | `swap_spaces` | `with` (`foe`, `support_partner`) |
+| `cadenza` | `area`, `per_turn` (uses), `repeats` (again after a Cadenza in the area), `shared` (uses of the whole team), `only` (`fought`): another attack after combat. `area` is around `of` (`unit`, `target`): `within`, `range_plus` (attack range + n), `square`, `cardinal`, `special` (the one of the area-of-effect Special) |
 | `disable_foe_savior`, `disable_savior`, `prevent_savior` | nobody protects foe; unit protects nobody; nobody protects unit |
 | `great_talent` | `stats`, `value`, `max`, `max_allies` (limit for allies, when it differs) |
 | `warp_to_foe` | `at` this distance of a foe itself within `foe_within`: the nearest of these spaces |

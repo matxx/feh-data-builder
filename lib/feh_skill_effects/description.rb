@@ -145,7 +145,7 @@ module FehSkillEffects
         'body' => segments[:body].map { |paragraph| paragraph(paragraph) },
         'glossary' => segments[:glossary].to_h { |term, text| [term, definition(term, text)] },
       }
-      NoteData.call(Those.call(Typing.call(parsed)))
+      Cadenza.call(NoteData.call(Those.call(Typing.call(parsed))))
     end
 
     def definition(term, text)
@@ -161,7 +161,7 @@ module FehSkillEffects
     DISADVANTAGE = /, and (?=if unit has weapon-triangle disadvantage)/
 
     def paragraph(text)
-      wordings = [Styles, Assists, AfterCombat, Savior, Partners, Engage, Duo, Lists, Groups]
+      wordings = [Styles, Assists, AfterCombat, Savior, Partners, Engage, Duo, Cadenza, Lists, Groups]
       text = wordings.reduce(text) { |result, wording| wording.normalize(result) }
       text = text.gsub(DISADVANTAGE, '. ').gsub('. if unit has weapon', '. If unit has weapon')
       return Text.sentences(text).map { |sentence| sentence(sentence) } unless text.match?(STYLE_FRAME)

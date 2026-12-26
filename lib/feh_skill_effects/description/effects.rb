@@ -138,6 +138,7 @@ module FehSkillEffects
         *Engage::EFFECTS,
         *Duo::EFFECTS,
         *Styles::EFFECTS,
+        *Cadenza::EFFECTS,
         [/\Aneutralizes effects of ?(?<status>#{KEYWORD})\z/io,
          ->(m) { { 'type' => 'neutralize', 'what' => 'status', 'status' => Vocabulary.keyword(m[:status]), 'who' => 'unit' } },],
         [/\Aunit can move to #{SPACE} (?:any|an?) (?:(?<moves>#{TargetNames::MOVES}) )?ally(?: within (?<ally>\d+) spaces(?: of unit)?)?\z/io,

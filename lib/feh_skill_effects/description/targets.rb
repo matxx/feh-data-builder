@@ -14,6 +14,7 @@ module FehSkillEffects
         *Partners::TARGETS,
         *Styles::TARGETS,
         *Duo::TARGETS,
+        *Cadenza::TARGETS,
         [/\A(?:(?<include>unit) and )?(?<weapons>#{Duo::WEAPONS_OR_BEASTS}(?:,? (?:or )?#{Duo::WEAPONS_OR_BEASTS})*) allies within (?<n>\d+) spaces of unit\z/o,
          lambda { |m|
            { 'who' => 'allies', 'include' => m[:include], 'within' => m[:n].to_i,
