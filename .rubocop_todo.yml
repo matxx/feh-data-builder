@@ -45,6 +45,7 @@ Metrics/ModuleLength:
     - 'lib/feh_skill_effects/description/formula.rb'
     - 'lib/feh_skill_effects/description.rb'
     - 'lib/feh_skill_effects/description/conditions.rb'
+    - 'lib/feh_skill_effects/description/duo.rb'
     - 'lib/feh_skill_effects/description/effects.rb'
     - 'lib/feh_skill_effects/description/renderer.rb'
 

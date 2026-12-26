@@ -37,6 +37,9 @@ module FehSkillEffects
       'After Canto (including cases where action is ended due to Canto Control)' => 'after_canto',
       'After Canto' => 'after_canto',
       'After unit acts' => 'after_action',
+      'At start of every third turn' => 'start_of_every_third_turn',
+      'At the start of every third turn' => 'start_of_every_third_turn',
+      'At the start of every fourth turn' => 'start_of_every_fourth_turn',
       'At start of odd-numbered turns' => 'start_of_odd_turn',
       'At start of even-numbered turns' => 'start_of_even_turn',
       'At the start of turn 1' => 'start_of_turn_1',
@@ -101,6 +104,8 @@ module FehSkillEffects
       'This skill is treated as a movement skill only when movement takes place' => 'counts_as_movement_when_moved',
       'If ally cannot move to the target space (if another ally or foe is occupying the space), ally will not move' =>
         'move_if_free',
+      'If an ally cannot move to the target space (if another ally or foe is occupying the space) ally will not move' =>
+        'move_if_free',
       'If unit or ally cannot move to the target space (if another ally or foe is occupying the space), unit and ' \
       'ally will not move' => 'move_if_free',
       'Range = 2' => 'range_2',
@@ -111,6 +116,7 @@ module FehSkillEffects
       'Only highest value applied; does not stack' => 'no_stack',
       'Resets at end of combat' => 'resets_after_combat',
       'Once used, Duo Skill cannot be activated again right away' => 'duo_cooldown',
+      'Once used, Harmonized Skill cannot be activated again right away' => 'duo_cooldown',
       'Once used, this Style cannot be used for two turns' => 'style_cooldown_2_turns',
       'Does not trigger in Pawns of Loki' => 'not_in_pawns_of_loki',
       'Does not trigger when affected by effects of Foresight Snare or traps in Aether Raids' => 'not_with_traps',
@@ -134,11 +140,13 @@ module FehSkillEffects
         'body' => segments[:body].map { |paragraph| paragraph(paragraph) },
         'glossary' => segments[:glossary].to_h { |term, text| [term, definition(term, text)] },
       }
-      NoteData.call(Typing.call(parsed))
+      NoteData.call(Those.call(Typing.call(parsed)))
     end
 
     def definition(term, text)
-      term.start_with?('Divine Vein') ? Veins.definition(text) { |own| paragraph(own) } : paragraph(text)
+      return Veins.definition(text) { |own| paragraph(own) } if term.start_with?('Divine Vein')
+
+      paragraph(Statuses.normalize(text))
     end
 
     STYLE_FRAME = /^―{3,}(?: (?<name>.+?) ―{3,})?$/
@@ -148,7 +156,7 @@ module FehSkillEffects
     DISADVANTAGE = /, and (?=if unit has weapon-triangle disadvantage)/
 
     def paragraph(text)
-      wordings = [Assists, AfterCombat, Savior, Partners, Engage]
+      wordings = [Assists, AfterCombat, Savior, Partners, Engage, Duo]
       text = wordings.reduce(text) { |result, wording| wording.normalize(result) }
       text = text.gsub(DISADVANTAGE, '. ').gsub('. if unit has weapon', '. If unit has weapon')
       return Text.sentences(text).map { |sentence| sentence(sentence) } unless text.match?(STYLE_FRAME)
@@ -169,12 +177,15 @@ module FehSkillEffects
     def sentence(text)
       body = text.delete_suffix('.')
       return { 'notes' => [note(body[1...-1])] } if body.start_with?('(') && Text.matching_open(body)&.zero?
-      return { 'rule' => 'text', 'text' => body } if body.match?(RULE)
+      return { 'rule' => 'text', 'text' => body } if body.match?(RULE) && !RULES.key?(body)
       if body.start_with?('(') && (close = Text.closing_paren(body))
         return { 'notes' => [note(body[1...close])], **sentence(body[(close + 1)..].strip) }
       end
 
       return gain(body) if body.match?(GAIN)
+
+      usable = Duo.sentence(body)
+      return usable if usable
 
       body, notes = split_notes(body)
       node = RULES.key?(body.sub(' + 1', '+1')) ? { 'rule' => RULES[body.sub(' + 1', '+1')] } : clause(body)

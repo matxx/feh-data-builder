@@ -38,7 +38,7 @@ module FehSkillEffects
       ].freeze
 
       OR_ALLY = /any support partner within (?<n>\d+) spaces of unit or, if unit is not on a team with unit's support partner, to (?=ally with the highest \w+ within \k<n> spaces of unit)/
-      CHOICE = /if support partner is on player team, (?:targets|target ally is) any support partner(?: within (?<near>\d+) spaces of unit)?; otherwise, (?:targets|target ally is) (?:(?<any>any ally)|(?:the )?ally with (?:the )?highest (?:max )?#{STAT}(?: on player team)?(?<start> at start of battle)?(?: within (?<spaces>\d+) spaces of unit)?)/io
+      CHOICE = /if support partner is on player team, (?:targets|target ally is) any support partner(?: within (?<near>\d+) spaces of unit)?; otherwise, (?:targets|target ally is) (?:(?<any>any ally)|(?:the )?ally with (?:the )?highest (?<max>max )?#{STAT}(?: on player team)?(?<start> at start of battle)?(?: within (?<spaces>\d+) spaces of unit)?)/io
       ONLY_ONE = /if number of allies that qualify ≥ 2, it's treated as though there is no target ally/
       CERTAIN = /\A(?:(?<include>unit) and )?(?:a )?certain target all(?:y|ies)(?: within (?<spaces>\d+) spaces of unit| within (?<rows>\d+) rows or (?<columns>\d+) columns centered on unit)?\z/
 
@@ -82,6 +82,7 @@ module FehSkillEffects
         return unless match
 
         otherwise = match[:any] ? {} : highest(match[:stat], at: match[:start] && 'start_of_battle', within: match[:spaces])
+        otherwise['max_hp'] = true if match[:max]
         otherwise['only_one'] = true if text.match?(ONLY_ONE)
         { 'who' => 'partner_or_ally', 'within' => match[:near]&.to_i, 'otherwise' => otherwise }.compact
       end

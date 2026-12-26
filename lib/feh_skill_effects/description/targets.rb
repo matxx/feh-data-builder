@@ -12,6 +12,7 @@ module FehSkillEffects
 
       GRAMMAR = [
         *Partners::TARGETS,
+        *Duo::TARGETS,
         [/\A(?<include>unit|foe|target) and (?<who>allies|foes) #{AREA}\z/o, :area],
         [/\A(?<who>allies|foes|ally|foe) #{AREA}\z/o, :area],
         [/\A(?<who>foes) that are within (?<spaces>\d+) spaces of another foe\z/, lambda { |m|
@@ -19,7 +20,8 @@ module FehSkillEffects
         },],
         [/\A(?:(?<include>unit) and )?(?<who>allies|foes) within (?<spaces>\d+) spaces\z/, :area],
         [/\A(?<who>adjacent) (?<group>allies|foes)\z/, :adjacent],
-        [/\A(?<include>unit) and allies from the same titles as unit\z/, ->(_m) { { 'who' => 'allies', 'include' => 'unit', 'same_title' => true } }],
+        [/\A(?<include>unit) and allies from the same titles as unit(?: or with the (?<status>[A-Z][^,]+?) effect)?\z/,
+         ->(m) { { 'who' => 'allies', 'include' => 'unit', 'same_title' => true, 'or_status' => m[:status] }.compact },],
         [/\A(?<who>allies|foes) within (?<rows>\d+) (?:rows or \d+ columns|columns or \d+ rows) centered on unit\z/,
          ->(m) { { 'who' => m[:who], 'rows' => m[:rows].to_i, 'columns' => m[:rows].to_i } },],
         [/\A(?<who>target|target ally) and (?<group>allies|foes) within (?<spaces>\d+) spaces? of target\z/,

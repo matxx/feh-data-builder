@@ -130,6 +130,8 @@ A tree of `all`, `any`, `not`, and atoms:
 | `near_terrain` | `who` (`unit`, `unit_or_foe`), `within`, `terrain` (`vein`, `difficult`, `defensive`, `impassable`) | any space within 2 spaces of unit has a Divine Vein effect applied or counts as difficult terrain |
 | `on_vein` | `who`, `vein`, `by` (`unit`: applied by its team), `negated` | unit is in a space where a Divine Vein effect is applied |
 | `no_vein` | `veins` | there is no 【Divine Vein (Ice)】 currently applied by unit or allies |
+| `entered_combat_this_turn` | `who`, `negated` | unit has already entered combat during the current turn |
+| `duo_used` | | Duo Skill has already been used |
 | `first_combat_of_turn` | `who`, `by` | it is unit's first combat initiated by foe this turn |
 
 A clause or an effect with `except` (a condition) is not executed when this one is met: "excluding when unit's Savior
@@ -147,9 +149,11 @@ damage reductions count as those of a Special. A Value with `treated_as` (`if`, 
 | `area` | `shape`, `size`, `center` | foes in cardinal directions, 3 rows or 3 columns |
 | `nearest` | `side`, `of` | closest foes, nearest allies |
 | `ally` / `allies` with `highest` | `highest` (stats), `within`, `at` (`start_of_battle`) | allies with the highest Atk; those with the same stat are all concerned |
+| `ally` with `only_one` | `highest` (`hp`), `within`, `same_title`, `or_status`, `acted`, `or_unit` | the ally with the highest HP among those who have already acted, otherwise unit; several with the same HP: nobody |
 | `support_partner` | `within`, `include` | unit and any support partner within 3 spaces of unit |
 | `partner_or_ally` | `within`, `rows`, `include`, `otherwise` (`highest`, `at`, `within`, `only_one`; empty: any ally) | certain target ally: support partner if it is on the team, otherwise the ally with the highest Def |
 | `and` | `items` | unit and target |
+| (any area) | `square`, `rows`, `columns` | within 5 rows and 5 columns centered on unit; within 3 rows or 3 columns |
 | (any area) | `move`, `status` | infantry allies (a name or a list of names), allies with 【Bonded】 |
 | `where` | `base`, `if` | foes … with Res < unit's Res |
 
@@ -232,6 +236,15 @@ area is the one after movement; `target` is the other unit, whoever used the Ass
 
 How the skill counts is a note or a rule: `sing_or_dance`, `counts_as_rally`, `counts_as_movement_when_moved`,
 `no_special_charge`, `rally_without_special_charge`.
+
+**Duo and Harmonized Skills**
+
+The player triggers them: their sentences have no `timing`. `{ "usable_if": <condition> }` is a sentence of its own:
+"May be used only if …". Types mostly found there: `duo_reset` (can be used again; timings `start_of_every_third_turn`,
+`start_of_odd_turns`…), `re_enable_canto`, `end_action`, `move_adjacent_allies_across`, `reset_once_per_turn` (`of`:
+`special`), and `neutralize` with `what`: `penalty_effects` or `bonus_effects` (`count`, `statuses_only`).
+
+`those foes`, `those allies` and `that ally` have the target of the effect before them, when it is known.
 
 **Divine Veins**
 
