@@ -15,7 +15,7 @@ module FehSkillEffects
       EFFECT_START = Regexp.union(
         /grants\b/i, /inflicts\b/i, /restores\b/i, /reduces\b/i, /neutralizes\b/i,
         # those of the `Uniques`, which use this vocabulary
-        /ends the action of\b|protects the bonuses\b|allies can move to any space\b|removes the Divine Vein\b/i,
+        /ends the action of\b|protects the bonuses\b|allies can move to any space\b|damage is reduced to 0\b|removes the Divine Vein\b/i,
         Assists::START, Savior::START, AfterCombat::START, /applies(?= ?【?Divine Vein)/i, /accelerates\b/i, /enables\b/i, /triggers\b/i, /disables\b/i, /calculates\b/i,
         /boosts\b/i, /allies within \d+ spaces(?: of unit)? can move\b/i, /treats\b/i, /deals\b/i, /slows\b/i, /removes\b/i, /cancels\b/i, /re-enables\b/i,
         /any "reduces damage by X%" effect that can be triggered (?:only once|a limited number of times)\b/i, /raises a triggered Potent Follow\b/, /converts stat penalties\b/i,

@@ -51,6 +51,7 @@ module FehSkillEffects
       }.freeze
 
       RULES = {
+        'After an action where this Style is used, remaining activations of effect A are reduced by 1' => %w[style_uses_effect],
         'Change Style using the Style button at the bottom of the screen' => %w[style_button],
         "This arcane weapon's Style is disabled when unit is deployed using Pair Up or when unit is equipped with " \
         'skills (excluding status effects) that have a Style' => %w[style_disabled_by_others],

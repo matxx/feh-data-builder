@@ -54,6 +54,7 @@ module FehSkillEffects
       'At start of turn 3 and all later turns' => 'start_of_turn_3_onward',
       'At start of turn' => 'start_of_turn',
       'At the start of turn' => 'start_of_turn',
+      'At start of player phase or enemy phase (except for in Summoner Duels)' => 'start_of_phase',
       'At start of player phase or enemy phase' => 'start_of_phase',
       'At start of player phase or, if defending in Aether Raids, at the start of turn 1 of enemy phase' =>
         'start_of_player_phase_or_raid_defense',

@@ -23,7 +23,34 @@ module FehSkillEffects
       # `for the closest foes in cardinal directions of unit, if unit's Res ≥ foe's Res+X (X = distance from unit to foe × 3, -5) and ...`
       FUTURE = /After foes' start-of-turn skills trigger, for the closest foes in cardinal directions of unit, if unit's Res ≥ foe's Res\+X \(X = distance from unit to foe × 3, -5\) and (?<without>#{KEYWORD}) is not active on foe,(?: (?<raid>or if it is turns 1 through 3 and unit is defending in Aether Raids during \w+ season),)? (?:that )?foe's action ends immediately,? and inflicts (?<statuses>[^.]+?) on (?:that )?foe(?=\.|\z)/o
 
+      # `grants another action to unit after combat. (Once per turn.)`: the limit is about that sentence
+      ACTION_LIMIT = /(?<=\. |\." |\A)(?<sentence>(?:[^.]|\.(?=\d))*\bgrants (?:unit )?another action\b[^.]*)\. ?\((?<note>(?:Once per turn|Activates after combat where Special is triggered\. Once per turn|(?:Effects that can trigger on turn 2(?: onward)? )?will not trigger again for 2 turns after triggering)\b[^()]*)\)\.?/i
+      PER_PHASE = 'once per turn on player phase and enemy phase'
+      NO_DAMAGE = "damage dealt by unit's attacks and damage from foe's attacks during that combat are reduced to 0"
       WORDINGS = [
+        [ACTION_LIMIT, ->(m) { action_limit(m) }],
+        [/If unit initiates combat, grants another action to unit after combat,? and (?=inflicts )/,
+         'After combat, if unit initiates combat, grants another action to unit and ',],
+        [/(?<=survives with 1 HP), and afterward, #{PER_PHASE}, #{NO_DAMAGE} \((?<note>[^()]+)\), and after combat, (?<effects>grants [^.]+?), and also, if unit initiated combat, (?<also>grants another action to unit)/o,
+         lambda { |m|
+           ". If unit's Special triggered, damage is reduced to 0 during combat (#{m[:note]}; #{PER_PHASE}). " \
+             "After combat, if unit's Special triggered, #{m[:effects]} (#{PER_PHASE}). " \
+             "After combat, if unit's Special triggered, and if unit initiates combat, #{m[:also]} (#{PER_PHASE})"
+         },],
+        [/(?<=survives with 1 HP), and #{NO_DAMAGE} \((?<note>Røkkr[^;()]+); #{PER_PHASE}; does not stack\)/o,
+         " (#{PER_PHASE}; does not stack). If unit survived with this skill, damage is reduced to 0 during combat (\\k<note>)",],
+        [/total value of unit's (?=Atk and Spd ?【Great Talent】)/, 'total value of '],
+        # another action, limited for the whole team
+        [/Once per turn for the entire map, if foe initiates combat and if (?<if>unit is defeated in combat), (?<effect>grants another action to that foe after combat) \(/,
+         'If foe initiates combat, and if \k<if>, \k<effect> (once per turn for the entire map; ',],
+        [/The effects of ?(?<status>#{KEYWORD}) ?inflicted on foes once per turn for the entire map can be triggered up to twice per turn for the entire map/o,
+         'Foes with \k<status> can trigger it twice for the entire map',],
+        # an effect with a name, and a Style which uses it
+        [/Up to twice per turn, the following effect \(A\) can be triggered: (?<effect>After Canto[^.]+re-enables Canto) \(/,
+         '\k<effect> (twice per turn; ',],
+        # Canto
+        [/For allies with ?【?(?<status>Fire Emblem)】? ?active, when Canto triggers, if ally is within (?<n>\d+) spaces of unit, ally can move to a space within (?<m>\d+) spaces of unit, even if that movement exceeds the Canto distance limit/,
+         'Allies with 【\k<status>】 can move with Canto to a space within \k<m> spaces of unit from within \k<n> spaces',],
         # damage, whatever the stats
         [/For unit's first attack during combat, #{TOO_LOW}/o, "Unit#{MINIMUM.delete_prefix('unit')} with unit's first attack during combat"],
         [/for unit's first attack during combat, #{TOO_LOW}/o, "#{MINIMUM} with unit's first attack"],
@@ -100,6 +127,8 @@ module FehSkillEffects
       ].freeze
 
       CONDITIONS = [
+        [/\Aunit survived with this skill\z/, ->(_) { { 'type' => 'survived_by_skill', 'who' => 'unit' } }],
+        [/\Aeffect A has remaining activations\z/, ->(_) { { 'type' => 'uses_left', 'timing' => 'after_canto', 'uses' => 2 } }],
         [/\Aunit's and foe's HP are both odd or both even numbers\z/, ->(_) { { 'type' => 'same_hp_parity' } }],
         [/\Ait is unit's first combat this turn against an armored, sword, lance, axe, or colorless bow foe\z/,
          ->(_) { { 'type' => 'first_combat_against', 'who' => 'unit', 'kinds' => ['armored', 'sword', 'lance', 'axe', 'colorless bow'] } },],
@@ -120,6 +149,13 @@ module FehSkillEffects
          ->(m) { Conditions.stat_compare(m.named_captures.transform_keys(&:to_sym).merge(who: 'owner')).merge('at' => 'start_of_combat') },],
       ].freeze
       EFFECTS = [
+        [/\Adamage is reduced to 0\z/i, ->(_) { { 'type' => 'no_damage' } }],
+        [/\Afoes with ?(?<status>#{KEYWORD}) ?can trigger it twice for the entire map\z/io,
+         ->(m) { { 'type' => 'status_uses', 'status' => Vocabulary.keyword(m[:status]), 'times' => 2 } },],
+        [/\Aallies with ?(?<status>#{KEYWORD}) ?can move with Canto to a space within (?<m>\d+) spaces of unit from within (?<n>\d+) spaces\z/io,
+         lambda { |m|
+           { 'type' => 'canto_guidance', 'within' => m[:m].to_i, 'ally_within' => m[:n].to_i, 'status' => Vocabulary.keyword(m[:status]) }
+         },],
         [/\Aunit deals at least foe's HP - (?<n>\d+) damage(?<first> with unit's first attack)?\z/i,
          ->(m) { { 'type' => 'minimum_damage', 'foe_hp_minus' => m[:n].to_i, 'on' => m[:first] ? 'first' : 'all' } },],
         [/\Areduces damage from foe's attacks to a maximum of 0\z/i, ->(_) { { 'type' => 'damage_cap', 'value' => 0 } }],
@@ -160,6 +196,16 @@ module FehSkillEffects
 
       def normalize(text)
         Phrasings.rewrite(text, WORDINGS)
+      end
+
+      # what comes before the action in the sentence has no limit
+      def action_limit(match)
+        sentence = match[:sentence].sub(/\A(?<if>(?:At start of combat, )?if [^,]+), (?<rest>.+), and also, (?=(?<second>if [^,]+, )?grants (?:unit )?another action)/i) do
+          found = ::Regexp.last_match
+          "#{found[:if]}, #{found[:rest]}. #{found[:if]}, #{'and ' if found[:second]}"
+        end
+        note = match[:note].sub(/\A[A-Z]/, &:downcase).gsub(/\. Once\b/, '; once').gsub(/\. (?=[A-Z])/, '; ').delete_suffix('.')
+        "#{sentence} (#{note})."
       end
 
       # the unit and its allies do not have the same limit

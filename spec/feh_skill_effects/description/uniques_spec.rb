@@ -80,4 +80,48 @@ RSpec.describe FehSkillEffects::Description::Uniques do
            "from attacks by 30% during ally's combat."
     expect(sentences(text).first['if']).to include('who' => 'owner', 'other' => 'foe')
   end
+
+  it 'reads the limit of another action after its sentence' do
+    text = 'If unit initiates combat, grants another action to unit after combat. (Once per turn.) When Special ' \
+           'triggers, boosts damage by 10.'
+    expect(sentences(text)).to match([include('uses' => 1, 'uses_per' => 'turn'), hash_not_including('uses')])
+  end
+
+  it 'only limits the other action, not what comes before' do
+    text = 'If unit initiates combat, reduces damage from foe\'s first attack during combat by 70%, and also, grants ' \
+           'another action to unit after combat. (Will not trigger again for 2 turns after triggering.)'
+    expect(sentences(text).map { |sentence| sentence['uses_per'] }).to eq([nil, 'three_turns'])
+  end
+
+  it 'reads the end of the damage once in each phase' do
+    text = "If unit's HP > 1 and foe would reduce unit's HP to 0, unit survives with 1 HP, and damage dealt by " \
+           "unit's attacks and damage from foe's attacks during that combat are reduced to 0 (Røkkr take at least 1 " \
+           'damage; once per turn on player phase and enemy phase; does not stack).'
+    expect(sentences(text).first).to include('uses_per' => 'phase', 'effects' => [{ 'type' => 'survive' }])
+  end
+
+  it 'reads a limit for the whole team' do
+    text = 'Once per turn for the entire map, if foe initiates combat and if unit is defeated in combat, grants ' \
+           'another action to that foe after combat (this effect has priority over other similar effects).'
+    expect(sentences(text).first).to include('uses' => 1, 'uses_per' => 'map_turn', 'scope' => 'after_combat')
+  end
+
+  it 'reads the uses of a status' do
+    text = 'The effects of 【Share Spoils+】 inflicted on foes once per turn for the entire map can be triggered up ' \
+           'to twice per turn for the entire map.'
+    expect(effects(text)).to eq([{ 'type' => 'status_uses', 'status' => 'Share Spoils+', 'times' => 2 }])
+  end
+
+  it 'reads another action after Canto, twice per turn' do
+    text = 'Up to twice per turn, the following effect (A) can be triggered: After Canto (including cases where ' \
+           'action is ended due to Canto Control), grants another action to unit, and re-enables Canto (does not ' \
+           'trigger when affected by effects of traps in Aether Raids during Canto).'
+    expect(sentences(text).first).to include('timing' => 'after_canto', 'uses' => 2, 'uses_per' => 'turn')
+  end
+
+  it 'reads a Canto toward an ally' do
+    text = 'For allies with Fire Emblem active, when Canto triggers, if ally is within 6 spaces of unit, ally can ' \
+           'move to a space within 2 spaces of unit, even if that movement exceeds the Canto distance limit.'
+    expect(effects(text).first).to include('type' => 'canto_guidance', 'within' => 2, 'ally_within' => 6)
+  end
 end

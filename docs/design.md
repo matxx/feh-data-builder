@@ -144,6 +144,8 @@ A tree of `all`, `any`, `not`, and atoms:
 | `same_hp_parity` | | unit's and foe's HP are both odd or both even numbers |
 | `first_combat_against` | `who`, `kinds` | it is unit's first combat this turn against such a foe, among those initiated by the same side |
 | `used_on_map` | | the effect of this skill limited to once per map has already been triggered |
+| `survived_by_skill` | `who` | this skill kept unit at 1 HP during this combat |
+| `uses_left` | `timing`, `uses` | the effect of this skill at this moment can still trigger this turn |
 | `no_defeat_this_phase` | | none of the units on player team have been defeated on the current turn |
 | `can_transform` | | unit's conditions for transforming are met |
 | `cadenza` | `who`, `negated` | unit has triggered 【Cadenza】: this combat is one |
@@ -256,6 +258,8 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `disable_foe_savior`, `disable_savior`, `prevent_savior` | nobody protects foe; unit protects nobody; nobody protects unit |
 | `great_talent` | `stats`, `value`, `max`, `max_allies` (limit for allies, when it differs) |
 | `warp_to_foe` | `at` this distance of a foe itself within `foe_within`, or of those which have entered combat (`only: "fought"`): the nearest of these spaces |
+| `canto_guidance` | `within`, `ally_within`, `status`: with Canto, allies with this status go near unit, even further than their Canto |
+| `status_uses` | `status`, `times`: what this status of the foes gives can be used so many times per turn |
 | `warp_unobstructed` | the warps of unit ignore the skills which prevent them |
 | `obstruct` | `who`, `within`, `range` (only foes with this Range) |
 | `prevent_warp` | `within`, `range` |
@@ -309,8 +313,9 @@ An item of `grant` or `inflict` can be an effect without a name (`grants "foe ca
 In a clause `for` a group, `unit_or_ally` and `ally` are the member of the group, and a condition with `who: "owner"` is
 about the unit which has the skill.
 
-`uses` and `uses_per` tell how often a clause works: `combat`, `turn`, `map` (for the whole team) or `three_turns` (not
-again for 2 turns after triggering).
+`uses` and `uses_per` tell how often a clause works: `combat`, `turn`, `map` (for the whole team), `three_turns` (not
+again for 2 turns after triggering), `phase` (once in the player phase, once in the enemy phase) or `map_turn` (once per
+turn for the whole team).
 
 The turns of phrase of only one or two skills are in `description/uniques.rb`: it rewrites them like those of the others.
 
@@ -337,6 +342,7 @@ the rules common to the last two are in their definition, in the glossary.
 - `prevent_area_special`, and `reset_style`: the Style can be used again.
 - Rules: `style_no_move`, `style_no_structures`, `style_no_canto_remaining`, `no_movement_effects`, `style_once_per_turn`,
   `style_not_on_turn_1`, `style_cooldown_2_turns`, `style_cooldown_2_turns_if_action` (only when it gives another action),
+  `style_uses_effect` (it takes one use of the effect of `uses_left`),
   `style_disabled_by_others`, `style_ends_status`.
 
 Conditions only found there: `own_weapon` (equipped with their character-specific weapon) and `style_unique` (no other ally
