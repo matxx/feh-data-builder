@@ -8,12 +8,15 @@ module FehSkillEffects
     #   a case has `if` (a condition), `for` (a target) or nothing (`otherwise`, or the only case);
     # - `uses` and `uses_per`: `once per combat` => 1, 'combat'; `twice per turn` => 2, 'turn'.
     # - `except`: a condition which stops the node (`excluding when unit's Savior effect triggers`).
+    # - `only_if`: one more condition (`triggers only when unit's Range = 1`).
+    # - `as_special`: the damage reductions of the node count as those of a Special.
     # The notes stay as they are, for display.
     module NoteData
       VARIABLE = /\A(?:(?<case>.+?),? )?(?<name>[XYZ]) = (?<expr>.+)\z/
       # `max 14; if <condition>, value is treated as 14`, `Y = ...; max 3; if <condition>, Y is treated as 3`
       TREATED_AS = /\A(?<case>if .+), (?:then the )?(?:value|[XYZ]) is treated as (?<n>\d+)\z/
       USES = /\b(?<count>once|twice) per (?<per>combat|turn)\b/
+      AS_SPECIAL = /\bcounts as if damage reduction is from a Special\b/
       TURN_CASES = {
         /\Aon turn (?<n>\d+)\z/ => ->(m) { { 'type' => 'turn', 'op' => '=', 'value' => m[:n].to_i } },
         /\Aon (?<parity>odd|even)-numbered turns\z/ => ->(m) { { 'type' => "#{m[:parity]}_turn" } },
@@ -29,6 +32,7 @@ module FehSkillEffects
           ->(node) { lend_to_previous(node) if node.is_a?(Array) },
         ].each { |pass| each_node(parsed, &pass) }
         GreatTalent.call(parsed)
+        Partners.call(parsed)
         parsed
       end
 
@@ -56,13 +60,17 @@ module FehSkillEffects
         NoteLimits.call(node, texts)
         Veins.exclude(node, texts)
         Savior.except(node, texts)
-        texts.each do |text|
-          variables(text).each { |name, definition| (node['variables'] ||= {})[name] = definition }
-          if (match = USES.match(text))
-            node['uses'] = match[:count] == 'once' ? 1 : 2
-            node['uses_per'] = match[:per]
-          end
-        end
+        Engage.only(node, texts)
+        node['as_special'] = true if texts.any? { |text| text.match?(AS_SPECIAL) }
+        texts.each { |text| read_text(node, text) }
+      end
+
+      def read_text(node, text)
+        variables(text).each { |name, definition| (node['variables'] ||= {})[name] = definition }
+        return unless (match = USES.match(text))
+
+        node['uses'] = match[:count] == 'once' ? 1 : 2
+        node['uses_per'] = match[:per]
       end
 
       # `if foe's Def > unit's Def, X = 10 + difference between Def stats × 2; otherwise, X = 10; max 30`

@@ -117,7 +117,11 @@ A tree of `all`, `any`, `not`, and atoms:
 | `attacked_this_turn` | `who` | unit attacked in this turn |
 | `count_compare` | `count`, `op`, `value` | number of allies within 2 spaces ≥ number of foes |
 | `transformed` | `who` | unit is transformed |
-| `support` | `who` | ally has a support with unit |
+| `near_support` | `within` | unit is within 2 spaces of support partner |
+| `support_on_map` | `negated`, `rank` (`S+`) | unit is on a team with unit's support partner |
+| `near_support_pair` | `within` (none: anywhere) | unit is within 3 spaces of two allies in a support-partner pair |
+| `distance` | `spaces`, `op` (none: `=`) | the number of spaces from unit's space to foe's space ≥ 4 |
+| `aoe_special` | `who`, `negated` | equipped with an area-of-effect Special |
 | `foe_attacks_ally` | `within`, and `weapons` or `range` (a number, or `unit`: the one of unit) | a foe uses … and initiates combat against an ally within 2 spaces of unit |
 | `savior` | `who` (`unit`, `foe`, `any`), `negated` | unit triggers Savior |
 | `dragonflowers` | `who`, `op`, `value` | unit has been enhanced using Dragonflowers three or more times |
@@ -129,7 +133,8 @@ A tree of `all`, `any`, `not`, and atoms:
 | `first_combat_of_turn` | `who`, `by` | it is unit's first combat initiated by foe this turn |
 
 A clause or an effect with `except` (a condition) is not executed when this one is met: "excluding when unit's Savior
-effect triggers". A Value with `treated_as` (`if`, `value`) is replaced when its condition is met.
+effect triggers". `only_if` is one more condition, read in a note: "triggers only when unit's Range = 1". `as_special`: the
+damage reductions count as those of a Special. A Value with `treated_as` (`if`, `value`) is replaced when its condition is met.
 
 `who` is a Target (below). `count` is a Count expression.
 
@@ -141,7 +146,9 @@ effect triggers". A Value with `treated_as` (`if`, `value`) is replaced when its
 | `allies` / `foes` | `within`, `of` | allies within 2 spaces of unit |
 | `area` | `shape`, `size`, `center` | foes in cardinal directions, 3 rows or 3 columns |
 | `nearest` | `side`, `of` | closest foes, nearest allies |
-| `highest` / `lowest` | `side`, `stat`, `within` | ally with the highest Atk |
+| `ally` / `allies` with `highest` | `highest` (stats), `within`, `at` (`start_of_battle`) | allies with the highest Atk; those with the same stat are all concerned |
+| `support_partner` | `within`, `include` | unit and any support partner within 3 spaces of unit |
+| `partner_or_ally` | `within`, `rows`, `include`, `otherwise` (`highest`, `at`, `within`, `only_one`; empty: any ally) | certain target ally: support partner if it is on the team, otherwise the ally with the highest Def |
 | `and` | `items` | unit and target |
 | (any area) | `move`, `status` | infantry allies (a name or a list of names), allies with 【Bonded】 |
 | `where` | `base`, `if` | foes … with Res < unit's Res |
@@ -200,7 +207,7 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | --- | --- |
 | `status` | `status` (keyword id: Guard, Exposure, Null Follow-Up…), `who`, `scope` |
 | `movement` | `value` |
-| `warp` | `within` of an ally, itself within `ally_within` and of `move` type |
+| `warp` | `within` of an ally, itself within `ally_within` and of `move` type; `of: "support_partner"`: only this ally, or one with the status `or_status` |
 | `guidance` | allies (of `move` type) within `ally_within` can move to a space `within` of unit |
 | `move_away` | `who`, `value`: moved away from the other fighter after combat |
 | `follow` | foe takes the space unit leaves with the `move_away` of the same clause |

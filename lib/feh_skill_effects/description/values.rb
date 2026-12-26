@@ -11,11 +11,17 @@ module FehSkillEffects
     module Values
       TRAILING_LIMIT = /[,;]? (?<limit>max \d+%?)\z/
       AOE = /, including when dealing damage with a Special triggered before combat\z/
+      # `number of spaces ... (max 4) × 2`: at most 8
+      INNER_MAX = /\A(?<term>[^()]+) \(max (?<max>\d+)\) × (?<n>\d+)\z/
       LIMITS = /\A(?:(?:max|min):? \+?\d+%?(?:[;,] )?)+\.?\z/
 
       module_function
 
       def parse(text)
+        if (inner = INNER_MAX.match(text))
+          return parse("#{inner[:term]} × #{inner[:n]}").merge('expr' => text, 'max' => inner[:max].to_i * inner[:n].to_i)
+        end
+
         expr, groups = Text.strip_trailing_groups(text.strip)
         node = { 'expr' => expr.delete_suffix(',') }
         groups.each do |group|

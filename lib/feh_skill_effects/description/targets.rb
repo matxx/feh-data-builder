@@ -11,6 +11,7 @@ module FehSkillEffects
              '(?<adjacent>adjacent to (?<of>unit|foe|target)))'
 
       GRAMMAR = [
+        *Partners::TARGETS,
         [/\A(?<include>unit|foe|target) and (?<who>allies|foes) #{AREA}\z/o, :area],
         [/\A(?<who>allies|foes|ally|foe) #{AREA}\z/o, :area],
         [/\A(?<who>foes) that are within (?<spaces>\d+) spaces of another foe\z/, lambda { |m|

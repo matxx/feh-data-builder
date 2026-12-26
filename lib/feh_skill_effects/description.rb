@@ -60,6 +60,7 @@ module FehSkillEffects
       'after combat' => 'after_combat', 'when Canto triggers' => 'canto_triggers',
       'when Special triggers' => 'special_triggers', 'at start of combat' => 'start_of_combat',
       'during combat' => 'combat', 'before combat this unit initiates' => 'before_combat',
+      'at start of turn' => 'start_of_turn',
       'after unit acts (if Canto triggers, after Canto)' => 'after_action',
     }.freeze
     LATE_TIMING = /, (?<timing>#{Regexp.union(LATE_TIMINGS.keys)})\z/
@@ -147,7 +148,8 @@ module FehSkillEffects
     DISADVANTAGE = /, and (?=if unit has weapon-triangle disadvantage)/
 
     def paragraph(text)
-      text = [Assists, AfterCombat, Savior].reduce(text) { |result, wordings| wordings.normalize(result) }
+      wordings = [Assists, AfterCombat, Savior, Partners, Engage]
+      text = wordings.reduce(text) { |result, wording| wording.normalize(result) }
       text = text.gsub(DISADVANTAGE, '. ').gsub('. if unit has weapon', '. If unit has weapon')
       return Text.sentences(text).map { |sentence| sentence(sentence) } unless text.match?(STYLE_FRAME)
 

@@ -16,7 +16,7 @@ module FehSkillEffects
         'unit' => '{unit}', 'foe' => '{foe}', 'target' => '{target}', 'target_ally' => '{ally}', 'that_ally' => '{ally}',
         'ally' => '{ally}', 'allies' => '{allies}', 'foes' => '{foes}',
         'those_allies' => '{allies}', 'those_foes' => '{foes}', 'adjacent' => '{allies}',
-        'unit_or_ally' => '{unit}/{ally}', 'nearest_foes' => 'closest {foes}', 'nearest_ally' => 'closest {ally}', 'pair_up_cohort' => 'Pair Up cohort', 'support_partner' => 'support partner',
+        'unit_or_ally' => '{unit}/{ally}', 'nearest_foes' => 'closest {foes}', 'nearest_ally' => 'closest {ally}', 'pair_up_cohort' => 'Pair Up cohort', 'support_partner' => 'support partner', 'partner_or_ally' => 'support partner or {ally}',
         'most_damaged_ally' => 'most damaged {ally}', 'those_units' => 'them',
         'unit_and_target' => '{unit} and {target}',
       }.freeze
@@ -105,6 +105,9 @@ module FehSkillEffects
         when 'savior' then "#{node['who'] == 'any' ? 'nobody' : who} triggers [Savior]"
         when 'dragonflowers' then "#{who} Dragonflowers #{node['op']} #{node['value']}"
         when 'hp_percent' then "#{who} HP #{node['op']} #{node['value']}%"
+        when 'near_support' then "support partner ≤#{node['within']} of {unit}"
+        when 'near_support_pair' then "two {allies} in a support-partner pair#{" ≤#{node['within']} of {unit}" if node['within']}"
+        when 'support_on_map' then "#{'no ' if node['negated']}support partner#{" (#{node['rank']})" if node['rank']} on map"
         when 'near_terrain' then "#{node['terrain'].map { |kind| TERRAINS[kind] }.join('/')} ≤#{node['within']} of #{WHO.fetch(node['who'], '{unit} or {foe}')}"
         when 'on_vein' then "#{who} #{'not ' if node['negated']}on #{'allied ' if node['by']}[Divine Vein#{" (#{node['vein']})" if node['vein']}]"
         when 'no_vein' then "no allied [Divine Vein (#{node['veins'].join('/')})]"
@@ -281,9 +284,11 @@ module FehSkillEffects
         status = node['status'] && " with [#{node['status']}]"
         scope = SCOPES[node['scope']]
         of = node['of'] && " of #{WHO.fetch(node['of'], node['of'].tr('_', ' '))}"
+        best = node['highest'] || node.dig('otherwise', 'highest')
+        best &&= " with the highest #{best.map { |stat| stat_name(stat) }.join('+')}"
         splash = node['splash'] && " +{foes} ≤#{node['splash']}"
         filter = node['filter'] && " with #{stat_name(node['filter']['stat'])} #{node['filter']['op']} {unit}"
-        "#{include}#{move}#{who}#{area}#{of}#{splash}#{' on map' if node['map']}#{status}#{filter}#{" (#{scope})" if scope}"
+        "#{include}#{move}#{who}#{best}#{area}#{of}#{splash}#{' on map' if node['map']}#{status}#{filter}#{" (#{scope})" if scope}"
       end
     end
   end
