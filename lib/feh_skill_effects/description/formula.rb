@@ -13,6 +13,7 @@ module FehSkillEffects
       WHO = '(?:unit|foe|target|ally)'
       START = ' (?:at (?:the )?start of combat|before combat)'
       TERMS = [
+        *Rewordings::TERMS,
         *Variants::TERMS,
         *Dragonflowers::TERMS,
         [/\A\d+%?\z/, ->(m) { m[0].to_i }],
@@ -106,11 +107,20 @@ module FehSkillEffects
 
       def parse(text)
         # `number of allies, × 5 + 10`: the comma is about the first operator only
-        text = text.strip.delete_suffix(',').delete_suffix('.').gsub(/(?<=, × )(\d+) (?=\+ \d+\z)/, '\1, ')
-        if (late = LATE_EXCLUSION.match(text.gsub(/【(Bonus|Penalty)】 ?/, '\1 ')))
-          text = "#{late[:count]}#{late[:excluded]},#{late[:then]}#{late[:rest]}"
-        end
-        operation(text, /, (?<op>[-+×]) /) || operation(text, / (?<op>[-+]) /) || operation(text, / ?(?<op>×) ?/) || share(text) || term(text)
+        text = early_exclusion(text.strip.delete_suffix(',').delete_suffix('.').gsub(/(?<=, × )(\d+) (?=\+ \d+\z)/, '\1, '))
+        lesser(text) || operation(text, /, (?<op>[-+×]) /) || operation(text, / (?<op>[-+]) /) || operation(text, / ?(?<op>×) ?/) || share(text) || term(text)
+      end
+
+      def early_exclusion(text)
+        late = LATE_EXCLUSION.match(text.gsub(/【(Bonus|Penalty)】 ?/, '\1 '))
+        late ? "#{late[:count]}#{late[:excluded]},#{late[:then]}#{late[:rest]}" : text
+      end
+
+      # `lesser of 50% of unit's max HP or number of foes × 5, + 10`: all that follows `or` is the other amount
+      def lesser(text)
+        match = /\Alesser of (?<n>\d+)% of unit's max HP or (?<other>.+)\z/.match(text)
+        other = match && parse(match[:other])
+        { 'least' => [{ 'percent' => match[:n].to_i, 'term' => { 'max_hp' => 'unit' } }, other] } if other
       end
 
       # `highest total bonuses ... ÷ 2`

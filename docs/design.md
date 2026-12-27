@@ -171,6 +171,13 @@ A tree of `all`, `any`, `not`, and atoms:
 | `feud_triggers` | `who` | the Feud effect triggers on foe |
 | `engaged` | `who` | unit is engaged |
 | `special_cooldown_max` | `who`, `minus` | unit's Special cooldown count is at its maximum value - 1 |
+| `special_triggered_this_turn` | `who` | unit's Special triggered on the current turn |
+| `area_special_triggered` | `who` | unit's area-of-effect Special triggered |
+| `can_counter` | `who` | foe can counter |
+| `target_exists` | `target`, `negated` | there is only one ally with the highest HP among … |
+| `first_combat_of_turn` with `negated` | | it is neither the first combat initiated by unit nor the first one initiated by foe |
+| `near_ally` with `square` or `status` | | an ally within 5 rows and 5 columns; an ally with this effect |
+| `hp_percent` with `who: "owner"` | `at` | HP of the unit which has the skill, for an effect on its allies |
 
 A clause or an effect with `except` (a condition) is not executed when this one is met: "excluding when unit's Savior
 effect triggers". `only_if` is one more condition, read in a note: "triggers only when unit's Range = 1". `as_special`: the
@@ -200,6 +207,14 @@ damage reductions count as those of a Special. A Value with `treated_as` (`if`, 
 | (any area) | `cooldown_from_max` | those whose Special cooldown count is at its maximum value - n |
 | (any area) | `filter` (`stat`, `op`, and `value` or `plus`; `max_hp`) | allies with Atk ≥ 55; allies with max HP < unit's max HP |
 | (any area) | `without`, `classes` | allies without 【Coax】; staff and flying allies |
+| (any area) | `filter.than` (`max_hp`) | foes with HP < unit's max HP |
+| (any area) | `bonus_effects` | foes with ≥ n Bonus effects, excluding stat bonuses |
+| (any area) | `most_bonus_effects` | the foe with the most Bonus effects, excluding stat bonuses |
+| (any area) | `lowest` (stats), `by_range` | the foes with the lowest Def, for each Range |
+| (any area) | `savior_skill` | foes equipped with a skill that can trigger Savior |
+| (any area) | `or.support_pair` | also allies in a support-partner pair |
+| `foes` with `canto_within` | | foes that trigger Canto within n spaces of unit |
+| `owner` | | the unit which has the skill, in an effect on its allies |
 | `foes` with `special_area` | | foes within range of unit's Special |
 | `combat_target` | | in a group of foes: the unit in combat with this foe |
 | `where` | `base`, `if` | foes … with Res < unit's Res |
@@ -217,6 +232,8 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `stat_change` | `stats`, `value` — in-combat change, not a bonus |
 | `permanent_stats` | `stats`, `value` — passive stats (Atk+3) |
 | `neutralize` | `what` (`bonuses`, `penalties`, `effective`, `follow_up_blockers`…), `stats` |
+| `neutralize` `follow_up_preventions`, `counter_preventions` | what prevents the follow-up attacks (the counterattacks) of both units |
+| `neutralize` `foe_non_special_damage_reduction` with `strikes: "follow_up"` | only for unit's follow-up attacks |
 | `bonus_doubler`, `penalty_reverse` | |
 
 **Damage**
@@ -258,6 +275,7 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `foe_desperation` | foe can make a follow-up attack before unit's next attack |
 | `full_potent_follow` | a Potent Follow which triggers is raised to 100% |
 | `cooldown_count` | `value`, `before`: an attack, or "each of unit's attacks" |
+| `cooldown_count` with `after: "first_special"` | `value`: after the first Special of unit in the combat |
 | `special_charge` | `value`, `per` (`attack`, `foe_attack`), `who` |
 | `special_charge_inhibit` | `value` |
 | `effective` | `against` |
@@ -266,6 +284,7 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `damage_taken` | `who`, `value`: `who` suffers more damage from attacks |
 | `precombat_heal` | `value`: restored as combat begins; `max_percent`: at most this part of the maximum HP, plus the damage dealt as combat begins |
 | `disable_ally_skills`, `disable_foe_skills_outside_combat` | `color`: only the foes of this color |
+| `disable_defensive_terrain`, `disable_support`, `disable_staff_full_damage` | for both units in this combat; the last one for foe only |
 | `dodge` | `percent_of` (`stat_difference`) |
 
 **Map**
@@ -292,7 +311,10 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `pass` | |
 | `canto` | `kind`, `value` |
 | `bonuses_to_penalties` | `target`: its bonuses become penalties |
-| `copy_bonuses` | `from` (`unit`, or `map`: every other unit), `target`: gets their Bonus effects, without the stats |
+| `copy_bonuses` | `from` (`unit`, `foe_with_most`, or `map`: every other unit), `target`: gets their Bonus effects, without the stats |
+| `copy_penalties` | `from` (`unit`), `target`: gets its Penalty effects |
+| `protect_action` | `target`: the skills of the foe cannot end its action |
+| `canto_refresh` | unit can use Sing or Dance with Canto |
 | `remove_status` | `status`, `target`: neutralizes this status |
 | `protect_bonuses` | `target`: its bonuses cannot be neutralized at the start of a phase or by a Duo Skill |
 | `end_action` | `target` (none: unit) |
@@ -401,6 +423,7 @@ Nodes of a formula, besides numbers:
 | Node | Fields | Text |
 | --- | --- | --- |
 | `sum`, `product`, `greatest` | list of nodes | `+`, `-` (a product by -1), `×`, the greater of |
+| `least` | list of nodes | the lesser of |
 | `percent` | `term` | 20% of … |
 | `variable` | | X, Y, Z |
 | `stat` | `of`, `at` (`start_of_combat`, `current`) | unit's Spd at start of combat |
@@ -411,6 +434,8 @@ Nodes of a formula, besides numbers:
 | `each` | `of` (`changed`: whose stats change) or `among` | current bonus on each of unit's stats |
 | `spaces_moved` | `unit`, `initiator` | number of spaces from start position to end position of … |
 | `max_cooldown`, `cooldown` | who | unit's max Special cooldown count value |
+| `damage_reduced` | `special` | damage reduced by the Special which has just triggered |
+| `combats` | `phase` | number of combats of all units this phase, before this one |
 | `great_talent` | list of stats, or `each` (the stat being changed); `of` or `among` | Atk 【Great Talent】 of unit |
 | `distance` | `foe` | distance from unit to foe |
 | `dragonflowers` | who | number of times unit has been enhanced using Dragonflowers |

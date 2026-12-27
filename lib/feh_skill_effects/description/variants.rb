@@ -141,7 +141,7 @@ module FehSkillEffects
         [/,"(?= ?【)/, '",'],
         [/at that time(?=\.)/, 'at this time'],
         [/(?<=damage),? (?<note>including when dealing damage with a Special triggered before combat)(?=\.)/, ' (\k<note>)'],
-        [/including when taking damage from a Special triggered before combat/, 'including area-of-effect Specials'],
+        [/including when taking damage (?:from|with) a Special triggered before combat/, 'including area-of-effect Specials'],
         [/(?<=before unit's first attack) and before each of unit's follow-up attacks/, " and grants Special cooldown count-1 to unit before each of unit's follow-up attacks"],
         [/when unit's Special is triggered during a follow-up attack, prevents foe's Specials that are triggered by unit's attack/,
          "when unit's Special triggers, prevents foe's Specials that are triggered by unit's follow-up attack",],
