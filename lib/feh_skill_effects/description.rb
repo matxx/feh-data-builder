@@ -171,8 +171,8 @@ module FehSkillEffects
 
     def paragraph(text)
       wordings = [
-        Idioms, Restatements, Rewordings, Variants, Uniques, Phrasings, Styles, Assists, AfterCombat, Savior, Partners,
-        Engage, Duo, Cadenza, Lists, Groups,
+        Expressions, Idioms, Restatements, Rewordings, Variants, Uniques, Phrasings, Styles, Assists, AfterCombat,
+        Savior, Partners, Engage, Duo, Cadenza, Lists, Groups,
       ]
       text = wordings.reduce(text) { |result, wording| wording.normalize(result) }
       text = text.gsub(DISADVANTAGE, '. ').gsub('. if unit has weapon', '. If unit has weapon')
@@ -219,10 +219,21 @@ module FehSkillEffects
 
     # `once per combat`, at the end of a sentence, is about its last clause only
     def own_notes(node, notes)
-      last, all = notes.partition { |note| node['also'] && note['text']&.match?(ONCE_PER_COMBAT) }
+      last, all = notes.partition { |note| of_last_clause?(node, note) }
       node['notes'] = all if all.any?
       (node['also'].last['notes'] ||= []).concat(last) if last.any?
     end
+
+    # and so is `once per turn`, when that clause is the only one to give another action
+    def of_last_clause?(node, note)
+      return false unless node['also']
+      return true if note['text']&.match?(ONCE_PER_COMBAT)
+
+      note['text']&.casecmp?('once per turn') && another_action?(node['also'].last) &&
+        [node, *node['also'][...-1]].none? { |clause| another_action?(clause) }
+    end
+
+    def another_action?(clause) = clause['effects']&.any? { |effect| effect['type'] == 'another_action' }
 
     # `Allies within 2 spaces gain: "<sentences>"`: a skill given to other units
     GAIN = /\A(?<target>[A-Z][^:"]+?) gains?: "(?<skill>.+)"\z/

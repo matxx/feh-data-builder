@@ -36,12 +36,6 @@ RSpec.describe FehSkillEffects::Description do
     expect(effects(text).first['target']).to eq('who' => 'foes', 'canto_within' => 4)
   end
 
-  it 'adds only the difference of `40% instead of 20%`' do
-    text = "Boosts damage by 20% of foe's Atk when Special triggers. If in combat against a dragon foe or beast foe, " \
-           'boosts damage by 40% instead of 20%.'
-    expect(effects(text).map { |node| node['value']['formula']['percent'] }).to eq([20, 20])
-  end
-
   it 'reads everything Chaos disables for both units' do
     text = 'Disables the following effects for both unit and target during combat: defensive terrain effects, ' \
            'support effects, guaranteed follow-ups, effects that prevent follow-ups, effects that prevent ' \

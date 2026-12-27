@@ -168,8 +168,6 @@ module FehSkillEffects
         [/Disables foe's skills that (?<a>"calculate damage using the lower of foe's Def or Res") and (?<b>"calculate damage from staff like other weapons)\."/,
          "Disables foe's skills that \\k<a> during combat. Disables foe's skills that \\k<b>\" during combat.",],
         [/restores X% of unit's max HP to unit \(/, "restores X% of unit's maximum HP ("],
-        [/Boosts damage by 25% of unit's Atk\.(?<gap>\s+)If in combat against a dragon foe or beast foe, boosts damage by 50% instead of 25%/,
-         "Boosts damage by 25% of unit's Atk.\\k<gap>If in combat against a dragon foe or beast foe, boosts damage by 25% of unit's Atk",],
         [/After Special triggers, unit's next attack deals damage = total damage reduced \([^)]*\)(?! and)/, "Unit's next attack after its Special deals damage = damage reduced by that Special"],
         [/Calculates each stat bonus and penalty independently/, 'Calculates each stat bonus independently'],
         [/If unit's HP ≥ 25%, when (?<names>[^.]+?) triggers, calculates/i, "If unit's HP ≥ 25%, when Special triggers, if unit's Special is \\k<names>, calculates"],

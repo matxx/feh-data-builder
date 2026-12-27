@@ -136,6 +136,7 @@ A tree of `all`, `any`, `not`, and atoms:
 | `any_ally_hp` | `op`, `value` | an ally's HP ≤ 80%; `that_ally` is then this ally |
 | `stat_sum_compare` | `who`, `stats`, `op`, `other`, `other_stats`, `plus` | unit's Def+Res ≥ foe's Def+Res |
 | `near_terrain` | `who` (`unit`, `unit_or_foe`), `within`, `terrain` (`vein`, `difficult`, `defensive`, `impassable`) | any space within 2 spaces of unit has a Divine Vein effect applied or counts as difficult terrain |
+| `near_structure` | `who`, `within` | unit is within 2 spaces of a structure that a foe can destroy |
 | `on_vein` | `who`, `vein`, `by` (`unit`: applied by its team), `negated` | unit is in a space where a Divine Vein effect is applied |
 | `no_vein` | `veins` | there is no 【Divine Vein (Ice)】 currently applied by unit or allies |
 | `entered_combat_this_turn` | `who`, `negated` | unit has already entered combat during the current turn |
@@ -227,6 +228,9 @@ damage reductions count as those of a Special. A Value with `treated_as` (`if`, 
 | (any area) | `lowest`, `splash` | the foes with the lowest Spd and the foes within 2 spaces of them |
 | (any area) | `other_than` (weapons or movement types) | allies other than dragon or beast allies |
 | (any area) | `total_bonuses`, `special_ready` | whose bonuses add up to at least this; whose Special is ready |
+| (any area) | `lowest` with `first_with` | the ally with the lowest HP, among those with a Penalty when there are some |
+| (any area) | `mythic` | Mythic Hero allies |
+| `target_ally` with `without_ranged_cavalry` | | target ally other than cavalry with Range = 2 |
 | (any area) | `stat_penalties` | foes with a stat penalty |
 | (any area) | `attack_special`, `cooldown_up_to` | foes whose attack can trigger their Special, with a cooldown count ≤ n |
 | (any area) | `highest` with `splash` | the foes with the highest Atk, and those within n spaces of them |

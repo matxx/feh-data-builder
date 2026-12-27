@@ -324,9 +324,6 @@ module FehSkillEffects
          ->(m) { Formula.among({ 'statuses' => 'bonus' }, m[:area]) },],
       ].freeze
 
-      # `Boosts damage by 20% of foe's Atk when Special triggers. If in combat against a dragon ..., boosts damage by 40% instead of 20%`
-      INSTEAD = /(?<boost>Boosts damage by )(?<a>\d+)%(?<of> of foe's Atk)(?<when> when Special triggers)?\.(?<gap>\s+)If in combat against a dragon foe or beast foe, boosts damage by (?<b>\d+)% instead of \k<a>%/
-
       # `Grants Atk/Spd/Def/Res+4 and "reduces damage from foe's attacks by X%" (...) to allies within 2 spaces of unit`: X is
       # about the unit which has the skill
       SHARED_GUARD = /Grants (?<stats>#{STATS}\+\d+) and "(?<guard>reduces damage from foe's attacks by X%)" \(if unit's HP = 100% at start of combat, X = unit's HP value at start of combat; if not, X = 50% of unit's HP value at start of combat; max (?<max>\d+); (?<note>[^)]+)\) to (?<who>allies within \d spaces of unit) during their combat, and also, if the damage reduction effect of this skill is triggered, deals (?<n>\d) damage to unit after combat \([^)]*\)/o
@@ -343,7 +340,6 @@ module FehSkillEffects
 
       # what the methods of this module write again
       SENTENCES = {
-        INSTEAD => :instead,
         SHARED_GUARD => :shared_guard,
         BY_COUNT => :by_count,
         BY_TURN => :by_turn,
@@ -362,13 +358,6 @@ module FehSkillEffects
 
       def harvest(percent, times, who)
         "#{percent}% of #{who}'s max HP + #{who}'s Def advantage × #{times}"
-      end
-
-      # the second one is added to the first one
-      def instead(match)
-        more = match[:b].to_i - match[:a].to_i
-        "#{match[:boost]}#{match[:a]}%#{match[:of]}#{match[:when]}.#{match[:gap]}If in combat against a dragon foe or beast foe, " \
-          "boosts damage by #{more}%#{match[:of]}"
       end
 
       def shared_guard(match)
