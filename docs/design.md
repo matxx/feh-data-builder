@@ -188,6 +188,8 @@ A tree of `all`, `any`, `not`, and atoms:
 | `allies_defeated` | `op`, `value` | at least one ally has been defeated |
 | `entered_combat_this_phase` | `who`, `negated` | unit has not entered combat during the current phase |
 | `near_ally` with `other_than` | | an ally other than dragon or beast allies |
+| `has_effective` | `who`, `against`, `negated` | foe does not have "effective against dragons" |
+| `aether_raids_attack` | `season` (none: any) | deployed in Aether Raids offense during Light season |
 
 A clause or an effect with `except` (a condition) is not executed when this one is met: "excluding when unit's Savior
 effect triggers". `only_if` is one more condition, read in a note: "triggers only when unit's Range = 1". `as_special`: the
@@ -233,6 +235,7 @@ damage reductions count as those of a Special. A Value with `treated_as` (`if`, 
 | `target_ally` with `without_ranged_cavalry` | | target ally other than cavalry with Range = 2 |
 | (any area) | `stat_penalties` | foes with a stat penalty |
 | (any area) | `attack_special`, `cooldown_up_to` | foes whose attack can trigger their Special, with a cooldown count ≤ n |
+| (any area) | `alone` | foes who are not adjacent to another foe |
 | (any area) | `highest` with `splash` | the foes with the highest Atk, and those within n spaces of them |
 | `owner` | | the unit which has the skill, in an effect on its allies |
 | `foes` with `special_area` | | foes within range of unit's Special |
@@ -328,6 +331,7 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `warp_to_foe` | `at` this distance of a foe itself within `foe_within`, or of those which have entered combat (`only: "fought"`): the nearest of these spaces |
 | `canto_guidance` | `within`, `ally_within`, `status`: with Canto, allies with this status go near unit, even further than their Canto |
 | `status_uses` | `status`, `times`: what this status of the foes gives can be used so many times per turn |
+| `turn_limit` | `value`: turns added to the limit of the map |
 | `warp_unobstructed` | the warps of unit ignore the skills which prevent them |
 | `obstruct` | `who`, `within`, `range` (only foes with this Range) |
 | `prevent_warp` | `within`, `range` |
