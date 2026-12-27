@@ -175,7 +175,7 @@ module FehSkillEffects
         [/(?<=Rally Assist skill is used by unit, )(?<rest>[^.]+?), and afterward, once per turn, grants unit another action/,
          '\k<rest>. If a Rally Assist skill is used by unit, grants another action to unit (once per turn)',],
         [/Disables skills of all other foes and allies during combat, excluding unit and target/, 'Disables all ally skills during combat. Disables skills of all foes excluding foe in combat during combat'],
-        [/Disables the following effects for both unit and target during combat: defensive terrain effects, support effects, guaranteed follow-ups, effects that prevent follow-ups, effects that prevent counterattacks, and effects that change attack priority/,
+        [/Disables the following effects for both unit and target during combat:\s+defensive terrain effects, support effects, guaranteed follow-ups, effects that prevent follow-ups, effects that prevent counterattacks, and effects that change attack priority/,
          "Disables defensive terrain during combat. Disables support effects during combat. Neutralizes effects that guarantee unit's and foe's follow-up attacks during combat. " \
          "Neutralizes effects that prevent unit's and foe's follow-up attacks during combat. Neutralizes effects that prevent unit's and foe's counterattacks during combat. " \
          "Disables unit's and foe's skills that change attack priority during combat",],

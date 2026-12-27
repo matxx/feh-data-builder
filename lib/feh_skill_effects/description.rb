@@ -154,7 +154,7 @@ module FehSkillEffects
         'body' => segments[:body].map { |paragraph| paragraph(paragraph) },
         'glossary' => segments[:glossary].to_h { |term, text| [term, definition(term, text)] },
       }
-      Cadenza.call(NoteData.call(Those.call(Typing.call(parsed))))
+      Cadenza.call(NoteData.call(Those.call(Typing.call(Scopes.call(parsed)))))
     end
 
     def definition(term, text)
@@ -171,8 +171,8 @@ module FehSkillEffects
 
     def paragraph(text)
       wordings = [
-        Rewordings, Variants, Uniques, Phrasings, Styles, Assists, AfterCombat, Savior, Partners, Engage, Duo, Cadenza,
-        Lists, Groups,
+        Restatements, Rewordings, Variants, Uniques, Phrasings, Styles, Assists, AfterCombat, Savior, Partners, Engage,
+        Duo, Cadenza, Lists, Groups,
       ]
       text = wordings.reduce(text) { |result, wording| wording.normalize(result) }
       text = text.gsub(DISADVANTAGE, '. ').gsub('. if unit has weapon', '. If unit has weapon')

@@ -17,6 +17,7 @@ Metrics/AbcSize:
     - 'lib/feh_skill_effects/description.rb'
     - 'lib/feh_skill_effects/description/note_data.rb'
     - 'lib/feh_skill_effects/description/renderer.rb'
+    - 'lib/feh_skill_effects/description/restatements.rb'
     - 'lib/feh_skill_effects/description/targets.rb'
     - 'lib/feh_skill_effects/description/text.rb'
     - 'lib/feh_skill_effects/description/values.rb'
@@ -55,6 +56,7 @@ Metrics/ModuleLength:
     - 'lib/feh_skill_effects/description/targets.rb'
     - 'lib/feh_skill_effects/description/rewordings.rb'
     - 'lib/feh_skill_effects/description/variants.rb'
+    - 'lib/feh_skill_effects/description/restatements.rb'
 
 # Configuration parameters: AllowedMethods, AllowedPatterns, Max.
 Metrics/PerceivedComplexity:
@@ -74,6 +76,7 @@ RSpec/SpecFilePathFormat:
     - 'spec/feh_skill_effects/description/recent_spec.rb'
     - 'spec/feh_skill_effects/description/rewordings_spec.rb'
     - 'spec/feh_skill_effects/description/variants_spec.rb'
+    - 'spec/feh_skill_effects/description/restatements_spec.rb'
 
 # Configuration parameters: Max.
 RSpec/MultipleExpectations:

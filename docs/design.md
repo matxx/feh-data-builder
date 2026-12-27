@@ -178,6 +178,11 @@ A tree of `all`, `any`, `not`, and atoms:
 | `first_combat_of_turn` with `negated` | | it is neither the first combat initiated by unit nor the first one initiated by foe |
 | `near_ally` with `square` or `status` | | an ally within 5 rows and 5 columns; an ally with this effect |
 | `hp_percent` with `who: "owner"` | `at` | HP of the unit which has the skill, for an effect on its allies |
+| `penalties_neutralized` | `who`, `stats`, `negated` | no effect neutralizes penalties to foe's Atk |
+| `cooldown` | `who`, `op`, `value` | foe's Special cooldown count ≤ 1 |
+| `spaces_moved` with `who: "initiator"` | `op`, `value` | number of spaces from start position to end position of whoever initiated combat ≥ 2 |
+| `first_special` | `who`, `negated` | the first time Special triggers during the current combat (`negated`: the second or subsequent times) |
+| `special_named` | `who`, `names` | unit's Special is Glowing Ember, Bonfire, or Ignis |
 
 A clause or an effect with `except` (a condition) is not executed when this one is met: "excluding when unit's Savior
 effect triggers". `only_if` is one more condition, read in a note: "triggers only when unit's Range = 1". `as_special`: the
@@ -214,6 +219,10 @@ damage reductions count as those of a Special. A Value with `treated_as` (`if`, 
 | (any area) | `savior_skill` | foes equipped with a skill that can trigger Savior |
 | (any area) | `or.support_pair` | also allies in a support-partner pair |
 | `foes` with `canto_within` | | foes that trigger Canto within n spaces of unit |
+| (any area) | `most_damaged` | the ally that has been dealt the most damage |
+| (any area) | `stat_penalties` | foes with a stat penalty |
+| (any area) | `attack_special`, `cooldown_up_to` | foes whose attack can trigger their Special, with a cooldown count ≤ n |
+| (any area) | `highest` with `splash` | the foes with the highest Atk, and those within n spaces of them |
 | `owner` | | the unit which has the skill, in an effect on its allies |
 | `foes` with `special_area` | | foes within range of unit's Special |
 | `combat_target` | | in a group of foes: the unit in combat with this foe |
@@ -247,6 +256,7 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `special_reduction_uses` | `times`: the damage reductions of the Special which work once per combat work this often (a number or `unlimited`) |
 | `next_attack_damage` | `value`, `ignores_reduction`: for the next attack of unit after its Special triggered on an attack of the foe |
 | `special_block` | `value`: the damage-reducing Special of unit reduces this much more |
+| `next_attack_damage`, `damage_reduction` with `after: "own_special"` | for the next attack of unit (of foe) after unit's own Special |
 | `special_twice` | `value`: this Special triggers twice, then reduces this much more |
 | `weaken_own_reduction` | `percent`: this part of unit's own non-Special reductions is lost |
 | `prevent_special_on_hit` | `strikes` (none: all): the attack which triggers unit's Special prevents the foe's |
@@ -276,6 +286,7 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `full_potent_follow` | a Potent Follow which triggers is raised to 100% |
 | `cooldown_count` | `value`, `before`: an attack, or "each of unit's attacks" |
 | `cooldown_count` with `after: "first_special"` | `value`: after the first Special of unit in the combat |
+| `cooldown_count` with `after: "first_special"` and `uses_per: "turn"` | the same, once per turn |
 | `special_charge` | `value`, `per` (`attack`, `foe_attack`), `who` |
 | `special_charge_inhibit` | `value` |
 | `effective` | `against` |
@@ -294,6 +305,7 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `status` | `status` (keyword id: Guard, Exposure, Null Follow-Up…), `who`, `scope` |
 | `movement` | `value` |
 | `warp` | `within` of an ally, itself within `ally_within` and of `move` type; `of: "support_partner"`: only this ally, or one with the status `or_status`; `after` (`combat`, `assist`): only an ally which did one of them this turn; `of: "space"`: around the spaces within `space_within` with one of `space_with` (`ally`, `vein`, `defensive`, `difficult`) |
+| `warp` with `ally_hp` (`op`, `value`) | only near an ally with HP ≤ n% |
 | `guidance` | allies (of `move` type) within `ally_within` (none: anywhere) can move to a space `within` of unit |
 | `move_away` | `who`, `value`: moved away from the other fighter after combat |
 | `follow` | foe takes the space unit leaves with the `move_away` of the same clause |
@@ -312,6 +324,8 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `canto` | `kind`, `value` |
 | `bonuses_to_penalties` | `target`: its bonuses become penalties |
 | `copy_bonuses` | `from` (`unit`, `foe_with_most`, or `map`: every other unit), `target`: gets their Bonus effects, without the stats |
+| `copy_bonuses` with `with_stats`, `without` | also the stat bonuses; the names of the effects which are not given |
+| `inflict_highest` | `value`, `count`, `atk_handicap`, `target`: penalty on the `count` highest stats of each target, Atk compared with `atk_handicap` less |
 | `copy_penalties` | `from` (`unit`), `target`: gets its Penalty effects |
 | `protect_action` | `target`: the skills of the foe cannot end its action |
 | `canto_refresh` | unit can use Sing or Dance with Canto |
@@ -480,3 +494,9 @@ Two numbers measure the progress:
 
 At the time of writing: 74.8% of the 12,379 distinct sentences; 6,219 of the 10,152 skills fully understood; 91.8% of
 the numbers read in the text are found in the records.
+
+Formulas also have `{ "level": "unit" }`, `{ "stats_reached": [<stats>], "plus": 5 }` (the number of unit's stats at most
+5 below those of the foe) and `{ "greatest": [{ "each": "bonus", "of": "unit" }, ...] }`, compared stat by stat.
+
+"The following effects will occur based on …: if ≥ 1, …; if ≥ 4, …" becomes one sentence per tier, each with the
+conditions of the whole. A clause `after_combat` keeps `scope: "combat"` on its effects which only exist during combat.
