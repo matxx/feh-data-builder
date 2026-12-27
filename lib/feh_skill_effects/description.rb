@@ -22,7 +22,10 @@ module FehSkillEffects
       PLAYER_PHASE => 'after_start_of_turn',
       'After start-of-turn effects trigger on enemy phase' => 'after_start_of_enemy_phase',
       "After start-of-turn skills trigger on unit's player phase" => 'after_start_of_turn',
+      'After start-of-turn skills trigger, also on turn 1 of enemy phase if defending in Aether Raids' =>
+        'after_start_of_turn_or_raid_defense',
       'After start-of-turn skills trigger' => 'after_start_of_turn',
+      "After any combat of unit's team" => 'after_team_combat',
       'At start of turn, at start of enemy phase (except for in Summoner Duels), and after combat' =>
         'start_of_phase_and_after_combat',
       'At start of turn, and at start of enemy phase (except for in Summoner Duels)' => 'start_of_phase',
@@ -148,8 +151,6 @@ module FehSkillEffects
       'Does not trigger', 'Effect cannot be triggered', 'If unit uses Cadenza', "Unit's space before movement",
       'Unit cannot move, ', 'When a foe triggers both', 'Using this skill has no effect', 'While unit lives',
       'While unit survives',
-      'While attacking in Aether Raids, if unit ends movement on a space with a',
-      'If defending in Aether Raids, after combat for unit or allies on the map, destroys',
     )}/
 
     module_function
@@ -179,8 +180,8 @@ module FehSkillEffects
 
     def paragraph(text)
       wordings = [
-        Remainders, OnMap, Synonyms, Equivalents, Paraphrases, Expressions, Idioms, Restatements, Rewordings, Variants,
-        Uniques, Phrasings,
+        Raids, Remainders, OnMap, Synonyms, Equivalents, Paraphrases, Expressions, Idioms, Restatements, Rewordings,
+        Variants, Uniques, Phrasings,
         Styles, Assists, AfterCombat, Savior, Partners, Engage, Duo, Cadenza, Refines, Lists, Groups,
       ]
       text = wordings.reduce(text) { |result, wording| wording.normalize(result) }

@@ -92,6 +92,8 @@ A sentence of the description is one clause, or several joined by "and also".
 | `per_attack` | per attack / when unit deals damage |
 | `after_combat` | After combat |
 | `after_start_of_turn`, `after_start_of_phase`, `after_start_of_enemy_phase` | After start-of-turn skills trigger |
+| `after_start_of_turn_or_raid_defense` | the same, and on turn 1 of enemy phase when defending in Aether Raids |
+| `after_team_combat` | after any combat of the team of the unit, even when the unit is defeated in it |
 | `ally_defeated`, `foe_defeated` | After an ally is defeated in a combat initiated by a foe; after unit or an ally defeats a foe in a combat they initiate |
 | `ally_acts` | After an ally takes its action; `target_ally` is this ally |
 | `after_ally_combat` | After ally's combat; `that_ally` is this ally |
@@ -199,7 +201,8 @@ A tree of `all`, `any`, `not`, and atoms:
 | `near_ally` with `other_than` | | an ally other than dragon or beast allies |
 | `has_effective` | `who`, `against`, `negated` | foe does not have "effective against dragons" |
 | `aether_raids_attack` | `season` (none: any) | deployed in Aether Raids offense during Light season |
-| `aether_raids_defense` with `season` | | defending in Aether Raids during Anima season |
+| `aether_raids_defense` | `season` or `seasons` (none: any), `negated` | defending in Aether Raids during Dark or Chaos season |
+| `near_trap` | `who`, `within` | unit is within 2 spaces of a trap in Aether Raids, whatever its state |
 | `rally_bonus_active` with `negated` | `who` | a bonus granted by a skill like Rally or Hone is not active on foe |
 | `player_controlled` | `who` | when under player's control |
 | `survived` with `special` | `who` | unit was saved by this Special (Miracle) during this combat |
@@ -374,6 +377,8 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `weakness` | `who`, `weapons`: blue tomes are effective against unit; or `against`: skills "effective against dragons" are |
 | `cancel_affinity` | `who`, `reverse`: the weapon-triangle boosts granted by the skills of this side do nothing, or the opposite. `neutralize` `triangle_adept` is for both units |
 | `destroy_structure` | `structure`: a name, `nearest offensive` or `offensive in same column` |
+| `disarm_trap` | `traps` (`Bolt`, `Heavy`), `max_level` (none: any): when the unit ends its movement on one |
+| `reduce_trap_condition` | `trap` (`Hex`), `hp`: less HP needed to stay free, `stacks` with the other skills |
 | `warp_unobstructed` | the warps of unit ignore the skills which prevent them |
 | `obstruct` | `who`, `within`, `range` (only foes with this Range) |
 | `prevent_warp` | `within`, `range` |

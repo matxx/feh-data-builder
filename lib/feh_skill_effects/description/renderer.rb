@@ -31,6 +31,9 @@ module FehSkillEffects
         'after_start_of_phase' => 'after start-of-turn effects (player/enemy phase)',
         'after_action_or_raid_defense' => 'after action (or start of enemy phase in Aether Raids defense)',
         'after_action_and_canto' => 'after action and after Canto',
+        'after_team_combat' => "after any combat of unit's team",
+        'after_start_of_turn_or_raid_defense' =>
+          'after start-of-turn effects (or turn 1 of enemy phase in Aether Raids defense)',
         'after_start_of_enemy_phase' => 'after start-of-turn effects (enemy phase)',
       }.freeze
       ASSIST_MOVES = {

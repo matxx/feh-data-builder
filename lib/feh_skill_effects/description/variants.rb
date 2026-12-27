@@ -57,8 +57,6 @@ module FehSkillEffects
          'If unit entered combat on the current turn or unit used an Assist skill on the current turn, allies can move to any space',],
         [/If (?<stall>【Stall】 ?is active on unit) after start-of-turn skills trigger, neutralizes "unit can move 1 extra space" on unit/,
          'After start-of-turn skills trigger, if \k<stall>, neutralizes 【Mobility increased】 on unit',],
-        [/If defending in Aether Raids during (?:Dark|Light|Astra|Anima) or Chaos season, after combat for unit or allies on the map, (?=destroys)/,
-         'After combat, if defending in Aether Raids, ',],
         [/After foes' start-of-turn skills trigger, (?=if unit is within)/, 'After start-of-turn effects trigger on enemy phase, '],
         [/(?<=if unit's Special triggered) and unit survives/, ''],
         [/If unit initiates combat and (?<alone>number of allies adjacent to unit ≤ \d) after combat, grants another action/,
@@ -74,8 +72,6 @@ module FehSkillEffects
          'If unit is within \k<n> spaces of useful terrain or an ally, and if unit initiates combat, unit attacks twice during combat.',],
         [/if there is a space within (?<n>\d) spaces of unit that meets? any of the above conditions/,
          'if unit is within \k<n> spaces of useful terrain or an ally',],
-        [/If unit is within (?<n>\d) spaces of a trap in Aether Raids, allies on the map can move to a space/,
-         'If defending in Aether Raids, allies can move to any space',],
       ].freeze
 
       # --- the units concerned

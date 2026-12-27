@@ -41,7 +41,7 @@ module FehSkillEffects
          ->(m) { { 'greatest' => [m[:of], m[:other]].map { |who| stat(who, m[:b], start: m[:start]) } } },],
         [/\Adistance from unit to foe\z/, ->(_) { { 'distance' => 'foe' } }],
         # the stats compared by the condition of the clause
-        [/\Adifference between stats\z/, ->(_) { { 'difference' => 'compared' } }],
+        [/\Adifference between stats(?<start>#{START})?\z/o, ->(m) { { 'difference' => 'compared', 'at' => m[:start] && 'start_of_combat' }.compact }],
         # nothing when the foe has more: `if unit's Spd < foe's Spd, treats Spd difference as 0`
         [/\Aunit's (?<stat>#{STAT}) advantage\z/o, ->(m) { { 'difference' => Vocabulary.stats(m[:stat]).first, 'min' => 0 } }],
         [/\Adifference between (?<stat>#{STAT}) stats of combat target\z/o,

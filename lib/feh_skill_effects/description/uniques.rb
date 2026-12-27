@@ -129,8 +129,6 @@ module FehSkillEffects
         [/(?<=inflicts )"after start-of-turn skills trigger, action ends immediately" (?<note>\([^()]+\)), (?<rest>[^.]+? on foes with the highest \w+ within \d+ spaces of target foe) \(excluding target\) through their next actions/,
          '"after start-of-turn skills trigger, action ends immediately", \k<rest> through their next actions \k<note>',],
         [/If defending in Aether Raids, at the start of enemy phase, (?=grants)/, 'At start of enemy phase, if defending in Aether Raids, '],
-        [/If not defending in Aether Raids, at the start of enemy phase, if there is only one ally \(excluding unit\) with the highest (?<stat>\w+) among allies closest to foes, grants ?(?<status>#{KEYWORD}) ?to that ally/o,
-         'At start of enemy phase, grants \k<status> to the one ally with the highest \k<stat> among allies closest to foes',],
         [/(?<= to )(?=target allies within \d+ spaces of unit (?:\([^()]*\) )?\(if support partner other than cavalry)/, 'certain '],
         [/For target, unit, and Pair Up cohorts \(if any\), grants (?<stats>#{STATS}\+\d+), (?<status>#{KEYWORD}), and ?(?<style>#{KEYWORD}) ?for 1 turn \(\k<style> ?is granted to target ally and Pair Up cohort \(if any\) only when target ally's and Pair Up cohort's Range = 1\), and also, grants (?<count>Special cooldown count-\d+)/o,
          'Grants \k<stats> and \k<status> to unit and target ally for 1 turn. Grants \k<style> to unit for 1 turn. ' \
@@ -242,7 +240,17 @@ module FehSkillEffects
       def future(match)
         foes = "closest foes in cardinal directions without #{match[:without]} and with Res ≤ unit's Res+5 - distance × 3"
         "After start-of-turn effects trigger on enemy phase, ends the action of #{foes} immediately and " \
-          "inflicts #{match[:statuses]} on #{foes} through their next actions#{" (#{match[:raid]})" if match[:raid]}"
+          "inflicts #{match[:statuses]} on #{foes} through their next actions#{raid_future(match)}"
+      end
+
+      # `or if it is turns 1 through 3 and unit is defending in Aether Raids during Anima season`: whatever their Res
+      def raid_future(match)
+        raid = /turns 1 through (?<n>\d) and unit is (?<defense>defending in Aether Raids during \w+ season)/.match(match[:raid].to_s)
+        return unless raid
+
+        foes = 'closest foes in cardinal directions'
+        ". After start-of-turn effects trigger on enemy phase, if it is turn #{raid[:n]} or earlier, and if #{raid[:defense]}, " \
+          "ends the action of #{foes} immediately and inflicts #{match[:statuses]} on #{foes} through their next actions"
       end
 
       # one sentence for each stat

@@ -45,8 +45,8 @@ module FehSkillEffects
         [/\ANeutralizes (?<move>armored|cavalry) foes' bonuses/, "If foe is \\k<move>, neutralizes foe's bonuses"],
         [/(?<=if )a foe is within 3 columns or 3 rows/, 'any foe is within 3 rows or 3 columns'],
         [/(?<=any foes within 1) space of those foes/, ' spaces of those foes'],
-        [/At start of enemy phase, if there is only one ally with (?=the highest \w+ among allies closest to foes)/,
-         'If not defending in Aether Raids, at the start of enemy phase, if there is only one ally (excluding unit) with ',],
+        [/At start of enemy phase, if there is only one ally with the highest (?<stat>\w+) among allies closest to foes, grants ?(?<status>#{KEYWORD}) ?to that ally/o,
+         'At start of enemy phase, grants \k<status> to the one ally with the highest \k<stat> among allies closest to foes',],
         [/During unit's first combat in player phase or enemy phase, (?=inflicts)/, "If it is unit's first combat initiated by unit or first combat initiated by foe that turn, "],
         [/If unit or ally initiates combat against a foe within (?<n>\d) spaces of unit, inflicts (?<stats>#{STATS}-\d+) on that foe during combat/o,
          'For foes within \\k<n> spaces of unit, if foe does not initiate combat, inflicts \\k<stats> on foe during combat',],
@@ -211,8 +211,10 @@ module FehSkillEffects
 
       module_function
 
-      def normalize(text)
-        WORDINGS.reduce(text) do |result, (from, to)|
+      def normalize(text) = rewrite(text, WORDINGS)
+
+      def rewrite(text, wordings)
+        wordings.reduce(text) do |result, (from, to)|
           to.is_a?(Proc) ? result.gsub(from) { to.call(::Regexp.last_match) } : result.gsub(from, to)
         end
       end

@@ -146,7 +146,7 @@ module FehSkillEffects
       GRAMMAR = [
         *Statuses::EFFECTS,
         *OnMap::EFFECTS,
-        *Remainders::EFFECTS, *Refines::EFFECTS,
+        *Raids::EFFECTS, *Remainders::EFFECTS, *Refines::EFFECTS,
         *Synonyms::EFFECT_GRAMMAR,
         *Equivalents::EFFECT_GRAMMAR,
         *Paraphrases::EFFECT_GRAMMAR,
