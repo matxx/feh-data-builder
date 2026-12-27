@@ -82,6 +82,7 @@ A sentence of the description is one clause, or several joined by "and also".
 | `turn_start` | At start of turn |
 | `turn_start_odd`, `turn_start_even`, `turn_start_n` | At start of odd/even turns, of turn 1 |
 | `enemy_phase_start` | At start of enemy phase |
+| `start_of_phase_and_after_action` | At start of player phase or enemy phase, and after unit acts (if Canto triggers, after Canto) |
 | `start_of_phase_and_after_combat` | At start of player phase or enemy phase, and after combat |
 | `start_of_turn_3_onward` | At start of turn 3 and all later turns |
 | `after_action` | after unit acts (if Canto triggers, after Canto) |
@@ -223,6 +224,9 @@ damage reductions count as those of a Special. A Value with `treated_as` (`if`, 
 | `partner_or_ally` | `within`, `rows`, `include`, `otherwise` (`highest`, `at`, `within`, `only_one`; empty: any ally) | certain target ally: support partner if it is on the team, otherwise the ally with the highest Def |
 | `and` | `items` | unit and target |
 | (any area) | `square`, `rows`, `columns` | within 5 rows and 5 columns centered on unit; within 3 rows or 3 columns |
+| (any area) | `rectangle` (`rows`, `columns`) | within 5 rows and 3 columns centered on unit: both limits together |
+| (any area) | `or_partner` with `weapons` | support partner, magic, or staff allies |
+| (any area) | `refresher` | a beast ally that can equip Sing or Dance |
 | (any area) | `move`, `status` | infantry allies (a name or a list of names), allies with 【Bonded】 |
 | (any area) | `hp` (`op`, `value`: a percentage) | allies on map with HP ≥ 50% |
 | (any area) | `closest_to_foes`, `acted_this_turn` | allies with the fewest spaces to a foe; allies which have already acted |
@@ -370,7 +374,7 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `protect_bonuses` | `target`: its bonuses cannot be neutralized at the start of a phase or by a Duo Skill |
 | `end_action` | `target` (none: unit) |
 | `remove_vein` | `of`: the Divine Vein under unit |
-| `immune` | `statuses`, `target`: they cannot be inflicted |
+| `immune` | `statuses` (`Penalty`: all of them, stat penalties included), `target`: they cannot be inflicted |
 | `additional_bonus` | `value`, `max`, `target`: added to each bonus already there, after the start-of-turn skills |
 | `destroy_ice` | `rows`: the ice of the enemy team around unit is destroyed |
 | `disable_statuses` | `who`, `statuses`: these statuses stay on the unit and do nothing |
@@ -510,6 +514,7 @@ Nodes of a formula, besides numbers:
 | `turn` | | number of turns |
 | `max_hp` | who, `at` (`start_of_battle`) | foe's max HP |
 | `ally_advantage` | target | the highest value of the changed stat among these allies, minus unit's |
+| `ally_stat` | target | the changed stat of the nearest ally; the highest one of several |
 | `foes_defeated` | `phase` | number of foes defeated by unit's team on the current turn |
 | `status_types` | list of kinds | number of types of Bonus and Penalty effects active on both teams |
 

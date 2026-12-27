@@ -55,6 +55,8 @@ module FehSkillEffects
       'At start of turn 3 and all later turns' => 'start_of_turn_3_onward',
       'At start of turn' => 'start_of_turn',
       'At the start of turn' => 'start_of_turn',
+      'At start of player phase or enemy phase, and after unit acts (if Canto triggers, after Canto)' =>
+        'start_of_phase_and_after_action',
       'At start of player phase or enemy phase (except for in Summoner Duels)' => 'start_of_phase',
       'At start of player phase or enemy phase' => 'start_of_phase',
       'At start of player phase or, if defending in Aether Raids, at the start of turn 1 of enemy phase' =>
@@ -179,7 +181,7 @@ module FehSkillEffects
       wordings = [
         OnMap, Synonyms, Equivalents, Paraphrases, Expressions, Idioms, Restatements, Rewordings, Variants,
         Uniques, Phrasings,
-        Styles, Assists, AfterCombat, Savior, Partners, Engage, Duo, Cadenza, Lists, Groups,
+        Styles, Assists, AfterCombat, Savior, Partners, Engage, Duo, Cadenza, Refines, Lists, Groups,
       ]
       text = wordings.reduce(text) { |result, wording| wording.normalize(result) }
       text = text.gsub(DISADVANTAGE, '. ').gsub('. if unit has weapon', '. If unit has weapon')
@@ -411,7 +413,7 @@ module FehSkillEffects
       effect = split_condition(part).first ? clause(part) : Effects.parse(part)
       effect['notes'] = notes.map { |group| note(group) } if notes.any?
       scope = MOMENT_SCOPES.find { |kind| scopes.include?(kind) } || scopes.last
-      effect['duration'] = (scopes - [scope]).first if scopes.size > 1
+      effect['duration'] = (scopes - [scope]).first if scopes.uniq.size > 1
       [effect, scope]
     end
 

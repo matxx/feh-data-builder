@@ -18,7 +18,7 @@ module FehSkillEffects
       ONE = 'the one ally with the highest HP among allies'
       ONE_ALLY = /\A#{ONE}(?<titles> #{SAME_TITLES})?(?: or with the (?<status>[A-Z][^,]+?) effect)?(?: within (?<spaces>\d+) spaces of unit)?(?<acted> who have already acted)?(?<or_unit>, or unit without any)?\z/
 
-      SQUARE = '(?<rows>\d+) rows and \d+ columns centered on unit'
+      SQUARE = '(?<rows>\d+) rows and \k<rows> columns centered on unit'
       BAND = '(?<n>\d+) (?<axis>rows|columns) centered on unit'
       WEAPONS = '(?:bow|dagger|magic|staff|sword|lance|axe)'
       WEAPONS_OR_BEASTS = '(?:sword|lance|axe|bow|dagger|magic|staff|dragon|beast)'

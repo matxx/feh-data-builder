@@ -67,6 +67,8 @@ module FehSkillEffects
          lambda { |m|
            { 'greatest' => [parse("highest total #{m[:kind]} among unit and #{m[:area]}"), parse("total #{m[:kind]} on foe")] }
          },],
+        [/\Anearest ally's stat values\z/, ->(_) { { 'ally_stat' => { 'who' => 'nearest_ally' }, 'at' => 'start_of_combat' } }],
+        [/\Anumber of foes who have yet to finish their actions\z/, ->(_) { { 'count' => { 'who' => 'foes', 'map' => true, 'yet_to_act' => true } } }],
         # of the four stats, the bonuses received at this moment included
         [/\Ahighest bonus on target ally\z/, ->(_) { { 'highest' => 'bonus', 'of' => 'target_ally' } }],
         [/\Ahighest (?<kind>bonus|penalty) on each stat (?:between|among) (?<area>.+)\z/, ->(m) { among({ 'each' => m[:kind] }, m[:area]) }],
