@@ -25,6 +25,13 @@ module FehSkillEffects
       end
     end
 
+    # the ids of the skills with an empty description: they have no effect (a missing one says nothing about them)
+    def plain
+      messages = @assets.messages
+      records = @assets.skills.select { |skill| messages.fetch(skill['desc_id'], '').nil? }
+      records.map { |skill| skill['id_tag'] }
+    end
+
     private
 
     def entry(skill, text, parsed, base)

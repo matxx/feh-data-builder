@@ -27,7 +27,11 @@ Two programs consume the model:
 3. **Implement types, not skills.** The engine implements each effect type once. A new skill written with known
    phrases works without code.
 4. **Checked numbers.** Every number read in the text is looked up in the record; `check` counts the ones found.
-5. **Stable ids.** Types and fields are part of the contract with the engine: rename only with a schema version bump.
+5. **Published in any order.** The engine lists the types, fields and values it knows, and reports a sentence with
+   anything else instead of executing it: adding or renaming them is safe, the skill is only not executed until the
+   engine is updated. Two changes are not safe, because the engine cannot see them:
+   - never change the meaning of an existing type, field or value: give it another name;
+   - never change the shape of `skill-effects.min.json` itself (`definitions`, `effects`, `skills`): write a second file.
 
 ## Output
 

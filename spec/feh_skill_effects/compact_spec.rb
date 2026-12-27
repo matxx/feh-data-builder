@@ -16,4 +16,9 @@ RSpec.describe FehSkillEffects::Compact do
       'skills' => { 'SID_1' => 0, 'SID_2' => 0, 'SID_3' => 1 },
     )
   end
+
+  it 'tells the skills without any effect' do
+    compact = described_class.call(entries, %w[SID_4])
+    expect(compact['effects'][compact['skills']['SID_4']]).to eq('body' => [])
+  end
 end
