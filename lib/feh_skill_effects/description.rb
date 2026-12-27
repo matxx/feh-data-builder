@@ -43,6 +43,7 @@ module FehSkillEffects
       'After ally is defeated in combat initiated by foe' => 'ally_defeated',
       'After unit or ally defeats a foe in combat they initiate' => 'foe_defeated',
       'After ally acts' => 'ally_acts',
+      "After ally's combat" => 'after_ally_combat',
       'After unit acts' => 'after_action',
       'At start of every third turn' => 'start_of_every_third_turn',
       'At the start of every third turn' => 'start_of_every_third_turn',
@@ -176,7 +177,8 @@ module FehSkillEffects
 
     def paragraph(text)
       wordings = [
-        Synonyms, Equivalents, Paraphrases, Expressions, Idioms, Restatements, Rewordings, Variants, Uniques, Phrasings,
+        OnMap, Synonyms, Equivalents, Paraphrases, Expressions, Idioms, Restatements, Rewordings, Variants,
+        Uniques, Phrasings,
         Styles, Assists, AfterCombat, Savior, Partners, Engage, Duo, Cadenza, Lists, Groups,
       ]
       text = wordings.reduce(text) { |result, wording| wording.normalize(result) }

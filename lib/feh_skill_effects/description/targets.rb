@@ -20,6 +20,7 @@ module FehSkillEffects
         *Rewordings::TARGET_GRAMMAR,
         *Variants::TARGET_GRAMMAR,
         *Uniques::TARGETS,
+        *OnMap::TARGETS,
         *Partners::TARGETS,
         *Styles::TARGETS,
         *Duo::TARGETS,

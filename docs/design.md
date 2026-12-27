@@ -93,6 +93,7 @@ A sentence of the description is one clause, or several joined by "and also".
 | `after_start_of_turn`, `after_start_of_phase`, `after_start_of_enemy_phase` | After start-of-turn skills trigger |
 | `ally_defeated`, `foe_defeated` | After an ally is defeated in a combat initiated by a foe; after unit or an ally defeats a foe in a combat they initiate |
 | `ally_acts` | After an ally takes its action; `target_ally` is this ally |
+| `after_ally_combat` | After ally's combat; `that_ally` is this ally |
 | `assist_used` | If unit uses an Assist skill… |
 | `special_triggered` | when Special triggers |
 | `movement` | movement phase (Pass, Obstruct, warp) |
@@ -173,6 +174,9 @@ A tree of `all`, `any`, `not`, and atoms:
 | `engaged` | `who` | unit is engaged |
 | `special_cooldown_max` | `who`, `minus` | unit's Special cooldown count is at its maximum value - 1 |
 | `special_triggered_this_turn` | `who` | unit's Special triggered on the current turn |
+| `ally_initiates` | `within`, `or_partner` (wherever it is) or `status` | support partner or ally within 3 spaces of unit initiates combat |
+| `ally_fights` | `within` | an ally within 3 spaces of unit enters into combat |
+| `ally_on_map` | `status` or `entered_combat`, `include`, `negated` | allies with the 【Bonded】 effect active are on the map |
 | `area_special_triggered` | `who` | unit's area-of-effect Special triggered |
 | `can_counter` | `who` | foe can counter |
 | `target_exists` | `target`, `negated` | there is only one ally with the highest HP among … |
@@ -246,6 +250,7 @@ damage reductions count as those of a Special. A Value with `treated_as` (`if`, 
 | (any area) | `alone` | foes who are not adjacent to another foe |
 | (any area) | `without_target` | foes within n spaces, excluding target |
 | (any area) | `weapons` with `or_effective` | dragon allies and allies that have "effective against dragons" |
+| `nearest_foes` | `of: unit_and_target`, `splash`, `splash_savior_skill` | nearest foes to unit and to target ally, and foes within 2 spaces of them (only those with a Savior skill) |
 | (any area) | `highest` with `splash` | the foes with the highest Atk, and those within n spaces of them |
 | `owner` | | the unit which has the skill, in an effect on its allies |
 | `foes` with `special_area` | | foes within range of unit's Special |
@@ -355,6 +360,8 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `bonuses_to_penalties` | `target`: its bonuses become penalties |
 | `copy_bonuses` | `from` (`unit`, `foe_with_most`, or `map`: every other unit), `target`: gets their Bonus effects, without the stats |
 | `copy_bonuses` with `with_stats`, `without` | also the stat bonuses; the names of the effects which are not given |
+| `extended_status` | `status`, `within`: for the player's team, this status works within this many spaces |
+| `neutralize_extra_movement` | the "unit can move 1 extra space" effect of the skill, taken back by 【Stall】 |
 | `inflict_highest` | `value`, `count`, `atk_handicap`, `target`: penalty on the `count` highest stats of each target, Atk compared with `atk_handicap` less |
 | `copy_penalties` | `from` (`unit`), `target`: gets its Penalty effects |
 | `protect_action` | `target`: the skills of the foe cannot end its action |
@@ -487,6 +494,7 @@ Nodes of a formula, besides numbers:
 | `count` | target | number of allies within 2 spaces |
 | `statuses` | `of` (list) or `among` (target) | number of Bonus effects active on unit, excluding stat bonuses |
 | `total` | `of` (list) or `among` (target, highest unit), `stat` or `stats` (their sum) | total bonuses on unit |
+| `highest` | `of` (`target_ally`) | highest bonus on target ally, among its four stats |
 | `each` | `of` (`changed`: whose stats change; `owner`: the unit which has the skill) or `among` | current bonus on each of unit's stats |
 | `spaces_moved` | `unit`, `initiator` | number of spaces from start position to end position of … |
 | `max_cooldown`, `cooldown` | who | unit's max Special cooldown count value |

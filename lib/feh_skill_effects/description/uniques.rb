@@ -211,7 +211,7 @@ module FehSkillEffects
 
       # `Canto (Dist.+1, Max 4)`, without the brackets of the keywords
       def canto(range)
-        "【Canto (#{range.sub(/\.?(?= ?\+|[;,])/, '.').sub(/\.(?=\+)/, '. ').sub(', M', '; M')})】"
+        "【Canto (#{range.sub(/\.?(?= ?\+|[;,])/, '.').sub(/\.(?=\+)/, '. ').sub(/\A([^,;]*), M/, '\1; M')})】"
       end
 
       # what comes before the action in the sentence has no limit
