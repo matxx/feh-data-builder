@@ -1,0 +1,29 @@
+name: Notify feh-data
+
+# feh-data exports the effects again and publishes them (its "Skills effects" workflow).
+
+on:
+  push:
+    branches: [main]
+    paths: # what may change the export, not the specs or the docs
+      - 'lib/**'
+      - bin/export
+      - Gemfile
+      - Gemfile.lock
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send repository_dispatch to feh-data
+        run: |
+          gh api repos/matxx/feh-data/dispatches \
+            -f event_type=feh-skill-effects-updated \
+            -f "client_payload[sha]=${{ github.sha }}" \
+            -f "client_payload[message]=$COMMIT_MESSAGE"
+        env:
+          GH_TOKEN: ${{ secrets.FEH_DATA_DISPATCH_TOKEN }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }} # reused by feh-data for its own commit
