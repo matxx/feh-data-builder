@@ -145,7 +145,7 @@ A tree of `all`, `any`, `not`, and atoms:
 | `no_vein` | `veins` | there is no 【Divine Vein (Ice)】 currently applied by unit or allies |
 | `entered_combat_this_turn` | `who`, `negated` | unit has already entered combat during the current turn |
 | `duo_used` | | Duo Skill has already been used |
-| `first_combat_of_turn` | `who`, `by`, `count` (2: the first or second one) | it is unit's first combat initiated by foe this turn |
+| `first_combat_of_turn` | `who`, `by`, `count` (2: the first or second one), `within`: among those against a foe at most this many spaces away | it is unit's first combat initiated by foe this turn |
 | `spaces_moved` | `who`, `op`, `value` | number of spaces from start position to end position of unit ≥ 2 |
 | `color` | `who`, `color` | foe is red |
 | `assist_equipped` | `who`, `kinds`, `negated` | unit has Sing or Dance equipped |
@@ -312,7 +312,7 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `defeated_only_by` | `by` (`allied_armies`): the only attacks which can leave unit with 0 HP |
 | `damage`, `damage_reduction` with `who: "foe"` | it is the foe which deals this damage, or takes this much less |
 | `disable_priority_change` with `who: "unit"` | only unit's own skills are disabled |
-| `triangle_color` | `who`, `color`: the color of unit in the weapon triangle, not for the other effects |
+| `triangle_color` | `who`, `color`, `of`, `against`: unit of the color `of` counts as `color` in the weapon triangle against a foe which counts as `against`, not for the other effects |
 | `minimum_damage` | `foe_hp_minus`, `on` (`first`, `all`): before reductions, an attack deals at least foe's HP minus this |
 | `pierce_damage_reduction` | `percent` (a number or a Value): this part of the foe's non-Special reductions is ignored |
 | `damage_reduction` | `percent` or `value`, `from` (display); `strikes` (`all`, `first`, `second_of_first`, `follow_up`, `second_onward`, `next`, `adjacent`, `none`), `special` (only the foe's Specials), `aoe` (also area-of-effect Specials); without `strikes`, not understood; `consecutive`: the percentage for the attacks foe makes without a counterattack in between |

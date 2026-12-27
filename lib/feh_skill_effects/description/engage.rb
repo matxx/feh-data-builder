@@ -16,7 +16,7 @@ module FehSkillEffects
         [/\Afoe initiates combat and #{SPACES} ≥ (?<far>\d), or if it is unit's first combat this turn initiated by foe where #{SPACES} ≤ (?<near>\d)\z/o,
          lambda { |m|
            { 'any' => [{ 'all' => [{ 'type' => 'initiates', 'who' => 'foe' }, distance('≥', m[:far])] },
-                       { 'all' => [{ 'type' => 'first_combat_of_turn', 'who' => 'unit', 'by' => 'foe' }, distance('≤', m[:near])] },] }
+                       { 'all' => [{ 'type' => 'first_combat_of_turn', 'who' => 'unit', 'by' => 'foe', 'within' => m[:near].to_i }, distance('≤', m[:near])] },] }
          },],
       ].freeze
       EFFECTS = [

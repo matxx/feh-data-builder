@@ -107,6 +107,8 @@ module FehSkillEffects
          "if unit's Range = 2, inflicts \"restricts movement to 1 space\" on unit through its next action, and also, inflicts \"restricts movement to 1 space\" on Pair Up cohort with Range = 2 through its next action",],
         [/If foe initiates combat, triggers the following effects when determining weapon triangle:\s+(?<changes>if foe is counted as .+?) (?<note>\(if number of spaces from unit's space to foe's space ≤ 3, this effect triggers in up to 1 combat instance per turn.+?"\))\./,
          ->(m) { colors(m) },],
+        [/(?<lead>If a Rally or movement Assist skill is used by unit), (?<ally>restores \d+ HP to target ally and neutralizes any ?#{KEYWORD} ?on that ally), and (?<action>grants another action to unit .+?) \("grants another action" effect and onward is (?<uses>once per turn);/mo,
+         '\k<lead>, \k<ally>. \k<lead>, \k<action> (\k<uses>;',],
         # Duo effect
         [/re-enables the following weapon effects that have already been triggered:\s+effects for unit that will not trigger again for 2 turns after triggering and effects for allies that trigger for player's team only once per map/,
          "re-enables the limited effects of unit's weapon",],
@@ -200,7 +202,8 @@ module FehSkillEffects
         [/\Aneutralizes the effects of unit's other skills that grant unit another action after combat or after unit acts\z/i,
          ->(_) { { 'type' => 'neutralize', 'what' => 'other_another_actions' } },],
         [/\Aunit can move to the nearest spaces at unit's range from a foe within (?<n>\d) spaces\z/i, ->(m) { { 'type' => 'warp_to_foe', 'at' => 'unit_range', 'foe_within' => m[:n].to_i } }],
-        [/\Atreats unit as (?<color>#{COLOR}) for the weapon triangle\z/io, ->(m) { { 'type' => 'triangle_color', 'who' => 'unit', 'color' => m[:color] } }],
+        [/\Atreats (?<own>#{COLOR}) unit as (?<color>#{COLOR}) against (?<foe>#{COLOR}) foe for the weapon triangle\z/io,
+         ->(m) { { 'type' => 'triangle_color', 'who' => 'unit', 'color' => m[:color], 'of' => m[:own], 'against' => m[:foe] } },],
         [/\Are-enables the limited effects of unit's weapon\z/i, ->(_) { { 'type' => 'reset_weapon_uses', 'limits' => %w[two_turns once_per_map] } }],
         [/\Afoe deals damage = (?<n>\d+)% of foe's Atk\z/i, ->(m) { { 'type' => 'damage', 'who' => 'foe', 'value' => Values.parse("#{m[:n]}% of foe's Atk") } }],
         [/\Afoe takes (?<n>\d+)% of unit's Atk less damage from unit's attacks\z/i,
@@ -225,10 +228,10 @@ module FehSkillEffects
       # one sentence for each color, with the limit of the foes which are near
       def colors(match)
         spaces = "number of spaces from unit's space to foe's space"
-        limits = ["If foe initiates combat, and if #{spaces} ≥ 4", "If it is unit's first combat initiated by foe this turn, and if #{spaces} ≤ 3"]
+        limits = { '≥ 4' => '', '≤ 3' => ' (once per turn)' }
         match[:changes].scan(/foe is counted as (\w+) and unit is (\w+), unit is counted as (\w+)/).flat_map do |foe, unit, color|
-          limits.map do |only|
-            "#{only}, and if foe is #{foe}, and if unit is #{unit}, treats unit as #{color} for the weapon triangle during combat."
+          limits.map do |only, uses|
+            "If foe initiates combat, and if #{spaces} #{only}, treats #{unit} unit as #{color} against #{foe} foe for the weapon triangle during combat#{uses}."
           end
         end.join(' ')
       end

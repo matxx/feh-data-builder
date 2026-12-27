@@ -117,7 +117,9 @@ module FehSkillEffects
          ->(m) { { 'type' => 'distance', 'op' => m[:op], 'spaces' => m[:n].to_i } },],
         [/\Ait is unit's first(?<second> or second)? combat (?:this turn initiated by foe|initiated by foe this turn) where (?<rest>the number of spaces .+)\z/,
          lambda { |m|
-           { 'all' => [{ 'type' => 'first_combat_of_turn', 'who' => 'unit', 'by' => 'foe', 'count' => m[:second] && 2 }.compact, read_atom(m[:rest])] }
+           space = read_atom(m[:rest])
+           within = space['spaces'] if space && space['op'] == '≤'
+           { 'all' => [{ 'type' => 'first_combat_of_turn', 'who' => 'unit', 'by' => 'foe', 'count' => m[:second] && 2, 'within' => within }.compact, space] }
          },],
         [/\A(?:the )?number of spaces from start position to end position #{COMPARE} (?<n>\d+)\z/o,
          ->(m) { { 'type' => 'spaces_moved', 'who' => 'unit', 'op' => m[:op], 'value' => m[:n].to_i } },],
