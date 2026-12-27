@@ -10,7 +10,7 @@ work, one batch at a time.
 
 ## Usage
 
-Ruby 3.4.1, then `bundle install`. The skills and messages are read from a feh-assets-json checkout: `FEH_ASSETS_JSON`
+Ruby 3.4, then `bundle install`. The skills and messages are read from a feh-assets-json checkout: `FEH_ASSETS_JSON`
 if set, else `feh-assets-json` next to this repo.
 
 - `bin/export`: writes `out/skill-effects.min.json` (the effects alone, without repetitions, for a browser) and
