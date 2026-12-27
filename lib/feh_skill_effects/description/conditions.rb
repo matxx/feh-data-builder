@@ -65,6 +65,12 @@ module FehSkillEffects
          ->(m) { { 'type' => 'weapon', 'who' => m[:who], 'weapons' => list(m[:weapons]) } },],
         [/\A#{WHO} is (?<move>infantry|armored|cavalry|flying)\z/o,
          ->(m) { { 'type' => 'move', 'who' => m[:who], 'move' => m[:move] } },],
+        [/\Aunit is within (?<spaces>\d+) spaces of a beast or dragon ally\z/,
+         ->(m) { { 'type' => 'near_ally', 'who' => 'unit', 'within' => m[:spaces].to_i, 'kinds' => %w[beast dragon] } },],
+        [/\Aunit is within (?<spaces>\d+) spaces of any allies from a different title than unit\z/,
+         ->(m) { { 'type' => 'near_ally', 'who' => 'unit', 'within' => m[:spaces].to_i, 'different_title' => true } },],
+        [/\Anumber of adjacent allies other than beast or dragon allies #{COMPARE} (?<value>\d+)\z/o,
+         ->(m) { { 'type' => 'adjacent_allies', 'op' => m[:op], 'value' => m[:value].to_i, 'other_than' => %w[beast dragon] } },],
         [/\A#{WHO} is adjacent to only beast or dragon allies\z/o, lambda { |m|
           { 'type' => 'only_beast_dragon_adjacent', 'who' => m[:who] }
         },],
@@ -198,6 +204,8 @@ module FehSkillEffects
          ->(m) { stat_compare(m).merge('who' => m[:who] == "ally's" ? 'ally' : 'unit_or_ally') },],
         [/\Atarget ally has already acted\z/, ->(_) { { 'type' => 'acted', 'who' => 'target_ally' } }],
         [/\Atarget ally can take an action\z/, ->(_) { { 'type' => 'acted', 'who' => 'target_ally', 'negated' => true } }],
+        [/\A#{WHO} does not have Sing or Dance\z/o,
+         ->(m) { { 'type' => 'assist_equipped', 'who' => m[:who].tr(' ', '_'), 'kinds' => %w[Sing Dance], 'negated' => true } },],
         [/\A#{WHO} is equipped with (?<kinds>.+?) as an Assist skill\z/o,
          ->(m) { { 'type' => 'assist_equipped', 'who' => m[:who], 'kinds' => m[:kinds].split(' or ') } },],
         [/\A#{WHO}'s (?<stat>Atk|Spd|Def|Res) #{COMPARE} (?<value>\d+)(?: at (?:the )?start of (?<at>battle|combat))?\z/o,

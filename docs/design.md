@@ -143,7 +143,8 @@ A tree of `all`, `any`, `not`, and atoms:
 | `first_combat_of_turn` | `who`, `by`, `count` (2: the first or second one) | it is unit's first combat initiated by foe this turn |
 | `spaces_moved` | `who`, `op`, `value` | number of spaces from start position to end position of unit ≥ 2 |
 | `color` | `who`, `color` | foe is red |
-| `assist_equipped` | `who`, `kinds` | unit has Sing or Dance equipped |
+| `assist_equipped` | `who`, `kinds`, `negated` | unit has Sing or Dance equipped |
+| `adjacent_allies` | `op`, `value`, `other_than` (classes which do not count) | number of adjacent allies other than beast or dragon allies ≤ 2 |
 | `acted_this_turn` | `who` | unit has already acted at least once on the current turn, even if it can act again |
 | `same_hp_parity` | | unit's and foe's HP are both odd or both even numbers |
 | `first_combat_against` | `who`, `kinds` | it is unit's first combat this turn against such a foe, among those initiated by the same side |
@@ -328,6 +329,9 @@ definition, listed once in a status table; the glossary of the description fills
 
 `neutralize` with `what: "new_penalties"` (`stats`, `statuses`) stops the penalties which would take effect at the same
 moment. `damage` with `aoe` also counts for a Special triggered before combat.
+
+"If unit can transform, transformation effects gain ... as a trigger condition" is one more `transform` at the start of
+turn, with this condition: it does nothing for a unit which does not use a beast weapon.
 
 A sentence `{ "gain": <target>, "skill": [<sentence>, ...] }` gives other units a skill, written from their point of view.
 

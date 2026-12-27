@@ -11,7 +11,7 @@ module FehSkillEffects
     #
     # The note at the end of a clause is about its last effect, the one it follows, even when that one is not understood.
     module NoteLimits
-      AOE = /\Aincluding (?:from )?area-of-effect Specials\z/
+      AOE = /\A(?:including (?:from )?area-of-effect Specials|including when dealing damage with (?:a Special triggered before combat|an area-of-effect Special)(?:, in which case .+)?)\z/i
       DEFINITION = /\b[XYZ] = /
 
       module_function
@@ -20,7 +20,11 @@ module FehSkillEffects
         node = (node['also'] || node['effects']).last while node['effects']
         parts = texts.flat_map { |text| text.split('; ').take_while { |part| !part.match?(DEFINITION) } }
         limits(amounts(node), parts)
-        node['aoe'] = true if %w[damage damage_reduction].include?(node['type']) && parts.any?(AOE)
+        node['aoe'] = true if aoe?(node, texts)
+      end
+
+      def aoe?(node, texts)
+        %w[damage damage_reduction].include?(node['type']) && texts.any? { |text| text.split('; ').any?(AOE) }
       end
 
       def limits(amounts, parts)

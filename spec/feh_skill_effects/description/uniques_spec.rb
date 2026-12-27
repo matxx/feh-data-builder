@@ -19,6 +19,14 @@ RSpec.describe FehSkillEffects::Description::Uniques do
       'an ally granted this effect, this effect will trigger too)'
   end
 
+  let(:slowed_special) do
+    'For unit and allies within 3 rows or 3 columns centered on unit, grants Special cooldown count-Y to ' \
+      "unit or ally and inflicts Special cooldown+Y on foe before unit's or ally's first attack during combat " \
+      '(if unit or ally has weapon-triangle advantage, Y = 2; otherwise, Y = 1; effects on ' \
+      "foe's Special cooldown count trigger only if foe's attack can trigger foe's Special; cannot exceed the " \
+      "foe's maximum Special cooldown)."
+  end
+
   it 'reads the highest foes as one sentence for each stat' do
     text = 'At start of turn, if any foes have the highest Atk or Res on the enemy team, inflicts -7 on the ' \
            'corresponding stat of those foes and foes within 2 spaces of those foes through their next actions.'
@@ -123,5 +131,43 @@ RSpec.describe FehSkillEffects::Description::Uniques do
     text = 'For allies with Fire Emblem active, when Canto triggers, if ally is within 6 spaces of unit, ally can ' \
            'move to a space within 2 spaces of unit, even if that movement exceeds the Canto distance limit.'
     expect(effects(text).first).to include('type' => 'canto_guidance', 'within' => 2, 'ally_within' => 6)
+  end
+
+  it 'reads a Canto without brackets' do
+    text = 'Enables Canto (Dist.+1; Max 4). Enables Canto (Dist. +1, Max 4). Enables Canto (2).'
+    expect(effects(text).map { |node| node['keyword'] })
+      .to eq(['Canto (Dist. +1; Max 4)', 'Canto (Dist. +1; Max 4)', 'Canto (2)'])
+  end
+
+  it 'reads the turn when a Canto starts' do
+    text = 'On turn 2 onward, enables Canto (1).'
+    expect(sentences(text).first['if']).to eq('type' => 'turn', 'op' => '≥', 'value' => 2)
+  end
+
+  it 'reads one more condition to transform' do
+    text = 'If unit can transform, transformation effects gain "if unit is within 2 spaces of a beast or dragon ' \
+           'ally, or if number of adjacent allies other than beast or dragon allies ≤ 2" as a trigger condition (in ' \
+           'addition to existing conditions).'
+    conditions = [include('kinds' => %w[beast dragon]), include('other_than' => %w[beast dragon])]
+    expect(sentences(text)).to match([include('timing' => 'start_of_turn', 'if' => { 'any' => conditions })])
+  end
+
+  it 'counts damage for an area-of-effect Special, even after a definition' do
+    text = "Unit deals +X damage during combat (X = foe's Atk; max 16; including when dealing damage with a Special " \
+           'triggered before combat).'
+    expect(effects(text).first).to include('type' => 'damage', 'aoe' => true)
+  end
+
+  it 'only slows the Special of a foe which can trigger it' do
+    expect(sentences(slowed_special).map do |node|
+      node['if']
+    end).to eq([nil, { 'type' => 'can_trigger_special', 'who' => 'foe' }])
+  end
+
+  it 'does not give another action to an ally with Sing or Dance' do
+    text = 'If a Rally or movement Assist skill is used by unit and if target ally has already acted, grants another ' \
+           'action to target ally (once per turn; this effect does not trigger if target ally has Sing or Dance).'
+    condition = { 'type' => 'assist_equipped', 'who' => 'target_ally', 'negated' => true }
+    expect(sentences(text).first['if']['all']).to include(include(condition))
   end
 end

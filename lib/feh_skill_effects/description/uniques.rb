@@ -49,6 +49,17 @@ module FehSkillEffects
         [/Up to twice per turn, the following effect \(A\) can be triggered: (?<effect>After Canto[^.]+re-enables Canto) \(/,
          '\k<effect> (twice per turn; ',],
         # Canto
+        [/(?<!【)\bCanto ?\((?<range>(?:Dist|Rem|Ally|Unit)\b[^()]*|\d)\)(?!】)/, ->(m) { canto(m[:range]) }],
+        [/(?<=if target ally has already acted)(?<effect>, [^()]+ \(once per turn); this effect does not trigger if target ally has Sing or Dance(?=\))/,
+         ', and if target ally does not have Sing or Dance\k<effect>',],
+        [/(?<=number of Bonus effects active on unit) \(excluding stat bonuses\)(?= [≥≤])/, ', excluding stat bonuses'],
+        [/On (?<when>turn \d+ onward), (?=enables )/, 'If it is \k<when>, '],
+        # one more way to transform, for the units which can
+        [/If unit can transform, transformation effects gain "(?<if>if [^"]+)" as a trigger condition \(in addition to existing conditions\)/,
+         'At start of turn, \k<if>, unit transforms',],
+        [/(?<=grants Special cooldown count-Y to unit or ally) and (?<effect>inflicts Special cooldown\+Y on foe) (?<before>before unit's or ally's first attack) during combat \((?<y>if [^;]+; otherwise, Y = \d); effects on foe's Special cooldown count trigger only if (?<if>foe's attack can trigger foe's Special);/,
+         ' \k<before> during combat (\k<y>). For unit and allies within 3 rows or 3 columns centered on unit, ' \
+         'if \k<if>, \k<effect> \k<before> during combat (\k<y>;',],
         [/For allies with ?【?(?<status>Fire Emblem)】? ?active, when Canto triggers, if ally is within (?<n>\d+) spaces of unit, ally can move to a space within (?<m>\d+) spaces of unit, even if that movement exceeds the Canto distance limit/,
          'Allies with 【\k<status>】 can move with Canto to a space within \k<m> spaces of unit from within \k<n> spaces',],
         # damage, whatever the stats
@@ -196,6 +207,11 @@ module FehSkillEffects
 
       def normalize(text)
         Phrasings.rewrite(text, WORDINGS)
+      end
+
+      # `Canto (Dist.+1, Max 4)`, without the brackets of the keywords
+      def canto(range)
+        "【Canto (#{range.sub(/\.?(?= ?\+|[;,])/, '.').sub(/\.(?=\+)/, '. ').sub(', M', '; M')})】"
       end
 
       # what comes before the action in the sentence has no limit

@@ -137,7 +137,7 @@ module FehSkillEffects
     # sentences that explain the rules of a status or a mode, kept as is
     RULE = /\A#{Regexp.union(
       'Cannot move through spaces within', 'Unit suffers a counterattack if any', "Unit's negative effects that last",
-      'If unit can transform, transformation effects gain', 'Once used, ',
+      'Once used, ',
       'Does not trigger', 'Effect cannot be triggered', 'If unit uses Cadenza', "Unit's space before movement",
       'Unit cannot move, ', 'When a foe triggers both', 'Using this skill has no effect', 'While unit lives',
       'While attacking in Aether Raids, if unit ends movement on a space with a',
