@@ -53,6 +53,7 @@ Metrics/ModuleLength:
     - 'lib/feh_skill_effects/description/renderer.rb'
     - 'lib/feh_skill_effects/description/styles.rb'
     - 'lib/feh_skill_effects/description/targets.rb'
+    - 'lib/feh_skill_effects/description/variants.rb'
 
 # Configuration parameters: AllowedMethods, AllowedPatterns, Max.
 Metrics/PerceivedComplexity:
@@ -70,6 +71,7 @@ RSpec/ExampleLength:
 RSpec/SpecFilePathFormat:
   Exclude:
     - 'spec/feh_skill_effects/description/recent_spec.rb'
+    - 'spec/feh_skill_effects/description/variants_spec.rb'
 
 # Configuration parameters: Max.
 RSpec/MultipleExpectations:

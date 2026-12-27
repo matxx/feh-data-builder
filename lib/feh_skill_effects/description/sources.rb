@@ -18,6 +18,7 @@ module FehSkillEffects
         'attacks' => 'all', "foe's attack" => 'all', "foe's attacks" => 'all', "foe's first attack" => 'first',
         "foe's first attacks" => 'first', "foe's follow-up attack" => 'follow_up',
         "foe's second attack onward" => 'second_onward', "foe's next attack" => 'next',
+        "the second strike of foe's first attack" => 'second_of_first',
         "an adjacent foe's attack" => 'adjacent',
       }.freeze
 

@@ -97,7 +97,7 @@ module FehSkillEffects
         NoteData.each_node(paragraph) do |node|
           next unless node.is_a?(Hash)
 
-          %w[for target].each do |key|
+          %w[for target and_of].each do |key|
             target = node[key]
             match = target.is_a?(Hash) && target['who'] == 'text' && CERTAIN.match(target['text'])
             node[key] = target.except('who', 'text').merge(Marshal.load(Marshal.dump(choice)), area(match)) if match

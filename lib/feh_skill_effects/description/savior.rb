@@ -25,6 +25,9 @@ module FehSkillEffects
       START = /foes' Savior effects will not trigger\b/i
       EXCLUDING = /\Aexcluding when (?:(?<who>unit|foe)'s Savior effect triggers|(?<who2>unit|foe) triggers "Savior")\.?\z/i
 
+      # a skill which only protects from the weapons that this one does not
+      OTHER_SAVIOR = /does not trigger when unit is equipped with "Savior" effects other than ?【P Save】/
+
       module_function
 
       # `When unit is in combat, foes' Savior effects will not trigger`: always so, Savior is about a combat of unit
@@ -36,6 +39,7 @@ module FehSkillEffects
       def except(node, texts)
         match = texts.filter_map { |text| EXCLUDING.match(text) }.first
         node['except'] = { 'type' => 'savior', 'who' => match[:who] || match[:who2] } if match
+        node['except'] = { 'type' => 'other_savior_equipped' } if texts.any? { |text| text.match?(OTHER_SAVIOR) }
       end
 
       def attack(match, more = {})

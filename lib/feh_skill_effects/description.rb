@@ -148,7 +148,8 @@ module FehSkillEffects
 
     # => { 'body' => [[sentence, ...], ...], 'glossary' => { term => [sentence, ...] } }
     def parse(text)
-      segments = Text.segment(text)
+      # the values of `grants effects based on the total value of bonuses...:` come after an empty line
+      segments = Text.segment(text.gsub(/:\s*\n\s*\n(?=If value ≥)/, ":\n"))
       parsed = {
         'body' => segments[:body].map { |paragraph| paragraph(paragraph) },
         'glossary' => segments[:glossary].to_h { |term, text| [term, definition(term, text)] },
@@ -170,7 +171,8 @@ module FehSkillEffects
 
     def paragraph(text)
       wordings = [
-        Uniques, Phrasings, Styles, Assists, AfterCombat, Savior, Partners, Engage, Duo, Cadenza, Lists, Groups,
+        Variants, Uniques, Phrasings, Styles, Assists, AfterCombat, Savior, Partners, Engage, Duo, Cadenza, Lists,
+        Groups,
       ]
       text = wordings.reduce(text) { |result, wording| wording.normalize(result) }
       text = text.gsub(DISADVANTAGE, '. ').gsub('. if unit has weapon', '. If unit has weapon')
@@ -254,6 +256,10 @@ module FehSkillEffects
       node['if'] = condition(condition, node) if condition
       text, *also = join_conditions(Text.split_top_level(text, ALSO))
       node['effects'] = effects(text, node)
+      # `if unit's HP < 70% when Special triggers`: all of it happens then
+      if node.dig('if', 'at') == 'special_triggers'
+        node['effects'].each { |effect| effect['timing'] ||= 'special_triggers' }
+      end
       node['also'] = also.map { |part| clause(part) } if also.any?
       node
     end

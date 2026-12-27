@@ -150,6 +150,16 @@ A tree of `all`, `any`, `not`, and atoms:
 | `first_combat_against` | `who`, `kinds` | it is unit's first combat this turn against such a foe, among those initiated by the same side |
 | `used_on_map` | | the effect of this skill limited to once per map has already been triggered |
 | `survived_by_skill` | `who` | this skill kept unit at 1 HP during this combat |
+| `would_die` | `who` | foe would reduce unit's HP to 0. "Unit's HP > 1" is not written: always true for `survive` |
+| `can_trigger_special` | `who`, `on` (`defense`: with the attack of the foe) | unit's attack can trigger unit's Special; foe's attack can trigger unit's Special |
+| `can_attack` | `who` | unit can attack during combat |
+| `times_acted` | `op`, `value` | the number of times unit has acted on the current turn ≤ 2, without Canto |
+| `ally_assist_used` | `kinds`, `status` | a Rally or movement Assist is used by an ally (not unit) with 【Divine Nectar】; `that_ally` is then this ally |
+| `support_hp` | `op`, `value` | support partner's HP ≤ 99% |
+| `near_target` | `target`, `within` or `rows` | certain target ally is within 3 rows or 3 columns centered on unit |
+| `has_penalties` | `who`, `stats` | penalty is active on foe's Atk or Res |
+| `in_area_special` | | the damage is the one of an area-of-effect Special |
+| `other_savior_equipped` | | unit is equipped with "Savior" effects other than 【P Save】 |
 | `uses_left` | `timing`, `uses` | the effect of this skill at this moment can still trigger this turn |
 | `no_defeat_this_phase` | | none of the units on player team have been defeated on the current turn |
 | `can_transform` | | unit's conditions for transforming are met |
@@ -186,6 +196,9 @@ damage reductions count as those of a Special. A Value with `treated_as` (`if`, 
 | (any area) | `hp` (`op`, `value`: a percentage) | allies on map with HP ≥ 50% |
 | (any area) | `closest_to_foes`, `acted_this_turn` | allies with the fewest spaces to a foe; allies which have already acted |
 | (any area) | `or` (`status` or `hp`) | allies in the area, or anywhere with 【Bonded】 or HP ≥ 50% |
+| (any area) | `or.support_partner`, `engaged`, `range`, `yet_to_act` | also support partner; engaged allies; allies with Range = 1; foes who have yet to act |
+| (any area) | `cooldown_from_max` | those whose Special cooldown count is at its maximum value - n |
+| (any area) | `filter` (`stat`, `op`, and `value` or `plus`; `max_hp`) | allies with Atk ≥ 55; allies with max HP < unit's max HP |
 | (any area) | `without`, `classes` | allies without 【Coax】; staff and flying allies |
 | `foes` with `special_area` | | foes within range of unit's Special |
 | `combat_target` | | in a group of foes: the unit in combat with this foe |
@@ -215,9 +228,16 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `damage` with `on: "potent_follow"` or `"area_special"` | `value`: only for Potent Follow, or for the area-of-effect Special |
 | `attack_with` | `stat`, `percent`: used instead of Atk when the Special triggers |
 | `special_reduction_uses` | `times`: the damage reductions of the Special which work once per combat work this often (a number or `unlimited`) |
+| `next_attack_damage` | `value`, `ignores_reduction`: for the next attack of unit after its Special triggered on an attack of the foe |
+| `special_block` | `value`: the damage-reducing Special of unit reduces this much more |
+| `special_twice` | `value`: this Special triggers twice, then reduces this much more |
+| `weaken_own_reduction` | `percent`: this part of unit's own non-Special reductions is lost |
+| `prevent_special_on_hit` | `strikes` (none: all): the attack which triggers unit's Special prevents the foe's |
+| `staff_full_damage` | the damage of a staff is calculated like other weapons |
+| `survive` | unit is left with 1 HP; with the condition `would_die`. Whether it is a Special comes from the category of the skill |
 | `minimum_damage` | `foe_hp_minus`, `on` (`first`, `all`): before reductions, an attack deals at least foe's HP minus this |
 | `pierce_damage_reduction` | `percent` (a number or a Value): this part of the foe's non-Special reductions is ignored |
-| `damage_reduction` | `percent` or `value`, `from` (display); `strikes` (`all`, `first`, `follow_up`, `second_onward`, `next`, `adjacent`, `none`), `special` (only the foe's Specials), `aoe` (also area-of-effect Specials); without `strikes`, not understood; `consecutive`: the percentage for the attacks foe makes without a counterattack in between |
+| `damage_reduction` | `percent` or `value`, `from` (display); `strikes` (`all`, `first`, `second_of_first`, `follow_up`, `second_onward`, `next`, `adjacent`, `none`), `special` (only the foe's Specials), `aoe` (also area-of-effect Specials); without `strikes`, not understood; `consecutive`: the percentage for the attacks foe makes without a counterattack in between |
 | `true_damage` / `fixed_damage` | `value` |
 | `precombat_damage` | `value`, `who` |
 | `heal` | `value`, `when` |
@@ -271,6 +291,8 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `difficult_terrain` | `who`, and `within` or `diagonal` |
 | `pass` | |
 | `canto` | `kind`, `value` |
+| `bonuses_to_penalties` | `target`: its bonuses become penalties |
+| `copy_bonuses` | `from` (`unit`, or `map`: every other unit), `target`: gets their Bonus effects, without the stats |
 | `remove_status` | `status`, `target`: neutralizes this status |
 | `protect_bonuses` | `target`: its bonuses cannot be neutralized at the start of a phase or by a Duo Skill |
 | `end_action` | `target` (none: unit) |
@@ -306,7 +328,8 @@ The player triggers them: their sentences have no `timing`. `{ "usable_if": <con
 `apply_vein` has `vein` (`Stone`), `turns`, `area` and the spaces it leaves out: `exclude` (`foes`, `destructible`,
 `warp_spaces`) and `exclude_vein`. An area has a center `of` (`unit`, `foe`, `target`, `unit_and_ally`, `nearest_foes`, with `lowest`:
 only those with the lowest Def or Res) and one shape: `within`, `at` (exactly this distance), `square`, `cross`, `line` (with
-the number of `rows`, across the direction of the attack), `diagonal`.
+the number of `rows`, across the direction of the attack), `diagonal`. With `and_of`, the spaces are also `at` this distance
+of these targets.
 
 The definition of a vein, in the glossary, starts with `{ "space": "allies" | "foes" }`: whom the space concerns. In the
 rest, `unit` is on the team which applied the vein, and the unit on the space is `unit` (`allies`) or `foe` (`foes`).
@@ -392,11 +415,13 @@ Nodes of a formula, besides numbers:
 | `distance` | `foe` | distance from unit to foe |
 | `dragonflowers` | who | number of times unit has been enhanced using Dragonflowers |
 | `titles` | target | number of distinct game titles among allies |
-| `damage_taken` | who | damage dealt to unit |
+| `damage_taken` | who, `at` (`start_of_combat`) | (total) damage dealt to unit: what is missing from its HP (ＨＰ減少量 in Japanese), not only the damage of this combat |
 | `strikes` | who | number of times unit has attacked in the current combat (`+ 1` when it includes the current attack) |
 | `quotient` | term, number | X ÷ 3 |
 | `turn` | | number of turns |
 | `max_hp` | who, `at` (`start_of_battle`) | foe's max HP |
+| `ally_advantage` | target | the highest value of the changed stat among these allies, minus unit's |
+| `foes_defeated` | `phase` | number of foes defeated by unit's team on the current turn |
 | `status_types` | list of kinds | number of types of Bonus and Penalty effects active on both teams |
 
 ## Notes

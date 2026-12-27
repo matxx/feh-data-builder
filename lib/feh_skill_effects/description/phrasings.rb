@@ -150,7 +150,7 @@ module FehSkillEffects
 
       NO_ASSIST = 'unit has not used or been the target of an Assist skill during the current turn'
       # another action after a combat, and after an action without combat
-      LONE_WOLF = /If #{NO_ASSIST}, grants another action to unit and inflicts (?<status>#{KEYWORD}) on unit and Pair Up cohort(?: through their next action)? in the following cases: A\) unit initiated combat, or B\) unit took action without entering combat #{NOTE}/o
+      LONE_WOLF = /If #{NO_ASSIST}, grants another action to unit and inflicts (?<status>#{KEYWORD}) on unit and Pair Up cohort(?: through their next action)? in the following cases:\s+A\) unit initiated combat, or B\) unit took action without entering combat #{NOTE}/o
 
       module_function
 

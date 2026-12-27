@@ -29,6 +29,8 @@ module FehSkillEffects
          ->(m) { { 'of' => m[:of], (m[:join] == 'and' ? 'square' : 'cross') => m[:n].to_i } },],
         [/\Aspaces (?<n>\d) spaces away from #{CENTER}(?: after movement)?\z/,
          ->(m) { { 'of' => m[:of], 'at' => m[:n].to_i } },],
+        [/\Aspaces (?<n>\d) spaces away from both unit and (?<ally>certain target ally within \d spaces of unit)\z/,
+         ->(m) { { 'of' => 'unit', 'at' => m[:n].to_i, 'and_of' => { 'who' => 'text', 'text' => m[:ally] } } },],
         [/\Aspaces (?<n>\d) spaces away from the foes with the lowest (?<stat>Def|Res) among those that are closest to unit\z/,
          ->(m) { { 'of' => 'nearest_foes', 'lowest' => Vocabulary.stats(m[:stat]).first, 'at' => m[:n].to_i } },],
         [/\A(?<n>\d) spaces in a line centered on foe's space(?<behind> and on the \k<n> spaces behind those spaces)?\z/,

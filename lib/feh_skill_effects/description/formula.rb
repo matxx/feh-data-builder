@@ -13,6 +13,7 @@ module FehSkillEffects
       WHO = '(?:unit|foe|target|ally)'
       START = ' (?:at (?:the )?start of combat|before combat)'
       TERMS = [
+        *Variants::TERMS,
         *Dragonflowers::TERMS,
         [/\A\d+%?\z/, ->(m) { m[0].to_i }],
         [/\A\d+\.\d+\z/, ->(m) { m[0].to_f }],
@@ -104,7 +105,8 @@ module FehSkillEffects
       LATE_EXCLUSION = /\A(?<count>number of [^,×+]*?(?:Bonus|Penalty)[^,×+]* active on [a-z ]+?)(?<then> [+×] \d+)(?<excluded>, excluding stat [a-z ]+)(?<rest>, [+×] \d+)?\z/
 
       def parse(text)
-        text = text.strip.delete_suffix(',').delete_suffix('.')
+        # `number of allies, × 5 + 10`: the comma is about the first operator only
+        text = text.strip.delete_suffix(',').delete_suffix('.').gsub(/(?<=, × )(\d+) (?=\+ \d+\z)/, '\1, ')
         if (late = LATE_EXCLUSION.match(text.gsub(/【(Bonus|Penalty)】 ?/, '\1 ')))
           text = "#{late[:count]}#{late[:excluded]},#{late[:then]}#{late[:rest]}"
         end

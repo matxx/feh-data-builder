@@ -144,6 +144,7 @@ module FehSkillEffects
       # `a space adjacent to`, `any space within 2 spaces of`
       SPACE = '(?:a|any) space (?:(?<adjacent>adjacent to)|within (?<within>\d+) spaces of)'
       GRAMMAR = [
+        *Variants::EFFECT_GRAMMAR,
         *Uniques::EFFECTS,
         *Dragonflowers::EFFECTS,
         *Partners::EFFECTS,
@@ -306,7 +307,7 @@ module FehSkillEffects
          },],
         [/\Areduces the percentage of foe's non-Special "reduce damage by X%" skills by (?<n>\d+)%\z/i,
          ->(m) { { 'type' => 'pierce_damage_reduction', 'percent' => m[:n].to_i } },],
-        [/\A(?<verb>grants|inflicts) Special cooldown count ?(?<sign>[+-]) ?(?<n>#{AMOUNT})(?: (?:to|on) (?<target>.+?))?(?: before (?<before>each of (?:unit's|unit's or ally's) attacks|[^,]+?'s first attack(?: and before .+?'s first follow-up attack)?|[^,]+?'s first follow-up attack|foe's second strike|Special triggers before combat))?\z/io,
+        [/\A(?<verb>grants|inflicts) Special cooldown count ?(?<sign>[+-]) ?(?<n>#{AMOUNT})(?: (?:to|on) (?<target>.+?))?(?: before (?<before>each of (?:unit's|unit's or ally's) (?:follow-up )?attacks|[^,]+?'s first attack(?: and before .+?'s first follow-up attack)?|[^,]+?'s first follow-up attack|foe's second strike|Special triggers before combat))?\z/io,
          ->(m) { cooldown_count(m) },],
         [/\A(?:grants )?Special cooldown charge \+(?<n>#{AMOUNT}) per attack\z/io,
          lambda { |m|
