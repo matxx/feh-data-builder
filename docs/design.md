@@ -239,7 +239,7 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `damage_cap` | `value`, `on` (`first`, `follow_up`; default every attack): the most an attack can deal |
 | `damage_scale` | `who`, `percent`: damage from the attacks of `who` calculated at X% |
 | `damage_taken` | `who`, `value`: `who` suffers more damage from attacks |
-| `precombat_heal` | `value`: restored as combat begins |
+| `precombat_heal` | `value`: restored as combat begins; `max_percent`: at most this part of the maximum HP, plus the damage dealt as combat begins |
 | `disable_ally_skills`, `disable_foe_skills_outside_combat` | `color`: only the foes of this color |
 | `dodge` | `percent_of` (`stat_difference`) |
 

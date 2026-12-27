@@ -63,6 +63,12 @@ module FehSkillEffects
           'formula' => { 'percent' => percent, 'term' => { 'stat' => stat, 'of' => who } }, }
       end
 
+      # `40% of unit's maximum HP`, not of the current HP
+      def max_hp_share(percent, who)
+        { 'percent' => percent, 'of' => who, 'stat' => 'max_hp',
+          'formula' => { 'percent' => percent, 'term' => { 'max_hp' => who } }, }
+      end
+
       # `max 9; min 0` => { 'max' => 9, 'min' => 0 }
       def limits(text)
         text.scan(/(max|min):? \+?(\d+)/).to_h { |kind, value| [kind, value.to_i] }

@@ -83,7 +83,7 @@ module FehSkillEffects
          ->(_) { { 'sum' => [{ 'strikes' => 'unit' }, 1] } },],
         [/\Anumber of types of ?【?Bonus】? ?effects, excluding stat bonuses, and ?【?Penalty】? ?effects, excluding stat penalties, active on player team and enemy team(?: during combat)?\z/,
          ->(_) { { 'status_types' => %w[bonus penalty] } },],
-        [/\A(?<who>unit|foe)'s max HP\z/, ->(m) { { 'max_hp' => m[:who] } }],
+        [/\A(?<who>unit|foe|ally)'s max HP\z/, ->(m) { { 'max_hp' => m[:who] } }],
         [/\Aunit's max HP before entering battle\z/, ->(_) { { 'max_hp' => 'unit', 'at' => 'start_of_battle' } }],
         [/\A(?:the )?number of ?Bonus effects and Penalty effects active on (?<area>target and foes .+?), excluding stat bonuses and stat penalties\z/,
          ->(m) { { 'sum' => %w[bonus penalty].map { |kind| among({ 'statuses' => kind }, m[:area]) } } },],

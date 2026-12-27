@@ -56,6 +56,8 @@ module FehSkillEffects
          ->(m) { { 'type' => 'status_active', 'who' => m[:who], 'status' => m[:keyword] } },],
         [/\A(?<keyword>#{KEYWORD}) ?(?:is|effects are) active on #{WHO}\z/o,
          ->(m) { { 'type' => 'status_active', 'who' => m[:who], 'status' => Vocabulary.keyword(m[:keyword]) } },],
+        [/\A(?<status>#{KEYWORD}) is inflicted on (?<who>unit|foe)\z/o,
+         ->(m) { { 'type' => 'status_active', 'who' => m[:who], 'status' => Vocabulary.keyword(m[:status]) } },],
         [/\A#{WHO} is inflicted with (?<status>Panic)\z/o, ->(m) { { 'type' => 'status_active', 'who' => m[:who], 'status' => m[:status] } }],
         [/\A#{WHO} transforms\z/o, ->(m) { { 'type' => 'transforms', 'who' => m[:who] } }],
         [/\A#{WHO} is transformed\z/o, ->(m) { { 'type' => 'transforms', 'who' => m[:who] } }],
