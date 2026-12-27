@@ -2,7 +2,7 @@
 
 module FehSkillEffects
   module Description
-    # The wordings of book 2, written like those of the later books. They are read first.
+    # The wordings of books 1 and 2, written like those of the later books. They are read first.
     module Synonyms
       STATS = Vocabulary::STATS
       RANGED = 'bow, dagger, magic, or staff'
@@ -10,6 +10,9 @@ module FehSkillEffects
       # `converts bonuses on foe into penalties through its next action`: 強化を＋ではなく－とする, the status Panic;
       # without a duration, the bonuses there are really converted
       UNTIL = 'through (?:its|their) next actions?'
+
+      WEAPONS = '(?:(?:or )?(?:sword|lance|axe|bow|dagger|magic|staff|dragonstone|beast),? ?)+(?= damage)'
+      BONUSES_OF = { 'magic' => 'foe uses magic', 'cavalry and flying' => 'foe is cavalry or flying' }.freeze
 
       TABLE = [
         [/(?<=Grants )(?<stats>#{STATS}) (?=\+\d+ to)/o, '\k<stats>'],
@@ -39,6 +42,19 @@ module FehSkillEffects
         [/If (?<moves>armored or cavalry) foe uses (?=#{RANGED})/o, 'If foe is \k<moves>, and if foe uses '],
         [/grants Special cooldown count-1 to unit for each (?<weapon>\w+) ally on your team \(including unit\)/, 'grants Special cooldown count-X to unit (X = number of \k<weapon> units on team)'],
         [%r{If unit survives, get 1\.5x (?<what>[a-z/]+) from a Training Tower map}, 'While unit survives, gets 1.5x \k<what> from a Training Tower map'],
+        # --- book 1
+        [/(?<=, )unit recovers (?<hp>\d+) HP(?=\.)/, 'restores \k<hp> HP to unit'],
+        [/if (?<allies>adjacent allies|allies within \d spaces) use (?<weapons>#{WEAPONS}) damage, (?<grants>grants #{STATS}\+\d+) to those allies(?<during> during combat)?/io,
+         lambda { |m|
+           allies = m[:allies].sub('adjacent allies', 'allies within 1 spaces')
+           "#{m[:grants]} to #{m[:weapons].sub('dragonstone', 'dragon')} #{allies}#{m[:during]}"
+         },],
+        [/if an ally is within (?<n>\d) spaces of unit, (?=grants)/i, 'if unit is within \k<n> spaces of an ally, '],
+        [/(?<=on target and foes within )(?<n>\d) spaces (?=through)/, '\k<n> spaces of target '],
+        [/Neutralizes (?<who>cavalry and flying|magic) foe(?:s'|'s|s’) bonuses/, ->(m) { "If #{BONUSES_OF.fetch(m[:who])}, neutralizes foe's bonuses" }],
+        [/If foe initiates combat or, at start of combat, if (?=foe's HP)/, 'At start of combat, if foe initiates combat or if '],
+        [/If unit initiates combat, inflicts status on foe restricting movement to 1 space/, 'After combat, if unit initiates combat, inflicts "restricts movement to 1 space" on foe'],
+        [/Reduces damage from magic foe's first attack/, "If foe uses magic, reduces damage from foe's first attack"],
       ].freeze
 
       EFFECT_GRAMMAR = [

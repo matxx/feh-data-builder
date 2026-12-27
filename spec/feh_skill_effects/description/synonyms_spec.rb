@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# phrases of the skills of book 2
+# phrases of the skills of books 1 and 2
 RSpec.describe FehSkillEffects::Description do
   def body(text) = described_class.parse(text)['body'].flatten
 
@@ -49,5 +49,26 @@ RSpec.describe FehSkillEffects::Description do
     text = "If unit's HP = 100% at start of combat and unit initiates combat, unit attacks twice, but deals 1 damage " \
            'to unit after combat.'
     expect(body(text).map { |node| node['effects'].first['type'] }).to eq(%w[attacks_twice fixed_damage])
+  end
+
+  it 'reads the weapons of the adjacent allies' do
+    text = 'At start of turn, if adjacent allies use sword, axe, lance, dragonstone, or beast damage, grants Atk+6 ' \
+           'to those allies for 1 turn.'
+    expect(target(text)).to eq('who' => 'allies', 'within' => 1, 'weapons' => %w[sword axe lance dragon beast])
+  end
+
+  it 'reads the bonuses of some foes' do
+    text = "Neutralizes cavalry and flying foes' bonuses during combat."
+    expect(body(text).first['if']['any'].map { |one| one['move'] }).to eq(%w[cavalry flying])
+  end
+
+  it 'reads the first attack of a magic foe' do
+    text = "Reduces damage from magic foe's first attack by 50%."
+    expect(body(text).first).to include('if' => { 'type' => 'weapon', 'who' => 'foe', 'weapons' => ['magic'] })
+  end
+
+  it 'reads a restriction given after combat' do
+    text = 'If unit initiates combat, inflicts status on foe restricting movement to 1 space through its next action.'
+    expect(body(text).first).to include('timing' => 'after_combat')
   end
 end
