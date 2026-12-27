@@ -202,6 +202,10 @@ A tree of `all`, `any`, `not`, and atoms:
 | `aether_raids_defense` with `season` | | defending in Aether Raids during Anima season |
 | `rally_bonus_active` with `negated` | `who` | a bonus granted by a skill like Rally or Hone is not active on foe |
 | `player_controlled` | `who` | when under player's control |
+| `survived` with `special` | `who` | unit was saved by this Special (Miracle) during this combat |
+| `special_named` with `Miracle` | `who`, `names` | unit is equipped with Miracle |
+| `assist_equipped` with `kinds: ["exclusive"]` | `who`, `negated` | unit is not equipped with a character-specific Assist skill |
+| `initiates` with `negated` | `who` | the foe of an area is attacked, whoever attacks it |
 | `stat_compare` with `at: "after_stat_changes"` | | unit's Spd > foe's Spd during combat, once the other changes of stats are known |
 
 A clause or an effect with `except` (a condition) is not executed when this one is met: "excluding when unit's Savior
@@ -256,6 +260,10 @@ damage reductions count as those of a Special. A Value with `treated_as` (`if`, 
 | (any area) | `weapons` with `or_effective` | dragon allies and allies that have "effective against dragons" |
 | `nearest_foes` | `of: unit_and_target`, `splash`, `splash_savior_skill` | nearest foes to unit and to target ally, and foes within 2 spaces of them (only those with a Savior skill) |
 | (any area) | `highest` with `splash` | the foes with the highest Atk, and those within n spaces of them |
+| `structures` | `kind` (`defensive`), `side` (`own`, `foe`) | the defensive structures of a team in Aether Raids, without the destroyed ones |
+| (any area) | `closest_to` (`bottom_of_map`) | allies closest to the bottom of the map |
+| `foes` with `fighting: "unit"` | | the foes of unit in its combats: who gets the skill of a `gain` |
+| `pair_up_cohort` with `range` | | Pair Up cohort, only with this Range |
 | `owner` | | the unit which has the skill, in an effect on its allies |
 | `foes` with `special_area` | | foes within range of unit's Special |
 | `combat_target` | | in a group of foes: the unit in combat with this foe |
@@ -296,6 +304,12 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `prevent_special_on_hit` | `strikes` (none: all): the attack which triggers unit's Special prevents the foe's |
 | `staff_full_damage` | the damage of a staff is calculated like other weapons |
 | `survive` | unit is left with 1 HP; with the condition `would_die`. Whether it is a Special comes from the category of the skill |
+| `least_damage` | `value`: an attack deals at least this much |
+| `invulnerable` | `who`: its damage taken is 0 |
+| `defeated_only_by` | `by` (`allied_armies`): the only attacks which can leave unit with 0 HP |
+| `damage`, `damage_reduction` with `who: "foe"` | it is the foe which deals this damage, or takes this much less |
+| `disable_priority_change` with `who: "unit"` | only unit's own skills are disabled |
+| `triangle_color` | `who`, `color`: the color of unit in the weapon triangle, not for the other effects |
 | `minimum_damage` | `foe_hp_minus`, `on` (`first`, `all`): before reductions, an attack deals at least foe's HP minus this |
 | `pierce_damage_reduction` | `percent` (a number or a Value): this part of the foe's non-Special reductions is ignored |
 | `damage_reduction` | `percent` or `value`, `from` (display); `strikes` (`all`, `first`, `second_of_first`, `follow_up`, `second_onward`, `next`, `adjacent`, `none`), `special` (only the foe's Specials), `aoe` (also area-of-effect Specials); without `strikes`, not understood; `consecutive`: the percentage for the attacks foe makes without a counterattack in between |
@@ -340,6 +354,11 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `movement` | `value` |
 | `warp` | `within` of an ally, itself within `ally_within` and of `move` type; `of: "support_partner"`: only this ally, or one with the status `or_status`; `after` (`combat`, `assist`): only an ally which did one of them this turn; `of: "space"`: around the spaces within `space_within` with one of `space_with` (`ally`, `vein`, `defensive`, `difficult`) |
 | `warp` with `ally_hp` (`op`, `value`) | only near an ally with HP ≤ n% |
+| `warp_to_foe` with `at: "unit_range"` | the nearest spaces from which unit reaches the foe |
+| `additional_heal` | `value`, `target`: added to what the Assist restores |
+| `drop_item` | `item`: left on the map by unit when it is defeated |
+| `reset_weapon_uses` | `limits` (`two_turns`, `once_per_map`): the effects of unit's weapon with these limits can trigger again |
+| `neutralize` with `what: "other_another_actions"` | the other skills of unit which give it another action after combat, or after it acts |
 | `guidance` | allies (of `move` type) within `ally_within` (none: anywhere) can move to a space `within` of unit |
 | `move_away` | `who`, `value`: moved away from the other fighter after combat |
 | `follow` | foe takes the space unit leaves with the `move_away` of the same clause |

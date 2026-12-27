@@ -78,7 +78,7 @@ module FehSkillEffects
          ->(m) { { 'total' => KINDS.fetch(m[:kind]), 'of' => m[:who].split(' and ') } },],
         [/\A(?:the )?highest (?:value of )?total (?<kind>bonuses|penalties) (?:among|between) (?<area>.+)\z/, ->(m) { among({ 'total' => KINDS.fetch(m[:kind]) }, m[:area]) }],
         # the sum of some stats: `highest total Atk+Spd bonuses among unit and allies ...`
-        [/\A(?:the )?highest total (?<stats>#{STAT}(?:\+#{STAT})+) (?<kind>bonuses|penalties) among (?<area>.+)\z/o,
+        [/\A(?:the )?highest total (?<stats>#{STAT}(?:\+#{STAT})*) (?<kind>bonuses|penalties) among (?<area>.+)\z/o,
          ->(m) { among({ 'total' => KINDS.fetch(m[:kind]), 'stats' => Vocabulary.stats(m[:stats].tr('+', '/')) }, m[:area]) },],
         [/\Atotal (?<kind>bonuses|penalties) on (?<side>ally|foe) with the highest total \k<kind> within (?<n>\d+) spaces\z/,
          ->(m) { among({ 'total' => KINDS.fetch(m[:kind]) }, "#{Targets.plural(m[:side])} within #{m[:n]} spaces of unit") },],

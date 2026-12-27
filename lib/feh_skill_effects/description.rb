@@ -179,7 +179,7 @@ module FehSkillEffects
 
     def paragraph(text)
       wordings = [
-        OnMap, Synonyms, Equivalents, Paraphrases, Expressions, Idioms, Restatements, Rewordings, Variants,
+        Remainders, OnMap, Synonyms, Equivalents, Paraphrases, Expressions, Idioms, Restatements, Rewordings, Variants,
         Uniques, Phrasings,
         Styles, Assists, AfterCombat, Savior, Partners, Engage, Duo, Cadenza, Refines, Lists, Groups,
       ]
