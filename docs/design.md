@@ -190,6 +190,9 @@ A tree of `all`, `any`, `not`, and atoms:
 | `near_ally` with `other_than` | | an ally other than dragon or beast allies |
 | `has_effective` | `who`, `against`, `negated` | foe does not have "effective against dragons" |
 | `aether_raids_attack` | `season` (none: any) | deployed in Aether Raids offense during Light season |
+| `aether_raids_defense` with `season` | | defending in Aether Raids during Anima season |
+| `player_controlled` | `who` | when under player's control |
+| `stat_compare` with `at: "after_stat_changes"` | | unit's Spd > foe's Spd during combat, once the other changes of stats are known |
 
 A clause or an effect with `except` (a condition) is not executed when this one is met: "excluding when unit's Savior
 effect triggers". `only_if` is one more condition, read in a note: "triggers only when unit's Range = 1". `as_special`: the
@@ -236,6 +239,8 @@ damage reductions count as those of a Special. A Value with `treated_as` (`if`, 
 | (any area) | `stat_penalties` | foes with a stat penalty |
 | (any area) | `attack_special`, `cooldown_up_to` | foes whose attack can trigger their Special, with a cooldown count ≤ n |
 | (any area) | `alone` | foes who are not adjacent to another foe |
+| (any area) | `without_target` | foes within n spaces, excluding target |
+| (any area) | `weapons` with `or_effective` | dragon allies and allies that have "effective against dragons" |
 | (any area) | `highest` with `splash` | the foes with the highest Atk, and those within n spaces of them |
 | `owner` | | the unit which has the skill, in an effect on its allies |
 | `foes` with `special_area` | | foes within range of unit's Special |
@@ -332,6 +337,9 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `canto_guidance` | `within`, `ally_within`, `status`: with Canto, allies with this status go near unit, even further than their Canto |
 | `status_uses` | `status`, `times`: what this status of the foes gives can be used so many times per turn |
 | `turn_limit` | `value`: turns added to the limit of the map |
+| `reset_cooldown` | `target`: the Special cooldown goes back to its maximum, after the other changes |
+| `weakness` | `who`, `weapons`: blue tomes are effective against unit |
+| `destroy_structure` | `structure`: a name, `nearest offensive` or `offensive in same column` |
 | `warp_unobstructed` | the warps of unit ignore the skills which prevent them |
 | `obstruct` | `who`, `within`, `range` (only foes with this Range) |
 | `prevent_warp` | `within`, `range` |
@@ -461,7 +469,7 @@ Nodes of a formula, besides numbers:
 | `count` | target | number of allies within 2 spaces |
 | `statuses` | `of` (list) or `among` (target) | number of Bonus effects active on unit, excluding stat bonuses |
 | `total` | `of` (list) or `among` (target, highest unit), `stat` or `stats` (their sum) | total bonuses on unit |
-| `each` | `of` (`changed`: whose stats change) or `among` | current bonus on each of unit's stats |
+| `each` | `of` (`changed`: whose stats change; `owner`: the unit which has the skill) or `among` | current bonus on each of unit's stats |
 | `spaces_moved` | `unit`, `initiator` | number of spaces from start position to end position of … |
 | `max_cooldown`, `cooldown` | who | unit's max Special cooldown count value |
 | `damage_reduced` | `special` | damage reduced by the Special which has just triggered |

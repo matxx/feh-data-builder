@@ -11,6 +11,7 @@ module FehSkillEffects
              '(?<adjacent>adjacent to (?<of>unit|foe|target)))'
 
       GRAMMAR = [
+        *Equivalents::TARGET_GRAMMAR,
         *Paraphrases::TARGET_GRAMMAR,
         *Expressions::TARGET_GRAMMAR,
         *Idioms::TARGET_GRAMMAR,

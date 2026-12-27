@@ -171,8 +171,8 @@ module FehSkillEffects
 
     def paragraph(text)
       wordings = [
-        Paraphrases, Expressions, Idioms, Restatements, Rewordings, Variants, Uniques, Phrasings, Styles, Assists,
-        AfterCombat, Savior, Partners, Engage, Duo, Cadenza, Lists, Groups,
+        Equivalents, Paraphrases, Expressions, Idioms, Restatements, Rewordings, Variants, Uniques, Phrasings, Styles,
+        Assists, AfterCombat, Savior, Partners, Engage, Duo, Cadenza, Lists, Groups,
       ]
       text = wordings.reduce(text) { |result, wording| wording.normalize(result) }
       text = text.gsub(DISADVANTAGE, '. ').gsub('. if unit has weapon', '. If unit has weapon')

@@ -17,7 +17,7 @@ module FehSkillEffects
         # those of the `Uniques`, which use this vocabulary
         /protects the action\b/i,
         /ends the action of\b|protects the bonuses\b|allies can move to any space\b|damage is reduced to 0\b|removes the Divine Vein\b/i,
-        /destroys foe's\b|converts (?:bonuses|stat penalties) on\b|prevents foe's Specials that\b|during a follow-up attack, prevents\b|ends the action\b/i,
+        /destroys (?:foe's|(?:nearest )?offensive structure)\b|resets Special cooldown of\b|converts (?:bonuses|stat penalties) on\b|prevents foe's Specials that\b|during a follow-up attack, prevents\b|ends the action\b/i,
         Assists::START, Savior::START, AfterCombat::START, /applies(?= ?【?Divine Vein)/i, /accelerates\b/i, /enables\b/i, /triggers\b/i, /disables\b/i, /calculates\b/i,
         /boosts\b/i, /allies within \d+ spaces(?: of unit)? can move\b/i, /treats\b/i, /deals\b/i, /slows\b/i, /removes\b/i, /cancels\b/i, /re-enables\b/i,
         /any "reduces damage by X%" effect that can be triggered (?:only once|a limited number of times)\b/i, /raises a triggered Potent Follow\b/, /converts stat penalties\b/i,

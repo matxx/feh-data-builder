@@ -13,6 +13,7 @@ module FehSkillEffects
       WHO = '(?:unit|foe|target|ally)'
       START = ' (?:at (?:the )?start of combat|before combat)'
       TERMS = [
+        *Equivalents::TERMS,
         *Idioms::TERMS,
         *Restatements::TERMS,
         *Rewordings::TERMS,
