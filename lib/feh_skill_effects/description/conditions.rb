@@ -151,7 +151,7 @@ module FehSkillEffects
         },],
         [/\A#{WHO} is defeated in combat\z/o, ->(m) { { 'type' => 'defeated', 'who' => m[:who] } }],
         [/\AAn? Assist skill is used\z/i, ->(_) { { 'type' => 'assist_used', 'kinds' => ['any'] } }],
-        [/\Aa skill compares unit's (?<stat>Atk|Spd|Def|Res) to a foe's or ally's (?:Atk|Spd|Def|Res)\z/,
+        [/\Aa skill compares unit's (?<stat>Atk|Spd|Def|Res) to (?:a )?foe(?:'s)? or ally's (?:Atk|Spd|Def|Res)\z/,
          ->(m) { { 'type' => 'stat_check', 'stat' => Vocabulary.stats(m[:stat]).first } },],
         [/\A(?<who>unit|unit's or foe|foe)'s Special is ready or (?:unit's Special )?triggered(?: before or during this combat)?\z/,
          ->(m) { { 'type' => 'special_ready_or_triggered', 'who' => m[:who].sub("unit's or foe", 'unit_or_foe') } },],

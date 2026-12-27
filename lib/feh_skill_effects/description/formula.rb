@@ -37,6 +37,8 @@ module FehSkillEffects
         [/\Adistance from unit to foe\z/, ->(_) { { 'distance' => 'foe' } }],
         # the stats compared by the condition of the clause
         [/\Adifference between stats\z/, ->(_) { { 'difference' => 'compared' } }],
+        # nothing when the foe has more: `if unit's Spd < foe's Spd, treats Spd difference as 0`
+        [/\Aunit's (?<stat>#{STAT}) advantage\z/o, ->(m) { { 'difference' => Vocabulary.stats(m[:stat]).first, 'min' => 0 } }],
         [/\Adifference between (?<stat>#{STAT}) stats of combat target\z/o,
          ->(m) { { 'difference' => Vocabulary.stats(m[:stat]).first, 'of' => 'combat_target' } },],
         [/\Adifference between (?<stat>#{STAT}) stats(?<start>#{START})?\z/o,

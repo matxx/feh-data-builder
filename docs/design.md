@@ -373,7 +373,7 @@ Nodes of a formula, besides numbers:
 | `percent` | `term` | 20% of … |
 | `variable` | | X, Y, Z |
 | `stat` | `of`, `at` (`start_of_combat`, `current`) | unit's Spd at start of combat |
-| `difference` | stat, or `compared`: the stats of the condition; `at` | difference between Def stats |
+| `difference` | stat, or `compared`: the stats of the condition; `at`; `min`: 0 when the foe has more | difference between Def stats |
 | `count` | target | number of allies within 2 spaces |
 | `statuses` | `of` (list) or `among` (target) | number of Bonus effects active on unit, excluding stat bonuses |
 | `total` | `of` (list) or `among` (target, highest unit), `stat` or `stats` (their sum) | total bonuses on unit |

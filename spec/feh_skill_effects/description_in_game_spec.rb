@@ -52,4 +52,23 @@ RSpec.describe FehSkillEffects::Description do
            "max HP; max 40% of ally's max HP + damage dealt to ally as combat begins)."
     expect(effects(text).first).to include('type' => 'precombat_heal', 'max_percent' => 40)
   end
+
+  it 'reads a difference which cannot be negative' do
+    text = "Deals damage = difference between unit's Spd and foe's Spd + 5 (max 15; excluding area-of-effect " \
+           "Specials; if unit's Spd < foe's Spd, treats Spd difference as 0)."
+    expect(effects(text).first['value'])
+      .to include('max' => 15, 'formula' => { 'sum' => [{ 'difference' => 'spd', 'min' => 0 }, 5] })
+  end
+
+  it 'gives a note about either case to both reductions' do
+    text = "Grants Atk+5 to unit, reduces damage from foe's attacks by 20% of unit's Spd and reduces damage from " \
+           "foe's Specials by an additional 20% of unit's Spd during combat (in either case, " \
+           'including area-of-effect Specials; excluding Røkkr area-of-effect Specials).'
+    expect(effects(text).drop(1).map { |e| e['aoe'] }).to eq([true, true])
+  end
+
+  it 'reads who a Spd is compared to' do
+    text = "If a skill compares unit's Spd to a foe or ally's Spd, treats unit's Spd as if granted +7."
+    expect(sentences(text).first['if']).to eq('type' => 'stat_check', 'stat' => 'spd')
+  end
 end

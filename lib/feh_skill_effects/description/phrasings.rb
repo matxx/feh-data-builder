@@ -122,6 +122,10 @@ module FehSkillEffects
       AMOUNTS = [
         [/(?<=number of times unit has attacked in the current combat)(?<rest> × \d+ \([^()]*); including current attack\)/,
          ', including this one,\k<rest>)',],
+        [/difference between (?:unit's (?<stat>Atk|Spd|Def|Res) and foe's \k<stat>|(?<stat>Atk|Spd|Def|Res) stats) (?<rest>\+ \d+ \([^()]*); if unit's \k<stat> < foe's \k<stat>, treats \k<stat> difference as 0\)/,
+         "unit's \\k<stat> advantage \\k<rest>)",],
+        [/(?<all>reduces damage from foe's attacks by (?<n>\d+% of unit's (?:Atk|Spd|Def|Res))) and (?<special>reduces damage from foe's Specials by an additional \k<n>)(?<during> during combat)? \(in either case, (?<note>[^()]*)\)/,
+         '\k<all> (\k<note>), \k<special> (\k<note>)\k<during>',],
         [/\b(?<name>[XYZ]) is (?=highest)/, '\k<name> = '],
         [/among allies on the map \(including unit\)/, 'among unit and allies on the map'],
         [/(?<=highest bonus on each stat )between (?=unit and allies on the map)/, 'among '],
