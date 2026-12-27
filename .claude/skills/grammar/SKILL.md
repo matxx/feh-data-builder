@@ -12,8 +12,6 @@ sentences fully understood. Work in small batches and commit each one.
 
 - Read `docs/design.md`: node types and fields must follow its tables. Add a type to the tables when a new one is
   needed.
-- If the parser is not in this repo yet (`lib/feh_skill_effects/description/` missing), do the "Migration" steps of
-  `docs/design.md` first, and stop after it for the user to review.
 - Ask the user the current usage limit if unknown; stop on a committed state before it runs out.
 - feh-assets-json must be checked out next to this repo, on its running book branch (`book<N>-ongoing`).
 
