@@ -183,6 +183,10 @@ A tree of `all`, `any`, `not`, and atoms:
 | `spaces_moved` with `who: "initiator"` | `op`, `value` | number of spaces from start position to end position of whoever initiated combat ≥ 2 |
 | `first_special` | `who`, `negated` | the first time Special triggers during the current combat (`negated`: the second or subsequent times) |
 | `special_named` | `who`, `names` | unit's Special is Glowing Ember, Bonfire, or Ignis |
+| `cardinal` | `who`, `negated` | foe is in a cardinal direction of unit |
+| `allies_defeated` | `op`, `value` | at least one ally has been defeated |
+| `entered_combat_this_phase` | `who`, `negated` | unit has not entered combat during the current phase |
+| `near_ally` with `other_than` | | an ally other than dragon or beast allies |
 
 A clause or an effect with `except` (a condition) is not executed when this one is met: "excluding when unit's Savior
 effect triggers". `only_if` is one more condition, read in a note: "triggers only when unit's Range = 1". `as_special`: the
@@ -220,6 +224,9 @@ damage reductions count as those of a Special. A Value with `treated_as` (`if`, 
 | (any area) | `or.support_pair` | also allies in a support-partner pair |
 | `foes` with `canto_within` | | foes that trigger Canto within n spaces of unit |
 | (any area) | `most_damaged` | the ally that has been dealt the most damage |
+| (any area) | `lowest`, `splash` | the foes with the lowest Spd and the foes within 2 spaces of them |
+| (any area) | `other_than` (weapons or movement types) | allies other than dragon or beast allies |
+| (any area) | `total_bonuses`, `special_ready` | whose bonuses add up to at least this; whose Special is ready |
 | (any area) | `stat_penalties` | foes with a stat penalty |
 | (any area) | `attack_special`, `cooldown_up_to` | foes whose attack can trigger their Special, with a cooldown count ≤ n |
 | (any area) | `highest` with `splash` | the foes with the highest Atk, and those within n spaces of them |
@@ -252,6 +259,7 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `extra_damage` | `value`, `per` (`attack`, `first_attack`, `special`) |
 | `damage` with `on: "first_follow_up"` | `value`: only for unit's first follow-up attack |
 | `damage` with `on: "potent_follow"` or `"area_special"` | `value`: only for Potent Follow, or for the area-of-effect Special |
+| `damage` with `on: "first"` | `value`: only for the first attack |
 | `attack_with` | `stat`, `percent`: used instead of Atk when the Special triggers |
 | `special_reduction_uses` | `times`: the damage reductions of the Special which work once per combat work this often (a number or `unlimited`) |
 | `next_attack_damage` | `value`, `ignores_reduction`: for the next attack of unit after its Special triggered on an attack of the foe |
@@ -496,7 +504,9 @@ At the time of writing: 74.8% of the 12,379 distinct sentences; 6,219 of the 10,
 the numbers read in the text are found in the records.
 
 Formulas also have `{ "level": "unit" }`, `{ "stats_reached": [<stats>], "plus": 5 }` (the number of unit's stats at most
-5 below those of the foe) and `{ "greatest": [{ "each": "bonus", "of": "unit" }, ...] }`, compared stat by stat.
+5 below those of the foe) and `{ "greatest": [{ "each": "bonus", "of": "unit" }, ...] }`, compared stat by stat;
+`{ "conditions": [...] }` (how many are met), `{ "nth_lowest_hp": 2, "among": <area> }` (0 without so many units) and
+`{ "move_types": true, "among": <area> }` (different movement types).
 
 "The following effects will occur based on …: if ≥ 1, …; if ≥ 4, …" becomes one sentence per tier, each with the
 conditions of the whole. A clause `after_combat` keeps `scope: "combat"` on its effects which only exist during combat.

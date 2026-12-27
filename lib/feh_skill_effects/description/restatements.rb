@@ -278,12 +278,12 @@ module FehSkillEffects
       TABLES = [CONDITIONS, GROUPS, EFFECTS, AMOUNTS].freeze
 
       # `the following effects will occur based on the value of unit's Res minus foe's Res: if ≥ 1, ...; if ≥ 4, ...`
-      TIERS = /,? (?:and )?(?:also,? )?(?<extra>if (?:(?!and also)[^.:])+?, )?(?:grants )?the following effects?(?: will occur| to unit)* based on (?:the )?(?<what>[^:.]+): (?<tiers>[^.]+)(?:\.|\z)/
+      TIERS = /(?:\A|,? )(?:and )?(?:also,? )?(?<extra>if (?:(?!and also)[^.:])+?, )?(?:grants )?the following effects?(?: will occur| to unit)* based on (?:the )?(?<what>[^:.]+): (?<tiers>[^.]+)(?:\.|\z)/
       # what each tier has in common: `At start of combat, if unit's HP ≥ 25%, `
       COMMON = /\A(?:At start of (?:turn|combat), )?(?:if (?:[^,.]+?), )?/i
       # `; and if ≥ 2 allies, `, `if at its maximum value - 1, `
-      TIER = /(?:\A|[;,] )(?:and )?(?=if (?:[≥=] ?-?\d|at its maximum))/
-      TIER_IF = /\Aif (?:≥ (?<n>-?\d+)(?<unit>%| allies| ally| spaces| space)?|(?<max>at its maximum value(?: - 1)?))(?<more>[^"]*?), (?<effects>(?:also )?(?:unit |foe |grants|inflicts|reduces|neutralizes|when |deals).*)\z/m
+      TIER = /(?:\A|[;,] )(?:and )?(?=if (?:[≥=≤] ?-?\d|at its maximum))/
+      TIER_IF = /\Aif (?:(?<op>[≥=≤]) (?<n>-?\d+)(?: and ≤ (?<upto>\d+))?(?<unit>%| allies| ally| spaces| space)?|(?<max>at its maximum value(?: - 1)?))(?<more>[^"]*?), (?<effects>(?:also )?(?:unit |foe |neutralizes|grants|inflicts|reduces|neutralizes|when |deals).*)\z/m
 
       module_function
 
@@ -297,7 +297,7 @@ module FehSkillEffects
         return text unless match
 
         head, sentence = last_sentence(match.pre_match)
-        common = "#{sentence}, "[COMMON].sub(/(?<!, )\z/, '')
+        common = sentence.empty? ? '' : "#{sentence}, "[COMMON].sub(/(?<!, )\z/, '')
         parts = match[:tiers].split(TIER).reject(&:empty?).map { |part| tier(part.strip, common, match) }
         return text unless parts.all?
 
@@ -307,6 +307,8 @@ module FehSkillEffects
 
       # What is before the sentence which introduces the tiers, and the start of this sentence.
       def last_sentence(text)
+        return ["#{text.rstrip} ", ''] if text.match?(/\.\s*\z/)
+
         at = text.rindex(/[.)]\s+(?=[A-Z])|\n\s*(?=\S)/)
         start = at ? at + text[at..][/\A[.)]?\s+/].size : 0
         [text[0...start], text[start..]]
@@ -314,7 +316,7 @@ module FehSkillEffects
 
       def tier(part, common, match)
         part = TIER_IF.match(part)
-        reached = part && reached(match[:what], part)
+        reached = part && in_combat(reached(match[:what], part), common)
         return unless reached
 
         # the conditions already there: `At start of combat, if unit's HP ≥ 25%, and `
@@ -326,6 +328,13 @@ module FehSkillEffects
           .sub(', when unit deals damage to foe during combat, ', ', and if unit deals damage to foe, ')
       end
 
+      # `At start of combat, if unit's HP ≥ 25%, ...`: only this first condition is about the start of combat
+      def in_combat(condition, common)
+        return condition unless condition && common.start_with?('At start of combat')
+
+        condition.gsub(/(?<=foe's )(?:Atk|Spd|Def|Res)(?:[+-]\d+)?/, '\0 in combat')
+      end
+
       # The other conditions of a tier.
       def others(more)
         more.gsub(/\A,? (?:and (?:either )?(?!if )|(?=[a-z]+'s ))/, ', and if ')
@@ -333,17 +342,28 @@ module FehSkillEffects
             .gsub(/, (?=if )/, ', and ')
       end
 
+      # What a tier compares: the pattern of `based on <what>`, then the condition.
+      REACHED = [
+        [/\A(?:value of )?unit's (?<stat>\w+) minus foe's \k<stat>\z/,
+         ->(m, op, n) { "unit's #{m[:stat]} #{op} foe's #{m[:stat]}#{format('%+d', n) unless n.to_i.zero?}" },],
+        [/\A(?:number of (?:allies|foes) within \d spaces of (?:unit|target)|number of movement types among allies on the map|total bonuses on unit \+ total penalties on foe)\z/,
+         ->(m, op, n) { "#{m[0]} #{op} #{n}" },],
+        [/\Anumber of allies within \d spaces\z/, ->(m, op, n) { "#{m[0]} of unit #{op} #{n}" }],
+        [/\Athat number of spaces\z/,
+         ->(_, op, n) { "number of spaces from start position to end position of whoever initiated combat #{op} #{n}" },],
+        [/\A(?<who>unit|foe)'s HP(?: at start of combat)?\z/, ->(m, op, n) { "#{m[:who]}'s HP #{op} #{n}%" }],
+      ].freeze
+
       def reached(what, part)
-        case what
-        when /\A(?:value of )?unit's (?<stat>\w+) minus foe's \k<stat>\z/
-          stat = ::Regexp.last_match[:stat]
-          n = part[:n].to_i
-          "unit's #{stat} ≥ foe's #{stat}#{format('%+d', n) unless n.zero?}"
-        when /\Anumber of allies within (?<n>\d) spaces(?: of unit)?\z/ then "number of allies within #{::Regexp.last_match[:n]} spaces of unit ≥ #{part[:n]}"
-        when 'that number of spaces' then "number of spaces from start position to end position of whoever initiated combat ≥ #{part[:n]}"
-        when "foe's HP at start of combat" then "foe's HP ≥ #{part[:n]}%"
-        when "value of unit's Special cooldown count" then "unit's Special cooldown count is #{part[:max]}"
-        end
+        return "unit's Special cooldown count is #{part[:max]}" if what == "value of unit's Special cooldown count"
+        return [['≥', part[:n]], ['≤', part[:upto]]].map { |op, n| compared(what, op, n) }.join(' and ') if part[:upto]
+
+        compared(what, part[:op], part[:n])
+      end
+
+      def compared(what, operator, number)
+        pattern, write = REACHED.find { |known, _| known.match?(what) }
+        write&.call(pattern.match(what), operator, number)
       end
     end
   end

@@ -26,6 +26,7 @@ module FehSkillEffects
         /unit and (?:adjacent )?(?:(?:infantry|armored|cavalry|flying|and),? )+allies(?: within \d+ spaces)? can move\b/i,
         /foes in an? (?:area near|wide area around) target take damage\b/i, /(?:in|de)creases Spd difference\b/i, /(?:in|de)creases the Spd difference\b/i,
         /(?:unit|foe|target|target ally|the ally|that ally) (?:deals|makes|can|cannot|attacks|takes|suffers|recovers|moves|is granted|transforms|survives)\b/i,
+        /ally's first attack deals\b/i,
         /(?:unit or ally|ally) (?:deals|makes|attacks twice|survives|can)\b/i,
         /(?:unit's|foe's|unit's or ally's) (?:attacks|Special|first attack|first follow-up attack|next attack|Potent Follow)\b/i,
       ).freeze

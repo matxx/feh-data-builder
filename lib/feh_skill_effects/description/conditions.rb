@@ -15,6 +15,7 @@ module FehSkillEffects
       # the subject an elided condition borrows: `unit initiates combat or is within 2 spaces of an ally`
       SUBJECT = /\A(?:unit or ally|target ally|unit|foe|target)\b/
       GRAMMAR = [
+        *Idioms::CONDITION_GRAMMAR,
         *Restatements::CONDITION_GRAMMAR,
         *Rewordings::CONDITION_GRAMMAR,
         *Variants::CONDITION_GRAMMAR,

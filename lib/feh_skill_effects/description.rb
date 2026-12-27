@@ -137,7 +137,7 @@ module FehSkillEffects
     # sentences that explain the rules of a status or a mode, kept as is
     RULE = /\A#{Regexp.union(
       'Cannot move through spaces within', 'Unit suffers a counterattack if any', "Unit's negative effects that last",
-      'Once used, ',
+      'Once used, ', 'If unit is 5★',
       'Does not trigger', 'Effect cannot be triggered', 'If unit uses Cadenza', "Unit's space before movement",
       'Unit cannot move, ', 'When a foe triggers both', 'Using this skill has no effect', 'While unit lives',
       'While attacking in Aether Raids, if unit ends movement on a space with a',
@@ -171,8 +171,8 @@ module FehSkillEffects
 
     def paragraph(text)
       wordings = [
-        Restatements, Rewordings, Variants, Uniques, Phrasings, Styles, Assists, AfterCombat, Savior, Partners, Engage,
-        Duo, Cadenza, Lists, Groups,
+        Idioms, Restatements, Rewordings, Variants, Uniques, Phrasings, Styles, Assists, AfterCombat, Savior, Partners,
+        Engage, Duo, Cadenza, Lists, Groups,
       ]
       text = wordings.reduce(text) { |result, wording| wording.normalize(result) }
       text = text.gsub(DISADVANTAGE, '. ').gsub('. if unit has weapon', '. If unit has weapon')
@@ -264,11 +264,11 @@ module FehSkillEffects
       node
     end
 
-    # `and if <condition> and if <condition>, <effects>`: one clause
+    # `and if <condition>, and if <condition>, <effects>`: one clause
     def join_conditions(parts)
       parts.each_with_object([]) do |part, joined|
         alone = joined.size > 1 && joined.last.start_with?('if ') && split_condition(joined.last).first.nil?
-        alone ? joined.last << " and #{part}" : joined << part.dup
+        alone ? joined.last << ", and #{part}" : joined << part.dup
       end
     end
 
