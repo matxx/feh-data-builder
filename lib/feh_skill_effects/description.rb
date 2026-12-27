@@ -140,6 +140,7 @@ module FehSkillEffects
       'Once used, ', 'If unit is 5★',
       'Does not trigger', 'Effect cannot be triggered', 'If unit uses Cadenza', "Unit's space before movement",
       'Unit cannot move, ', 'When a foe triggers both', 'Using this skill has no effect', 'While unit lives',
+      'While unit survives',
       'While attacking in Aether Raids, if unit ends movement on a space with a',
       'If defending in Aether Raids, after combat for unit or allies on the map, destroys',
     )}/
@@ -171,8 +172,8 @@ module FehSkillEffects
 
     def paragraph(text)
       wordings = [
-        Equivalents, Paraphrases, Expressions, Idioms, Restatements, Rewordings, Variants, Uniques, Phrasings, Styles,
-        Assists, AfterCombat, Savior, Partners, Engage, Duo, Cadenza, Lists, Groups,
+        Synonyms, Equivalents, Paraphrases, Expressions, Idioms, Restatements, Rewordings, Variants, Uniques, Phrasings,
+        Styles, Assists, AfterCombat, Savior, Partners, Engage, Duo, Cadenza, Lists, Groups,
       ]
       text = wordings.reduce(text) { |result, wording| wording.normalize(result) }
       text = text.gsub(DISADVANTAGE, '. ').gsub('. if unit has weapon', '. If unit has weapon')

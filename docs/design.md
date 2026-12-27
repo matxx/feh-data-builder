@@ -191,6 +191,7 @@ A tree of `all`, `any`, `not`, and atoms:
 | `has_effective` | `who`, `against`, `negated` | foe does not have "effective against dragons" |
 | `aether_raids_attack` | `season` (none: any) | deployed in Aether Raids offense during Light season |
 | `aether_raids_defense` with `season` | | defending in Aether Raids during Anima season |
+| `rally_bonus_active` with `negated` | `who` | a bonus granted by a skill like Rally or Hone is not active on foe |
 | `player_controlled` | `who` | when under player's control |
 | `stat_compare` with `at: "after_stat_changes"` | | unit's Spd > foe's Spd during combat, once the other changes of stats are known |
 
@@ -338,7 +339,8 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `status_uses` | `status`, `times`: what this status of the foes gives can be used so many times per turn |
 | `turn_limit` | `value`: turns added to the limit of the map |
 | `reset_cooldown` | `target`: the Special cooldown goes back to its maximum, after the other changes |
-| `weakness` | `who`, `weapons`: blue tomes are effective against unit |
+| `weakness` | `who`, `weapons`: blue tomes are effective against unit; or `against`: skills "effective against dragons" are |
+| `cancel_affinity` | `who`, `reverse`: the weapon-triangle boosts granted by the skills of this side do nothing, or the opposite. `neutralize` `triangle_adept` is for both units |
 | `destroy_structure` | `structure`: a name, `nearest offensive` or `offensive in same column` |
 | `warp_unobstructed` | the warps of unit ignore the skills which prevent them |
 | `obstruct` | `who`, `within`, `range` (only foes with this Range) |

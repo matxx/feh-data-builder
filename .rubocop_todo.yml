@@ -85,6 +85,7 @@ RSpec/SpecFilePathFormat:
     - 'spec/feh_skill_effects/description/expressions_spec.rb'
     - 'spec/feh_skill_effects/description/paraphrases_spec.rb'
     - 'spec/feh_skill_effects/description/equivalents_spec.rb'
+    - 'spec/feh_skill_effects/description/synonyms_spec.rb'
 
 # Configuration parameters: Max.
 RSpec/MultipleExpectations:

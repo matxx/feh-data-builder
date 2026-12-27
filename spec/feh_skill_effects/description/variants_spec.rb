@@ -50,11 +50,12 @@ RSpec.describe FehSkillEffects::Description do
     expect(body(text).first['if']).to include(condition)
   end
 
-  it 'reads the bonuses converted after combat' do
+  it 'reads Panic after combat' do
     text = 'After combat, if unit attacked, converts bonuses on target and foes within 2 spaces of target into ' \
            'penalties through their next actions.'
     target = { 'who' => 'foes', 'include' => 'target', 'within' => 2, 'of' => 'target' }
-    expect(effects(text)).to eq([{ 'type' => 'bonuses_to_penalties', 'target' => target }])
+    panic = { 'status' => 'Panic', 'type' => 'status' }
+    expect(effects(text)).to match([include('items' => [panic], 'target' => target)])
   end
 
   it 'reads the foes who have yet to act' do
