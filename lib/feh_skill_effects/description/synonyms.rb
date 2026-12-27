@@ -15,6 +15,7 @@ module FehSkillEffects
       BONUSES_OF = { 'magic' => 'foe uses magic', 'cavalry and flying' => 'foe is cavalry or flying' }.freeze
 
       TABLE = [
+        [/area- of-effect/, 'area-of-effect'],
         [/(?<=Grants )(?<stats>#{STATS}) (?=\+\d+ to)/o, '\k<stats>'],
         [/If unit initiates combat, (?=converts bonuses on)/, 'After combat, if unit initiates combat, '],
         [/converts bonuses on (?!unit )(?<who>[^.,"]+?) into penalties (?<until>#{UNTIL})/o, 'inflicts 【Panic】 on \k<who> \k<until>'],

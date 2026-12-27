@@ -7,7 +7,8 @@ module FehSkillEffects
     #   `{ 'X' => { 'cases' => [{ 'for' => <target>, 'value' => <value> }, ...], 'max' => 14 } }`;
     #   a case has `if` (a condition), `for` (a target) or nothing (`otherwise`, or the only case);
     # - `uses` and `uses_per`: `once per combat` => 1, 'combat'; `twice per turn` => 2, 'turn';
-    #   `once per turn for the entire map` => 1, 'map_turn'; `... on player phase and enemy phase` => 1, 'phase'.
+    #   `once per turn for the entire map` => 1, 'map_turn'; `... on player phase and enemy phase` => 1, 'phase';
+    #   both => 1, 'map_phase'.
     # - `except`: a condition which stops the node (`excluding when unit's Savior effect triggers`).
     # - `only_if`: one more condition (`triggers only when unit's Range = 1`).
     # - `as_special`: the damage reductions of the node count as those of a Special.
@@ -16,9 +17,12 @@ module FehSkillEffects
       VARIABLE = /\A(?:(?<case>.+?),? )?(?<name>[ABXYZ]) ?= (?<expr>.+)\z/
       # `max 14; if <condition>, value is treated as 14`, `Y = ...; max 3; if <condition>, Y is treated as 3`
       TREATED_AS = /\A(?<case>if .+), (?:then the )?(?:value|[XYZ]) is treated as (?<n>\d+)\z/
-      USES = /\b(?<count>once|twice) per (?<per>turn for the entire map|turn on player phase and enemy phase|combat|turn|map)\b/
+      USES = /\b(?<count>once|twice) per (?<per>turn for the entire map|turn on player phase and enemy phase(?: for the entire map)?|combat|turn|map)\b/
       # for the whole team, or once in each phase of the turn
-      LONG_LIMITS = { 'turn for the entire map' => 'map_turn', 'turn on player phase and enemy phase' => 'phase' }.freeze
+      LONG_LIMITS = {
+        'turn for the entire map' => 'map_turn', 'turn on player phase and enemy phase' => 'phase',
+        'turn on player phase and enemy phase for the entire map' => 'map_phase',
+      }.freeze
       # the turn when it triggers, and the next two
       NOT_AGAIN = /\bnot (?:trigger )?again for 2 turns after triggering\b/
       FIRST_COMBAT = /\bonly applies to first combat per turn when Style is used by unit\b/

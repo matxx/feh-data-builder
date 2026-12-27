@@ -177,6 +177,10 @@ A tree of `all`, `any`, `not`, and atoms:
 | `can_counter` | `who` | foe can counter |
 | `target_exists` | `target`, `negated` | there is only one ally with the highest HP among … |
 | `first_combat_of_turn` with `negated` | | it is neither the first combat initiated by unit nor the first one initiated by foe |
+| `special_accelerated` | `who` | the maximum cooldown of the Special is reduced |
+| `same_range` | | both fighters have the same Range |
+| `foe_attacks_first_in_phase` | | a foe attacks unit before any combat of the phase |
+| `defeated` | `who` | foe was defeated in the combat |
 | `near_ally` with `square` or `status` | | an ally within 5 rows and 5 columns; an ally with this effect |
 | `hp_percent` with `who: "owner"` | `at` | HP of the unit which has the skill, for an effect on its allies |
 | `penalties_neutralized` | `who`, `stats`, `negated` | no effect neutralizes penalties to foe's Atk |
@@ -362,6 +366,18 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `immune` | `statuses`, `target`: they cannot be inflicted |
 | `additional_bonus` | `value`, `max`, `target`: added to each bonus already there, after the start-of-turn skills |
 | `destroy_ice` | `rows`: the ice of the enemy team around unit is destroyed |
+| `disable_statuses` | `who`, `statuses`: these statuses stay on the unit and do nothing |
+| `not_counted` | `who`, `statuses`: the effects which count the allies with these statuses do not count the unit |
+| `removed_together` | `statuses`: neutralized with the status which has this effect |
+| `disable_own_skills_in_ally_combat` | the skills of unit do nothing in the combats of its allies |
+| `cancel_attack` | the attack of the foe does not take place, its action is over |
+| `neutralize` with `what: "foe_foresight_snare"` | the attacks of unit cannot be cancelled |
+| `no_damage_outside_combat` | `who` |
+| `approached_by_foes` | `within`: foes in this area can warp to the nearest spaces from which they reach unit |
+| `copy_bonuses` with an object as `from` | the bonuses of all the units of this target |
+| `prevent_bonus_theft` | `who`: its bonuses cannot be given to foes |
+| `keep_stat_penalties` | `who`: its stat penalties stay after its action, until the status ends |
+| `eased_canto_control` | `range_1`, `range_2`: spaces left by Canto Control |
 | `cooldown_reset`, `refresh` | |
 
 **Assists**
@@ -404,8 +420,8 @@ In a clause `for` a group, `unit_or_ally` and `ally` are the member of the group
 about the unit which has the skill.
 
 `uses` and `uses_per` tell how often a clause works: `combat`, `turn`, `map` (for the whole team), `three_turns` (not
-again for 2 turns after triggering), `phase` (once in the player phase, once in the enemy phase) or `map_turn` (once per
-turn for the whole team).
+again for 2 turns after triggering), `phase` (once in the player phase, once in the enemy phase), `map_turn` (once per
+turn for the whole team) or `map_phase` (once in the player phase, once in the enemy phase, for the whole team).
 
 The turns of phrase of only one or two skills are in `description/uniques.rb`: it rewrites them like those of the others.
 

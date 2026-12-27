@@ -144,6 +144,7 @@ module FehSkillEffects
       # `a space adjacent to`, `any space within 2 spaces of`
       SPACE = '(?:a|any) space (?:(?<adjacent>adjacent to)|within (?<within>\d+) spaces of)'
       GRAMMAR = [
+        *Statuses::EFFECTS,
         *Synonyms::EFFECT_GRAMMAR,
         *Equivalents::EFFECT_GRAMMAR,
         *Paraphrases::EFFECT_GRAMMAR,

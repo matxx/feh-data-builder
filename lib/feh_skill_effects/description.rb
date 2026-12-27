@@ -95,6 +95,7 @@ module FehSkillEffects
       'Only highest value applied. Does not stack.' => 'no_stack',
       'only highest value applied; does not stack' => 'no_stack',
       'That turn only.' => 'that_turn',
+      'For 1 turn.' => 'that_turn',
       'Excludes unit.' => 'excludes_unit',
       'Does not trigger in Pawns of Loki.' => 'not_in_pawns_of_loki',
     }.freeze
@@ -133,6 +134,9 @@ module FehSkillEffects
       'Equipping this skill counts as equipping a Sing or Dance skill' => 'counts_as_refresh_skill',
       'Enables the Re-Act feature in Arena or Aether Raids' => 're_act',
       'Granted only if number of that ally\'s movement type on current team ≤ 2' => 'movement_type_limit',
+      'Grants a status that can trigger certain skill effects to unit' => 'marker_status',
+      'This status cannot be granted to Heroes with Sing or Dance' => 'not_on_refreshers',
+      'While unit lives, unit gets 2× SP after combat or after using an Assist skill' => 'double_sp',
     }.freeze
     # sentences that explain the rules of a status or a mode, kept as is
     RULE = /\A#{Regexp.union(
@@ -352,7 +356,9 @@ module FehSkillEffects
 
     # `neutralizes effects that prevent unit's follow-up attacks and restores 10 HP to unit after combat`: only the
     # last effect can be after combat
-    ONLY_IN_COMBAT = %w[follow_up prevent_follow_up damage damage_reduction precombat_damage].freeze
+    ONLY_IN_COMBAT = %w[
+      follow_up prevent_follow_up damage damage_reduction precombat_damage special_reduction_uses
+    ].freeze
 
     def keep_in_combat(nodes, node)
       return unless node['scope'] == 'after_combat' && nodes.size > 1

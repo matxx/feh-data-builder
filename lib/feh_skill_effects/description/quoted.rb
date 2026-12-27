@@ -14,6 +14,12 @@ module FehSkillEffects
       # the quotes inside a quoted effect
       INNER = /(?<=\A|\s)'([^']+)'(?=[\s,.]|\z)/
 
+      # whom the effect is about: the unit which has the status
+      WORDS = {
+        /\AInflicts Special cooldown charge -(\d) per attack(?= during combat)/ => 'Inflicts Special cooldown charge -\1 on unit per attack',
+        /\AEffective against dragons\.?\z/ => 'Effective against dragon foes',
+      }.freeze
+
       module_function
 
       def parse(text)
@@ -31,7 +37,8 @@ module FehSkillEffects
 
       def effect(text)
         text = text.strip.delete_suffix(',').gsub(INNER, '"\1"').sub(/\A./, &:upcase)
-        { 'effect' => text, 'body' => Text.sentences(text).map { |sentence| Description.sentence(sentence) } }
+        read = WORDS.reduce(text) { |result, (from, to)| result.gsub(from, to) }
+        { 'effect' => text, 'body' => Text.sentences(read).map { |sentence| Description.sentence(sentence) } }
       end
     end
   end
