@@ -1,6 +1,6 @@
 ---
 name: grammar
-description: Continue teaching the skill description parser of feh-skill-effects the phrases it does not understand yet, one batch at a time, until the session limit. Use when the user asks to continue the grammar, the parser or the skill effects coverage.
+description: Continue teaching the skill description parser of feh-data-builder the phrases it does not understand yet, one batch at a time, until the session limit. Use when the user asks to continue the grammar, the parser or the skill effects coverage.
 ---
 
 # Continue the skill description grammar

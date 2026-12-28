@@ -4,20 +4,20 @@
 # Print the coverage of the parser, then the most frequent unknown parts of each kind.
 # Usage: bin/coverage [--recent=N] [count per kind, default 15] [prefix filter]
 # --recent=N: only the skills of the N most recent heroes, and their refines.
-require_relative '../lib/feh_skill_effects'
+require_relative '../lib/feh_data_builder'
 
 recent = ARGV.delete(ARGV.find { |arg| arg.start_with?('--recent=') })&.delete_prefix('--recent=')
 count = Integer(ARGV[0] || 15)
 prefix = ARGV[1]
-assets = FehSkillEffects::Assets.new
-entries = FehSkillEffects::Export.new(assets).data
+assets = FehDataBuilder::Assets.new
+entries = FehDataBuilder::Export.new(assets).data
 if recent
   ids = assets.recent_skills(Integer(recent))
   entries = entries.select { |entry| ids.include?(entry['id']) }
 end
-coverage = FehSkillEffects::Coverage.new(entries)
+coverage = FehDataBuilder::Coverage.new(entries)
 records = assets.skills.to_h { |skill| [skill['id_tag'], skill] }
-passive = FehSkillEffects::PassiveStatsCheck.new(entries, records)
+passive = FehDataBuilder::PassiveStatsCheck.new(entries, records)
 
 def percent(part, total) = format('%.1f%%', 100.0 * part / total)
 

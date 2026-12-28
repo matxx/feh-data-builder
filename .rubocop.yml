@@ -27,4 +27,4 @@ Style/TrailingCommaInHashLiteral:
 # makes it harder to compare with the in-game text.
 Layout/LineLength:
   Exclude:
-    - 'lib/feh_skill_effects/description/*.rb'
+    - 'lib/feh_data_builder/description/*.rb'

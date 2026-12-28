@@ -1,4 +1,4 @@
-# feh-skill-effects
+# feh-data-builder
 
 Typed, executable model of the effects of Fire Emblem Heroes skills, parsed from the official English descriptions
 and checked against the skill records of [feh-assets-json](https://github.com/matxx/feh-assets-json).

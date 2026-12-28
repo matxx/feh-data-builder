@@ -1,6 +1,6 @@
 name: Notify feh-data
 
-# feh-data exports the effects again and publishes them (its "Skills effects" workflow).
+# feh-data builds its files again and publishes them (its "Build data" workflow).
 
 on:
   push:
@@ -21,7 +21,7 @@ jobs:
       - name: Send repository_dispatch to feh-data
         run: |
           gh api repos/matxx/feh-data/dispatches \
-            -f event_type=feh-skill-effects-updated \
+            -f event_type=feh-data-builder-updated \
             -f "client_payload[sha]=${{ github.sha }}" \
             -f "client_payload[message]=$COMMIT_MESSAGE"
         env:

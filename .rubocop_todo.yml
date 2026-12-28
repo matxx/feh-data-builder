@@ -14,83 +14,83 @@ Lint/NonAtomicFileOperation:
 # Configuration parameters: AllowedMethods, AllowedPatterns, CountRepeatedAttributes, Max.
 Metrics/AbcSize:
   Exclude:
-    - 'lib/feh_skill_effects/description.rb'
-    - 'lib/feh_skill_effects/description/note_data.rb'
-    - 'lib/feh_skill_effects/description/refines.rb'
-    - 'lib/feh_skill_effects/description/renderer.rb'
-    - 'lib/feh_skill_effects/description/restatements.rb'
-    - 'lib/feh_skill_effects/description/targets.rb'
-    - 'lib/feh_skill_effects/description/text.rb'
-    - 'lib/feh_skill_effects/description/values.rb'
+    - 'lib/feh_data_builder/description.rb'
+    - 'lib/feh_data_builder/description/note_data.rb'
+    - 'lib/feh_data_builder/description/refines.rb'
+    - 'lib/feh_data_builder/description/renderer.rb'
+    - 'lib/feh_data_builder/description/restatements.rb'
+    - 'lib/feh_data_builder/description/targets.rb'
+    - 'lib/feh_data_builder/description/text.rb'
+    - 'lib/feh_data_builder/description/values.rb'
 
 # Configuration parameters: AllowedMethods, AllowedPatterns, Max.
 Metrics/CyclomaticComplexity:
   Exclude:
-    - 'lib/feh_skill_effects/description.rb'
-    - 'lib/feh_skill_effects/description/note_data.rb'
-    - 'lib/feh_skill_effects/description/renderer.rb'
-    - 'lib/feh_skill_effects/description/targets.rb'
+    - 'lib/feh_data_builder/description.rb'
+    - 'lib/feh_data_builder/description/note_data.rb'
+    - 'lib/feh_data_builder/description/renderer.rb'
+    - 'lib/feh_data_builder/description/targets.rb'
 
 # Configuration parameters: CountComments, Max, CountAsOne, AllowedMethods, AllowedPatterns.
 Metrics/MethodLength:
   Exclude:
-    - 'lib/feh_skill_effects/description.rb'
-    - 'lib/feh_skill_effects/description/note_data.rb'
-    - 'lib/feh_skill_effects/description/renderer.rb'
-    - 'lib/feh_skill_effects/description/targets.rb'
-    - 'lib/feh_skill_effects/description/text.rb'
-    - 'lib/feh_skill_effects/description/values.rb'
+    - 'lib/feh_data_builder/description.rb'
+    - 'lib/feh_data_builder/description/note_data.rb'
+    - 'lib/feh_data_builder/description/renderer.rb'
+    - 'lib/feh_data_builder/description/targets.rb'
+    - 'lib/feh_data_builder/description/text.rb'
+    - 'lib/feh_data_builder/description/values.rb'
 
 # Configuration parameters: CountComments, Max, CountAsOne.
 Metrics/ModuleLength:
   Exclude:
-    - 'lib/feh_skill_effects/description/formula.rb'
-    - 'lib/feh_skill_effects/description.rb'
-    - 'lib/feh_skill_effects/description/conditions.rb'
-    - 'lib/feh_skill_effects/description/duo.rb'
-    - 'lib/feh_skill_effects/description/effects.rb'
-    - 'lib/feh_skill_effects/description/note_data.rb'
-    - 'lib/feh_skill_effects/description/phrasings.rb'
-    - 'lib/feh_skill_effects/description/remainders.rb'
-    - 'lib/feh_skill_effects/description/refines.rb'
-    - 'lib/feh_skill_effects/description/uniques.rb'
-    - 'lib/feh_skill_effects/description/renderer.rb'
-    - 'lib/feh_skill_effects/description/styles.rb'
-    - 'lib/feh_skill_effects/description/targets.rb'
-    - 'lib/feh_skill_effects/description/rewordings.rb'
-    - 'lib/feh_skill_effects/description/variants.rb'
-    - 'lib/feh_skill_effects/description/restatements.rb'
-    - 'lib/feh_skill_effects/description/idioms.rb'
-    - 'lib/feh_skill_effects/description/expressions.rb'
-    - 'lib/feh_skill_effects/description/paraphrases.rb'
-    - 'lib/feh_skill_effects/description/equivalents.rb'
+    - 'lib/feh_data_builder/description/formula.rb'
+    - 'lib/feh_data_builder/description.rb'
+    - 'lib/feh_data_builder/description/conditions.rb'
+    - 'lib/feh_data_builder/description/duo.rb'
+    - 'lib/feh_data_builder/description/effects.rb'
+    - 'lib/feh_data_builder/description/note_data.rb'
+    - 'lib/feh_data_builder/description/phrasings.rb'
+    - 'lib/feh_data_builder/description/remainders.rb'
+    - 'lib/feh_data_builder/description/refines.rb'
+    - 'lib/feh_data_builder/description/uniques.rb'
+    - 'lib/feh_data_builder/description/renderer.rb'
+    - 'lib/feh_data_builder/description/styles.rb'
+    - 'lib/feh_data_builder/description/targets.rb'
+    - 'lib/feh_data_builder/description/rewordings.rb'
+    - 'lib/feh_data_builder/description/variants.rb'
+    - 'lib/feh_data_builder/description/restatements.rb'
+    - 'lib/feh_data_builder/description/idioms.rb'
+    - 'lib/feh_data_builder/description/expressions.rb'
+    - 'lib/feh_data_builder/description/paraphrases.rb'
+    - 'lib/feh_data_builder/description/equivalents.rb'
 
 # Configuration parameters: AllowedMethods, AllowedPatterns, Max.
 Metrics/PerceivedComplexity:
   Exclude:
-    - 'lib/feh_skill_effects/description.rb'
-    - 'lib/feh_skill_effects/description/renderer.rb'
-    - 'lib/feh_skill_effects/description/targets.rb'
+    - 'lib/feh_data_builder/description.rb'
+    - 'lib/feh_data_builder/description/renderer.rb'
+    - 'lib/feh_data_builder/description/targets.rb'
 
 # Configuration parameters: Max, CountAsOne.
 RSpec/ExampleLength:
   Exclude:
-    - 'spec/feh_skill_effects/description_spec.rb'
+    - 'spec/feh_data_builder/description_spec.rb'
 
 # the phrases of recent skills, for the whole grammar
 RSpec/SpecFilePathFormat:
   Exclude:
-    - 'spec/feh_skill_effects/description/recent_spec.rb'
-    - 'spec/feh_skill_effects/description/rewordings_spec.rb'
-    - 'spec/feh_skill_effects/description/variants_spec.rb'
-    - 'spec/feh_skill_effects/description/restatements_spec.rb'
-    - 'spec/feh_skill_effects/description/idioms_spec.rb'
-    - 'spec/feh_skill_effects/description/expressions_spec.rb'
-    - 'spec/feh_skill_effects/description/paraphrases_spec.rb'
-    - 'spec/feh_skill_effects/description/equivalents_spec.rb'
-    - 'spec/feh_skill_effects/description/synonyms_spec.rb'
+    - 'spec/feh_data_builder/description/recent_spec.rb'
+    - 'spec/feh_data_builder/description/rewordings_spec.rb'
+    - 'spec/feh_data_builder/description/variants_spec.rb'
+    - 'spec/feh_data_builder/description/restatements_spec.rb'
+    - 'spec/feh_data_builder/description/idioms_spec.rb'
+    - 'spec/feh_data_builder/description/expressions_spec.rb'
+    - 'spec/feh_data_builder/description/paraphrases_spec.rb'
+    - 'spec/feh_data_builder/description/equivalents_spec.rb'
+    - 'spec/feh_data_builder/description/synonyms_spec.rb'
 
 # Configuration parameters: Max.
 RSpec/MultipleExpectations:
   Exclude:
-    - 'spec/feh_skill_effects/description_spec.rb'
+    - 'spec/feh_data_builder/description_spec.rb'

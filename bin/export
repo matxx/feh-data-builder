@@ -1,13 +1,13 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Write out/skill-effects.json, and out/skill-effects.min.json (see FehSkillEffects::Compact),
-# from a feh-assets-json checkout (see FehSkillEffects::Assets).
-require_relative '../lib/feh_skill_effects'
+# Write out/skill-effects.json, and out/skill-effects.min.json (see FehDataBuilder::Compact),
+# from a feh-assets-json checkout (see FehDataBuilder::Assets).
+require_relative '../lib/feh_data_builder'
 
-export = FehSkillEffects::Export.new
+export = FehDataBuilder::Export.new
 entries = export.data
-compact = FehSkillEffects::Compact.call(entries, export.plain)
+compact = FehDataBuilder::Compact.call(entries, export.plain)
 out = File.expand_path('../out', __dir__)
 Dir.mkdir(out) unless Dir.exist?(out)
 File.write(File.join(out, 'skill-effects.json'), JSON.pretty_generate(entries))

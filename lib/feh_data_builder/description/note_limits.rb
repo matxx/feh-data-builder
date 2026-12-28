@@ -1,0 +1,50 @@
+# frozen_string_literal: true
+
+module FehDataBuilder
+  module Description
+    # What a note tells of the amount of its own effect:
+    # - `deals damage = value of Def【Great Talent】 (max 9; excluding ...)`: a limit. In `(X = ...; max 5)` it is the
+    #   limit of X, see NoteData;
+    # - `max 14; if unit triggers Savior, value is treated as 14`: `treated_as`, with its condition;
+    # - `reduces damage from foe's attacks by 15 (including area-of-effect Specials; ...)`, `unit deals +25 damage
+    #   (including ...)`: also counts for them.
+    #
+    # The note at the end of a clause is about its last effect, the one it follows, even when that one is not understood.
+    module NoteLimits
+      AOE = /\A(?:including (?:from )?area-of-effect Specials|including when dealing damage with (?:a Special triggered before combat|an area-of-effect Special)(?:, in which case .+)?)\z/i
+      DEFINITION = /\b[XYZ] = /
+
+      module_function
+
+      def call(node, texts)
+        node = (node['also'] || node['effects']).last while node['effects']
+        parts = texts.flat_map { |text| text.split('; ').take_while { |part| !part.match?(DEFINITION) } }
+        limits(amounts(node), parts)
+        node['aoe'] = true if aoe?(node, texts)
+      end
+
+      def aoe?(node, texts)
+        %w[damage damage_reduction].include?(node['type']) && texts.any? { |text| text.split('; ').any?(AOE) }
+      end
+
+      def limits(amounts, parts)
+        replace(amounts, parts)
+        limits = parts.grep(Values::LIMITS).map { |part| Values.limits(part) }.reduce({}, :merge)
+        amounts.each { |amount| amount.merge!(limits) { |_, own, _| own } }
+      end
+
+      # `max 14; if unit triggers Savior, value is treated as 14`
+      def replace(amounts, parts)
+        match = parts.filter_map { |part| NoteData::TREATED_AS.match(part) }.first
+        return unless match
+
+        condition = NoteData.case_condition(match[:case])
+        amounts.each { |amount| amount['treated_as'] = { 'if' => condition, 'value' => match[:n].to_i } }
+      end
+
+      def amounts(node)
+        [node['value'], node['percent'], *Array(node['items']).map { |item| item['value'] }].grep(Hash)
+      end
+    end
+  end
+end
