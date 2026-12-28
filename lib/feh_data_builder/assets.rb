@@ -15,13 +15,31 @@ module FehDataBuilder
 
     # the English messages, by key
     def messages
-      read('files/assets/USEN/Message/Data/*.json').to_h { |entry| [entry['key'], entry['value']] }
+      @messages ||= read('files/assets/USEN/Message/Data/*.json').to_h { |entry| [entry['key'], entry['value']] }
+    end
+
+    # those of the menus, which come with the application instead of its updates
+    def menu_messages
+      @menu_messages ||= read('files/assets/USEN/Message/Menu/*.json').to_h { |entry| [entry['key'], entry['value']] }
     end
 
     # the last definition of each skill, sorted by id
     def skills
-      last = read('files/assets/Common/SRPG/Skill/*.json').to_h { |skill| [skill['id_tag'], skill] }
-      last.values.sort_by { |skill| skill['id_tag'] }
+      @skills ||= records('Skill').sort_by { |skill| skill['id_tag'] }
+    end
+
+    # the last definition of each record of a folder of `Common/SRPG`: `Person`, `Enemy`, `StageScenario`...
+    def records(kind)
+      read("files/assets/Common/SRPG/#{kind}/*.json").to_h { |record| [record['id_tag'], record] }.values
+    end
+
+    # the maps by id, sorted; those which are only in the extras of the repo included
+    def maps
+      files = Dir.glob(File.join(root, '{extras,files/assets/Common}/SRPGMap/*.json'))
+      raise ArgumentError, "no maps in #{root}" if files.empty?
+
+      files.to_h { |file| [File.basename(file, '.json'), file] }.sort.to_h
+           .transform_values { |file| JSON.parse(File.read(file)) }
     end
 
     # the skills learned by the `count` most recent heroes (highest `id_num`), with their refines
@@ -32,8 +50,7 @@ module FehDataBuilder
     end
 
     def recent_heroes(count)
-      heroes = read('files/assets/Common/SRPG/Person/*.json').to_h { |hero| [hero['id_tag'], hero] }.values
-      heroes.max_by(count) { |hero| hero['id_num'] }
+      records('Person').max_by(count) { |hero| hero['id_num'] }
     end
 
     private

@@ -1,12 +1,15 @@
 # feh-data-builder
 
-Typed, executable model of the effects of Fire Emblem Heroes skills, parsed from the official English descriptions
-and checked against the skill records of [feh-assets-json](https://github.com/matxx/feh-assets-json).
+Builds the JSON files of [feh-data](https://github.com/matxx/feh-data) which only need the files of the game, read from
+[feh-assets-json](https://github.com/matxx/feh-assets-json):
 
-It feeds the short skill descriptions of feh-peeler and the combat engine feh-battle-simulator.
-
-See [docs/design.md](docs/design.md) for the model. The Claude skill `.claude/skills/grammar` continues the parser
-work, one batch at a time.
+- **the effects of the skills**: a typed, executable model, parsed from the official English descriptions and checked
+  against the skill records. It feeds the short skill descriptions of feh-peeler and the combat engine
+  feh-battle-simulator. See [docs/design.md](docs/design.md) for the model. The Claude skill `.claude/skills/grammar`
+  continues the parser work, one batch at a time;
+- **the maps** of the story, the paralogues, the Tactics Drills, Aether Raids..., with their enemies: see
+  [maps.rb](lib/feh_data_builder/maps.rb) and [stages.rb](lib/feh_data_builder/stages.rb);
+- **the enemies** and the skills no hero has, which are on these maps: see [enemies.rb](lib/feh_data_builder/enemies.rb).
 
 ## Usage
 
@@ -15,6 +18,6 @@ if set, else `feh-assets-json` next to this repo.
 
 - `bin/export`: writes `out/skill-effects.min.json` (the effects alone, without repetitions, for a browser) and
   `out/skill-effects.json`, one entry per skill with a description (`effects`, `simplified`,
-  `check`).
+  `check`). Then `out/maps.json` and `out/enemies.json`.
 - `bin/coverage [count] [prefix]`: sentences and skills fully understood, then the most frequent unknown parts.
 - `bundle exec rspec`, `bundle exec rubocop`.

@@ -22,6 +22,8 @@ Metrics/AbcSize:
     - 'lib/feh_data_builder/description/targets.rb'
     - 'lib/feh_data_builder/description/text.rb'
     - 'lib/feh_data_builder/description/values.rb'
+    - 'lib/feh_data_builder/enemies.rb'
+    - 'lib/feh_data_builder/stages.rb'
 
 # Configuration parameters: AllowedMethods, AllowedPatterns, Max.
 Metrics/CyclomaticComplexity:
@@ -30,6 +32,7 @@ Metrics/CyclomaticComplexity:
     - 'lib/feh_data_builder/description/note_data.rb'
     - 'lib/feh_data_builder/description/renderer.rb'
     - 'lib/feh_data_builder/description/targets.rb'
+    - 'lib/feh_data_builder/enemies.rb'
 
 # Configuration parameters: CountComments, Max, CountAsOne, AllowedMethods, AllowedPatterns.
 Metrics/MethodLength:
@@ -44,26 +47,26 @@ Metrics/MethodLength:
 # Configuration parameters: CountComments, Max, CountAsOne.
 Metrics/ModuleLength:
   Exclude:
-    - 'lib/feh_data_builder/description/formula.rb'
     - 'lib/feh_data_builder/description.rb'
     - 'lib/feh_data_builder/description/conditions.rb'
     - 'lib/feh_data_builder/description/duo.rb'
     - 'lib/feh_data_builder/description/effects.rb'
+    - 'lib/feh_data_builder/description/equivalents.rb'
+    - 'lib/feh_data_builder/description/expressions.rb'
+    - 'lib/feh_data_builder/description/formula.rb'
+    - 'lib/feh_data_builder/description/idioms.rb'
     - 'lib/feh_data_builder/description/note_data.rb'
+    - 'lib/feh_data_builder/description/paraphrases.rb'
     - 'lib/feh_data_builder/description/phrasings.rb'
-    - 'lib/feh_data_builder/description/remainders.rb'
     - 'lib/feh_data_builder/description/refines.rb'
-    - 'lib/feh_data_builder/description/uniques.rb'
+    - 'lib/feh_data_builder/description/remainders.rb'
     - 'lib/feh_data_builder/description/renderer.rb'
+    - 'lib/feh_data_builder/description/restatements.rb'
+    - 'lib/feh_data_builder/description/rewordings.rb'
     - 'lib/feh_data_builder/description/styles.rb'
     - 'lib/feh_data_builder/description/targets.rb'
-    - 'lib/feh_data_builder/description/rewordings.rb'
+    - 'lib/feh_data_builder/description/uniques.rb'
     - 'lib/feh_data_builder/description/variants.rb'
-    - 'lib/feh_data_builder/description/restatements.rb'
-    - 'lib/feh_data_builder/description/idioms.rb'
-    - 'lib/feh_data_builder/description/expressions.rb'
-    - 'lib/feh_data_builder/description/paraphrases.rb'
-    - 'lib/feh_data_builder/description/equivalents.rb'
 
 # Configuration parameters: AllowedMethods, AllowedPatterns, Max.
 Metrics/PerceivedComplexity:
@@ -76,21 +79,30 @@ Metrics/PerceivedComplexity:
 RSpec/ExampleLength:
   Exclude:
     - 'spec/feh_data_builder/description_spec.rb'
-
-# the phrases of recent skills, for the whole grammar
-RSpec/SpecFilePathFormat:
-  Exclude:
-    - 'spec/feh_data_builder/description/recent_spec.rb'
-    - 'spec/feh_data_builder/description/rewordings_spec.rb'
-    - 'spec/feh_data_builder/description/variants_spec.rb'
-    - 'spec/feh_data_builder/description/restatements_spec.rb'
-    - 'spec/feh_data_builder/description/idioms_spec.rb'
-    - 'spec/feh_data_builder/description/expressions_spec.rb'
-    - 'spec/feh_data_builder/description/paraphrases_spec.rb'
-    - 'spec/feh_data_builder/description/equivalents_spec.rb'
-    - 'spec/feh_data_builder/description/synonyms_spec.rb'
+    - 'spec/feh_data_builder/maps_spec.rb'
 
 # Configuration parameters: Max.
 RSpec/MultipleExpectations:
   Exclude:
     - 'spec/feh_data_builder/description_spec.rb'
+
+# Configuration parameters: CustomTransform, IgnoreMethods, IgnoreMetadata, InflectorPath, EnforcedInflector.
+# SupportedInflectors: default, active_support
+RSpec/SpecFilePathFormat:
+  Exclude:
+    - 'spec/feh_data_builder/description/equivalents_spec.rb'
+    - 'spec/feh_data_builder/description/expressions_spec.rb'
+    - 'spec/feh_data_builder/description/idioms_spec.rb'
+    - 'spec/feh_data_builder/description/paraphrases_spec.rb'
+    - 'spec/feh_data_builder/description/recent_spec.rb'
+    - 'spec/feh_data_builder/description/restatements_spec.rb'
+    - 'spec/feh_data_builder/description/rewordings_spec.rb'
+    - 'spec/feh_data_builder/description/synonyms_spec.rb'
+    - 'spec/feh_data_builder/description/variants_spec.rb'
+
+# This cop supports unsafe autocorrection (--autocorrect-all).
+# Configuration parameters: ConvertCodeThatCanStartToReturnNil, AllowedMethods, MaxChainLength.
+# AllowedMethods: present?, blank?, presence, try, try!
+Style/SafeNavigation:
+  Exclude:
+    - 'lib/feh_data_builder/maps.rb'

@@ -1,11 +1,23 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Write out/skill-effects.json, and out/skill-effects.min.json (see FehDataBuilder::Compact),
+# Write out/skill-effects.json, out/skill-effects.min.json (see FehDataBuilder::Compact), out/maps.json (see
+# FehDataBuilder::Maps) and out/enemies.json (see FehDataBuilder::Enemies),
 # from a feh-assets-json checkout (see FehDataBuilder::Assets).
 require_relative '../lib/feh_data_builder'
 
-export = FehDataBuilder::Export.new
+# one line per item: git stores and shows small changes well
+def lines(data)
+  parts = data.map do |key, items|
+    rows = items.is_a?(Hash) ? items.map { |id, item| "#{id.to_json}:#{item.to_json}" } : items.map(&:to_json)
+    open, close = items.is_a?(Hash) ? %w[{ }] : %w<[ ]>
+    "#{key.to_json}:#{open}\n#{rows.join(",\n")}\n#{close}"
+  end
+  "{\n#{parts.join(",\n")}\n}\n"
+end
+
+assets = FehDataBuilder::Assets.new
+export = FehDataBuilder::Export.new(assets)
 entries = export.data
 compact = FehDataBuilder::Compact.call(entries, export.plain)
 out = File.expand_path('../out', __dir__)
@@ -15,3 +27,11 @@ File.write(File.join(out, 'skill-effects.min.json'), JSON.generate(compact))
 checks = entries.map { |entry| entry['check'] }
 puts "skill-effects.json: #{entries.size} skills; " \
      "#{checks.sum { |check| check['found'] }}/#{checks.sum { |check| check['checked'] }} numbers confirmed"
+
+maps = FehDataBuilder::Maps.new(assets)
+data = maps.data
+enemies = FehDataBuilder::Enemies.new(assets, maps).data
+File.write(File.join(out, 'maps.json'), lines(data))
+File.write(File.join(out, 'enemies.json'), lines(enemies))
+puts "maps.json: #{data['maps'].size} maps, #{data['stages'].size} stages; " \
+     "enemies.json: #{enemies['units'].size} units, #{enemies['skills'].size} skills"
