@@ -21,7 +21,8 @@ Goal: every skill fully understood (every clause typed, see `docs/design.md`). W
 
 1. **Coverage.** Run `bin/coverage --recent=12` (only the skills of the 12 most recent heroes, about one update), then
    `bin/coverage` (all the skills): sentences and skills fully understood, passive stats matching the records, then
-   the most frequent unknown parts per kind (condition, effect, target, note). Note the numbers.
+   the most frequent unknown parts per kind (condition, effect, target, variable). Write down the numbers.
+   An unknown note is not listed: a sentence is understood without its notes.
 2. **Pick** the most frequent unknown parts (count first), a handful of the same kind.
 3. **Read their context**: the full sentences and skills using them, and the record fields of these skills.
 4. **Extend** the grammar (`conditions.rb`, `effects.rb`, `targets.rb`, `vocabulary.rb`), the renderer and `check.rb`
