@@ -6,6 +6,7 @@ module FehDataBuilder
     # line breaks, which only wrap the text to the width of the window of the game, are removed.
     module WikiText
       KEYWORD = '<br><br>【'
+      NAME = /【[^】]*】/
       # a word cut at its hyphen, ex: "area-of-\neffect"
       HYPHEN = /(?<=[a-z]-)\n(?=[a-z])/
       # in this order, for each paragraph
@@ -45,6 +46,13 @@ module FehDataBuilder
         body, *keywords = text.split(KEYWORD)
         keywords.map! { |keyword| "【#{keyword}" }
         { name => body, "#{name}_keywords" => (keywords if keywords.any?) }.compact
+      end
+
+      # the names of the keywords a row of `skills-descriptions.json` uses without their definition
+      # (the names must be the same, ex: 【Canto (２)】 is not 【Canto (2)】)
+      def undefined_keywords(row)
+        defined = row.values_at('base_keywords', 'upgrade_keywords').flatten.compact.map { |text| text[NAME] }
+        row['full'].scan(NAME).uniq - defined
       end
     end
   end

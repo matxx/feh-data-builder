@@ -27,7 +27,7 @@ if set, else `feh-assets-json` next to this repo.
 - `bin/export_units`: writes `out/units.json`, `out/units-arts.json`, `out/units-stats.json` and
   `out/units-stats-ranks.json`.
 - `bin/export_skills`: writes `out/skills.json`, `out/skills-descriptions.json`, `out/skills_units.json` and
-  `out/constants.json`.
+  `out/constants.json`. It warns about the descriptions which use a keyword without its definition.
 - `bin/coverage [count] [prefix]`: sentences and skills fully understood, then the most frequent unknown parts.
 - `bundle exec rspec`, `bundle exec rubocop`.
 

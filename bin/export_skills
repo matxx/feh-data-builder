@@ -14,6 +14,12 @@ skills = builder.skills
 descriptions = builder.descriptions
 constants = FehDataBuilder::Constants.new(units: units.units, stats: units.stats, skills:, descriptions:)
 
+# feh-peeler could not explain them
+descriptions.each do |row|
+  names = FehDataBuilder::Skills::WikiText.undefined_keywords(row)
+  warn "WARNING: #{row['id']} uses keywords without definition: #{names.join(' ')}" if names.any?
+end
+
 out = File.expand_path('../out', __dir__)
 FileUtils.mkdir_p(out)
 { 'skills' => skills, 'skills-descriptions' => descriptions, 'skills_units' => builder.owners,
