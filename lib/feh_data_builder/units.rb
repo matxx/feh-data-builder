@@ -20,7 +20,7 @@ module FehDataBuilder
     end
 
     # sorted by name, the others by id
-    def units = heroes.sort_by { |hero| [sortable(hero.full_name), hero.id] }.map { |hero| unit(hero) }
+    def units = heroes.sort_by { |hero| [SortableName.call(hero.full_name), hero.id] }.map { |hero| unit(hero) }
     def arts = by_id.map { |hero| { 'id' => hero.id, **hero.arts } }
     def stats = by_id.map { |hero| { 'id' => hero.id, **hero.stats.to_h } }
 
@@ -28,6 +28,19 @@ module FehDataBuilder
       columns = [*Stats::NAMES, 'bst'].to_h { |name| [name, ranks_of(name)] }
       by_id.map do |hero|
         { 'id' => hero.id, **columns.to_h { |name, rank| ["rank_#{name}", rank[hero.stats.level40[name]]] } }
+      end
+    end
+
+    # the `Hero`es of the game
+    def heroes
+      @heroes ||= begin
+        guesses = Guesses.new(@assets.updates('Person'))
+        skills = @assets.skills.to_h { |skill| [skill['id_tag'], skill] }
+        # (not the placeholder `PID_無し`)
+        @assets.records('Person').select { |person| person['id_num'].positive? }.map do |person|
+          Hero.new(person, messages: @assets.messages, skills:, guesses:,
+                           resplendent: resplendent.include?(person['id_tag']),)
+        end
       end
     end
 
@@ -41,25 +54,7 @@ module FehDataBuilder
       values.uniq.to_h { |value| [value, values.count { |other| other > value } + 1] }
     end
 
-    def heroes
-      @heroes ||= begin
-        guesses = Guesses.new(@assets.updates('Person'))
-        skills = @assets.skills.to_h { |skill| [skill['id_tag'], skill] }
-        # (not the placeholder `PID_無し`)
-        @assets.records('Person').select { |person| person['id_num'].positive? }.map do |person|
-          Hero.new(person, messages: @assets.messages, skills:, guesses:,
-                           resplendent: resplendent.include?(person['id_tag']),)
-        end
-      end
-    end
-
     def resplendent = @resplendent ||= @assets.costumes.to_set { |costume| costume['hero_id'] }
-
-    # "Líf: Wings of Despair" is with the "L"
-    def sortable(name)
-      name.downcase.gsub(/[ðøþæ]/, 'ð' => 'd', 'ø' => 'o', 'þ' => 'th', 'æ' => 'ae')
-          .unicode_normalize(:nfd).gsub(/\p{Mn}/, '')
-    end
 
     def unit(hero)
       { 'id' => hero.id, **hero.names, 'abbreviated_name' => AbbreviatedName.call(hero), **hero.guesses,

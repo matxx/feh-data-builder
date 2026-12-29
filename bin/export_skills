@@ -1,0 +1,24 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Write out/skills.json, out/skills-descriptions.json, out/skills_units.json (see FehDataBuilder::Skills) and
+# out/constants.json (see FehDataBuilder::Constants), from a feh-assets-json checkout (see FehDataBuilder::Assets).
+# Not in bin/export yet: feh-data still takes these files from feh-scrapper.
+require 'fileutils'
+require_relative '../lib/feh_data_builder'
+
+assets = FehDataBuilder::Assets.new
+updates = FehDataBuilder::Updates.new
+units = FehDataBuilder::Units.new(assets, updates)
+builder = FehDataBuilder::Skills.new(assets, updates, units:)
+skills = builder.skills
+descriptions = builder.descriptions
+constants = FehDataBuilder::Constants.new(units: units.units, stats: units.stats, skills:, descriptions:)
+
+out = File.expand_path('../out', __dir__)
+FileUtils.mkdir_p(out)
+{ 'skills' => skills, 'skills-descriptions' => descriptions, 'skills_units' => builder.owners,
+  'constants' => constants.data, }.each do |name, rows|
+  File.write(File.join(out, "#{name}.json"), "#{JSON.pretty_generate(rows)}\n")
+  puts "#{name}.json: #{rows.size} #{name == 'constants' ? 'values' : 'rows'}"
+end
