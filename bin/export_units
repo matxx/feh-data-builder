@@ -1,0 +1,17 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Write out/units.json, out/units-arts.json, out/units-stats.json and out/units-stats-ranks.json (see
+# FehDataBuilder::Units), from a feh-assets-json checkout (see FehDataBuilder::Assets).
+# Not in bin/export yet: feh-data still takes these files from feh-scrapper.
+require 'fileutils'
+require_relative '../lib/feh_data_builder'
+
+units = FehDataBuilder::Units.new
+out = File.expand_path('../out', __dir__)
+FileUtils.mkdir_p(out)
+{ 'units' => units.units, 'units-arts' => units.arts, 'units-stats' => units.stats,
+  'units-stats-ranks' => units.ranks, }.each do |name, rows|
+  File.write(File.join(out, "#{name}.json"), "#{JSON.pretty_generate(rows)}\n")
+  puts "#{name}.json: #{rows.size} units"
+end

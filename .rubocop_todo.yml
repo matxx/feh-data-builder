@@ -80,6 +80,7 @@ RSpec/ExampleLength:
   Exclude:
     - 'spec/feh_data_builder/description_spec.rb'
     - 'spec/feh_data_builder/maps_spec.rb'
+    - 'spec/feh_data_builder/units_spec.rb'
 
 # Configuration parameters: Max.
 RSpec/MultipleExpectations:
