@@ -33,6 +33,14 @@ module FehDataBuilder
       read("files/assets/Common/SRPG/#{kind}/*.json").to_h { |record| [record['id_tag'], record] }.values
     end
 
+    # the records of each file of a folder of `Common/SRPG`: a file per update, except those merged by the game
+    def updates(kind)
+      files("files/assets/Common/SRPG/#{kind}/*.json").map { |file| JSON.parse(File.read(file)) || [] }
+    end
+
+    # the resplendent costumes
+    def costumes = read('files/assets/Common/SubscriptionCostume/*.json')
+
     # the maps by id, sorted; those which are only in the extras of the repo included
     def maps
       files = Dir.glob(File.join(root, '{extras,files/assets/Common}/SRPGMap/*.json'))
@@ -55,11 +63,13 @@ module FehDataBuilder
 
     private
 
-    def read(pattern)
+    def read(pattern) = files(pattern).flat_map { |file| JSON.parse(File.read(file)) || [] }
+
+    def files(pattern)
       files = Dir.glob(File.join(root, pattern))
       raise ArgumentError, "no #{pattern} in #{root}" if files.empty?
 
-      files.sort.flat_map { |file| JSON.parse(File.read(file)) || [] }
+      files.sort
     end
   end
 end

@@ -1,0 +1,27 @@
+# frozen_string_literal: true
+
+module FehDataBuilder
+  # The date, refines and remixes of each version, from `db/updates.json`: the files of the game do not tell them.
+  #   { version, date, refines: [{ unit, weapon, new }], remixes: [{ unit, skills }], inheritables: [{ skill, new }] }
+  class Updates
+    FILE = File.expand_path('../../db/updates.json', __dir__)
+
+    def initialize(rows = JSON.parse(File.read(FILE)))
+      @rows = rows.sort_by { |row| row['version'].split('.').map(&:to_i) }
+    end
+
+    # the date of the first refine (or new weapon) of a hero, by full name (`Name: Title`, as in the game)
+    def refine_dates = @refine_dates ||= first_dates('refines')
+
+    # the date of the first remix of a hero, by full name
+    def remix_dates = @remix_dates ||= first_dates('remixes')
+
+    private
+
+    def first_dates(list)
+      @rows.each_with_object({}) do |row, dates|
+        row.fetch(list, []).each { |item| dates[item['unit']] ||= row['date'] }
+      end
+    end
+  end
+end
