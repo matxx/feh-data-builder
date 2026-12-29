@@ -28,7 +28,7 @@ module FehDataBuilder
 
       # an inheritable skill can have several colors
       def skills(item)
-        return @bases.fetch(item['skill'], []) if item['skill']
+        return @bases.fetch(item['skill']) { unknown(item['skill']) } if item['skill']
 
         hero = @heroes[item['unit']] || unknown(item['unit'])
         [weapon(hero, item['weapon']) || unknown(item['weapon'])]

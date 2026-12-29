@@ -116,6 +116,11 @@ RSpec.describe FehDataBuilder::Skills do
       updates = [update('10.4', '2026-04-07', refines: [{ 'unit' => 'Bob: Hero', 'weapon' => 'Sword' }])]
       expect { rows([weapon('Sword')], updates:) }.to raise_error(ArgumentError, /Bob: Hero/)
     end
+
+    it 'refuses an unknown inheritable skill' do
+      updates = [update('10.4', '2026-04-07', inheritables: [{ 'skill' => 'Swrod', 'new' => true }])]
+      expect { rows([weapon('Sword')], updates:) }.to raise_error(ArgumentError, /Swrod/)
+    end
   end
 
   it 'gives the rarities of the owners, and the skill of a duo hero' do
