@@ -22,8 +22,14 @@ module FehDataBuilder
       @remixes.fetch(unit, []).map { |update, item| [update, item['skills']] }
     end
 
+    # [{ unit, skills }]
+    def remixes = items('remixes').map(&:last)
+
     # [[update, { unit, weapon, new } or { skill, new }]]: the refined skills, and the new ones (`new`)
     def skills = items('refines') + items('inheritables')
+
+    # a misspelled name would be ignored, and its dates would be wrong
+    def self.unknown(name) = raise(ArgumentError, "unknown name in the updates: #{name}")
 
     private
 

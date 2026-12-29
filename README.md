@@ -5,8 +5,8 @@ Builds the JSON files of [feh-data](https://github.com/matxx/feh-data) which onl
 
 - **the effects of the skills**: a typed, executable model, parsed from the official English descriptions and checked
   against the skill records. It feeds the short skill descriptions of feh-peeler and the combat engine
-  feh-battle-simulator. See [docs/design.md](docs/design.md) for the model. The Claude skill `.claude/skills/grammar`
-  continues the parser work, one batch at a time;
+  feh-battle-simulator. See [docs/design.md](docs/design.md) for the model. The Claude skill
+  `.claude/skills/parse-new-skills` teaches the parser the new phrases of a game update;
 - **the maps** of the story, the paralogues, the Tactics Drills, Aether Raids..., with their enemies: see
   [maps.rb](lib/feh_data_builder/maps.rb) and [stages.rb](lib/feh_data_builder/stages.rb);
 - **the enemies** and the skills no hero has, which are on these maps: see [enemies.rb](lib/feh_data_builder/enemies.rb);
@@ -27,7 +27,8 @@ if set, else `feh-assets-json` next to this repo.
 - `bin/export_units`: writes `out/units.json`, `out/units-arts.json`, `out/units-stats.json` and
   `out/units-stats-ranks.json`.
 - `bin/export_skills`: writes `out/skills.json`, `out/skills-descriptions.json`, `out/skills_units.json` and
-  `out/constants.json`. It warns about the descriptions which use a keyword without its definition.
+  `out/constants.json`. It stops at a name of `db/updates.json` which the game does not
+  have, and warns about the descriptions which use a keyword without its definition.
 - `bin/coverage [count] [prefix]`: sentences and skills fully understood, then the most frequent unknown parts.
 - `bundle exec rspec`, `bundle exec rubocop`.
 
