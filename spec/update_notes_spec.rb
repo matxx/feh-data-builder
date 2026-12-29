@@ -10,11 +10,15 @@ RSpec.describe UpdateNotes do
   end
 
   it 'keeps the unknown heroes of a list, which ends at the next weapon' do
-    allow(described_class).to receive(:known_units).and_return(Set['Marth: Altean Prince', 'Lucina: Future Witness'])
-    lines = ['Falchion', 'Heroes who can learn this skill:', 'Marth: Altean Prince', 'Chorm: Exalted Prince',
+    lines = ['Falchion', 'Heroes who can learn this skill:', 'Marth: Altean Prince', 'Chorm: Exalted Prince.',
              'Lucina: Future Witness', 'Sol Katti', 'Hero who can learn this skill: Lyn: Lady of the Plains',]
     expect(described_class.units_after(lines, 0))
-      .to eq(['Marth: Altean Prince', 'Chorm: Exalted Prince', 'Lucina: Future Witness'])
+      .to eq(['Marth: Altean Prince', 'Chorm: Exalted Prince.', 'Lucina: Future Witness'])
+  end
+
+  it 'ends a list at a note' do
+    lines = ['Forblaze', 'Hero who can learn this skill:', 'Lilina: Delightful Noble', 'Note: Skills can be learned.']
+    expect(described_class.units_after(lines, 0)).to eq(['Lilina: Delightful Noble'])
   end
 
   it 'reads each version once' do

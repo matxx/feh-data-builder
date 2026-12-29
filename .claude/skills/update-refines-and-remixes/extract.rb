@@ -40,7 +40,7 @@ module UpdateNotes
   WEAPON_SUFFIX = / \((?:weapon|sword|lance|axe|bow|dagger|tome|staff|breath|beast)\)\z/
   # the heroes are on the same line, or on the next lines (one per line)
   HEROES_LINE = /\A(?:Hero(?:es)? who can learn th(?:is|ese) skills?|This skill can be learned by): *(.*)\z/
-  FULL_NAME = /\A[^:.*■・]+: [^:.]+\z/ # "Name: Title"
+  FULL_NAME = /\A(?!Note:)[^:]+: [^:]+\z/ # "Name: Title", not the "Note: ..." which can follow the heroes
   FROM_LINE = /\A\*?\s*(.+?) \(from (.+)\)\z/ # "Weapon (from Hero)" (2.1)
   BARE_LINE = /\A\* (.+)\z/ # "* Weapon", without the heroes (2.0)
   # last header of the "old skill, new skill" tables (2.0)
@@ -223,9 +223,9 @@ module UpdateNotes
     rest.drop(1).map { |l| clean(l) }.take_while { |l| hero_line?(l) }.flat_map { |l| heroes(l) }
   end
 
-  # the unknown names are kept and reported (cf. `check`)
+  # whether the names are known or not: the unknown ones are kept and reported (cf. `check`)
   def hero_line?(line)
-    !line.match?(HEROES_LINE) && (heroes(line).all? { |unit| known_units.include?(unit) } || line.match?(FULL_NAME))
+    !line.match?(HEROES_LINE) && heroes(line).all? { |unit| unit.match?(FULL_NAME) }
   end
 
   # [[unit, skill]] for the skills listed in the "New skills have been added for ..." sections (except weapons)
