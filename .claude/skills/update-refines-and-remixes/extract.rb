@@ -40,6 +40,7 @@ module UpdateNotes
   WEAPON_SUFFIX = / \((?:weapon|sword|lance|axe|bow|dagger|tome|staff|breath|beast)\)\z/
   # the heroes are on the same line, or on the next lines (one per line)
   HEROES_LINE = /\A(?:Hero(?:es)? who can learn th(?:is|ese) skills?|This skill can be learned by): *(.*)\z/
+  FULL_NAME = /\A[^:.*■・]+: [^:.]+\z/ # "Name: Title"
   FROM_LINE = /\A\*?\s*(.+?) \(from (.+)\)\z/ # "Weapon (from Hero)" (2.1)
   BARE_LINE = /\A\* (.+)\z/ # "* Weapon", without the heroes (2.0)
   # last header of the "old skill, new skill" tables (2.0)
@@ -165,9 +166,10 @@ module UpdateNotes
     NAME_FIXES.fetch(text, text)
   end
 
-  # "A: X, B: Y and C: Z": split before each full name only ("Ninian: Honest and Tough" is one name)
+  # "A: X, B: Y and C: Z": split before each full name only ("Ninian: Honest and Tough" is one name, even before
+  # "and C: Z")
   def heroes(text)
-    clean(text).split(/(?:,\s*(?:and\s+)?|\s+and\s+)(?=[^,:]*:)/).map(&:strip).reject(&:empty?)
+    clean(text).split(/(?:,\s*(?:and\s+)?|\s+and\s+)(?=(?:(?!\sand\s)[^,:])*:)/).map(&:strip).reject(&:empty?)
   end
 
   # { new: [[weapon, units]], refine: [[weapon, units]], new_lines: [line], unparsed: [section header] }
@@ -218,7 +220,12 @@ module UpdateNotes
     return heroes(units) unless units.empty?
 
     # one hero per line
-    rest.drop(1).map { |l| heroes(clean(l)) }.take_while { |us| us.all? { |u| known_units.include?(u) } }.flatten
+    rest.drop(1).map { |l| clean(l) }.take_while { |l| hero_line?(l) }.flat_map { |l| heroes(l) }
+  end
+
+  # the unknown names are kept and reported (cf. `check`)
+  def hero_line?(line)
+    !line.match?(HEROES_LINE) && (heroes(line).all? { |unit| known_units.include?(unit) } || line.match?(FULL_NAME))
   end
 
   # [[unit, skill]] for the skills listed in the "New skills have been added for ..." sections (except weapons)
@@ -285,7 +292,10 @@ module UpdateNotes
 
   def assets(dir)
     root = ENV.fetch('FEH_ASSETS_JSON', File.expand_path('../feh-assets-json', ROOT))
-    Dir[File.join(root, 'files/assets', dir, '*.json')].flat_map { |f| JSON.parse(File.read(f)) }
+    files = Dir[File.join(root, 'files/assets', dir, '*.json')]
+    abort "no #{dir} in #{root}: clone feh-assets-json next to this repo, or set FEH_ASSETS_JSON" if files.empty?
+
+    files.flat_map { |f| JSON.parse(File.read(f)) }
   end
 
   # English messages of feh-assets-json ({ key => text })
@@ -408,11 +418,12 @@ module UpdateNotes
       next [arg] unless arg.end_with?('.')
 
       (0..12).map { |minor| "#{arg}#{minor}" }
-    end
+    end.uniq
   end
 
   def run(args)
     dry_run = args.delete('--dry-run')
+    known_units # stops here without feh-assets-json, before any change
     entries = versions(args).filter_map do |version|
       found = entry_for(version)
       next warn("===== #{version}: no notification found") if found.nil?

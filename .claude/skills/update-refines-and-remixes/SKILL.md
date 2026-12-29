@@ -45,15 +45,17 @@ concerned. They are kept in `db/updates.json`, one entry per version, sorted by 
 
 ## Workflow
 
+feh-assets-json must be cloned next to this repo (or set `FEH_ASSETS_JSON`), up to date: the script stops without it.
+
 1. Run `ruby .claude/skills/update-refines-and-remixes/extract.rb <version|prefix>...` (e.g. `11.1`,
    `10.11 11.0`, or `6.` for 6.0 to 6.12). Add `--dry-run` to print without writing. For each version, it reads the
    notification on the official site if it still has it (10.0 and later), else on the wiki, prints what it found,
    and replaces the entries of those versions (the other versions are kept).
 2. Read the `WARNING` lines and fix the files by hand:
-   - `unknown unit`/`unknown skill`: the name is not in the English messages of feh-assets-json (clone next to this
-     repo, or `FEH_ASSETS_JSON`). Usually a typo on the page (fix the wiki page if possible), or a name the
+   - `unknown unit`/`unknown skill`: the name is not in the English messages of feh-assets-json. Usually a typo on the page (fix the wiki page if possible), or a name the
      wiki writes differently everywhere: add it to `NAME_FIXES` (in `extract.rb`), e.g. "Dark Spikes Τ" (Greek
-     capital tau, U+03A4, on the wiki) for "Dark Spikes T" (Latin T in the game).
+     capital tau, U+03A4, on the wiki) for "Dark Spikes T" (Latin T in the game), then rerun
+     the version: the entry already written still has the old name, and `bin/export_skills` refuses the unknown ones.
    - `no "Hero who can learn" line`: no Hero found for the weapons of a section, check its format on the page.
    - Rerunning a version overwrites its hand fixes: redo them, or rerun only the versions that need it.
 3. Check `git diff`: only the entries of the versions run should change.
