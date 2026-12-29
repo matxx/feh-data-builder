@@ -3,7 +3,6 @@
 
 # Write out/skills.json, out/skills-descriptions.json, out/skills_units.json (see FehDataBuilder::Skills) and
 # out/constants.json (see FehDataBuilder::Constants), from a feh-assets-json checkout (see FehDataBuilder::Assets).
-# Not in bin/export yet: feh-data still takes these files from feh-scrapper.
 require 'fileutils'
 require_relative '../lib/feh_data_builder'
 

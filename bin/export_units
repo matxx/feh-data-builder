@@ -3,7 +3,6 @@
 
 # Write out/units.json, out/units-arts.json, out/units-stats.json and out/units-stats-ranks.json (see
 # FehDataBuilder::Units), from a feh-assets-json checkout (see FehDataBuilder::Assets).
-# Not in bin/export yet: feh-data still takes these files from feh-scrapper.
 require 'fileutils'
 require_relative '../lib/feh_data_builder'
 
