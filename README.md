@@ -10,8 +10,11 @@ Builds the JSON files of [feh-data](https://github.com/matxx/feh-data) which onl
 - **the maps** of the story, the paralogues, the Tactics Drills, Aether Raids..., with their enemies: see
   [maps.rb](lib/feh_data_builder/maps.rb) and [stages.rb](lib/feh_data_builder/stages.rb);
 - **the enemies** and the skills no hero has, which are on these maps: see [enemies.rb](lib/feh_data_builder/enemies.rb);
-- **the heroes**, their arts, stats and ranks: see [units.rb](lib/feh_data_builder/units.rb). feh-data still takes these
-  files from [feh-scrapper](https://github.com/matxx/feh-scrapper).
+- **the heroes**, their arts, stats and ranks: see [units.rb](lib/feh_data_builder/units.rb);
+- **their skills**, with the descriptions and the owners: see [skills.rb](lib/feh_data_builder/skills.rb).
+
+feh-data still takes the files of the heroes and of their skills from
+[feh-scrapper](https://github.com/matxx/feh-scrapper).
 
 ## Usage
 
@@ -23,6 +26,8 @@ if set, else `feh-assets-json` next to this repo.
   `check`). Then `out/maps.json` and `out/enemies.json`.
 - `bin/export_units`: writes `out/units.json`, `out/units-arts.json`, `out/units-stats.json` and
   `out/units-stats-ranks.json`.
+- `bin/export_skills`: writes `out/skills.json`, `out/skills-descriptions.json`, `out/skills_units.json` and
+  `out/constants.json`.
 - `bin/coverage [count] [prefix]`: sentences and skills fully understood, then the most frequent unknown parts.
 - `bundle exec rspec`, `bundle exec rubocop`.
 

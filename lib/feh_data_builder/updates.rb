@@ -16,7 +16,18 @@ module FehDataBuilder
     # the date of the first remix of a hero, by full name
     def remix_dates = @remix_dates ||= first_dates('remixes')
 
+    # [[update, [name of a skill]]]: the remixes of a hero, by full name
+    def remixes_of(unit)
+      @remixes ||= items('remixes').group_by { |_, item| item['unit'] }
+      @remixes.fetch(unit, []).map { |update, item| [update, item['skills']] }
+    end
+
+    # [[update, { unit, weapon, new } or { skill, new }]]: the refined skills, and the new ones (`new`)
+    def skills = items('refines') + items('inheritables')
+
     private
+
+    def items(list) = @rows.flat_map { |row| row.fetch(list, []).map { |item| [row, item] } }
 
     def first_dates(list)
       @rows.each_with_object({}) do |row, dates|

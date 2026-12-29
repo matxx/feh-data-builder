@@ -25,6 +25,8 @@ module FehDataBuilder
         'PID_ウルスラ' => '1.1', 'PID_ミシェイル' => '1.1', 'PID_ナバール' => '1.1', 'PID_ゼフィール' => '1.2',
         'PID_マークス' => '1.2', 'PID_カミュ' => '1.3', 'PID_クレーベ' => '1.6', 'PID_年明けカムイ男' => '2.1',
       }.freeze
+      # then those to learn
+      EQUIPPED_SLOTS = 7
       IMAGES = 'https://data.feh-peeler.com/assets/high/Common/Face'
       ARTS = { 'a' => 'Face', 'b' => 'BtlFace', 'c' => 'BtlFace_C', 'd' => 'BtlFace_D' }.freeze
 
@@ -33,7 +35,7 @@ module FehDataBuilder
       def initialize(person, messages:, skills:, guesses:, resplendent:)
         @person = person
         @messages = messages
-        @skills = skills
+        @records = skills
         @guesses = guesses.call(person)
         @resplendent = resplendent
       end
@@ -52,6 +54,9 @@ module FehDataBuilder
       def story? = person['permanent_hero']
       # the stats its duo, legendary or chosen effect gives it for the scores of the arena
       def score_bst = special['bst'].to_i
+
+      # the record which describes its duo, harmonized or emblem skill
+      def custom_skill = special['duo_skill_id']
 
       # what the game tells
       def record
@@ -79,14 +84,30 @@ module FehDataBuilder
 
       def stats = @stats ||= Stats.new(person)
 
+      # { skill id => { 'default', 'unlock' } }: the lowest rarities where it is equipped (0 if never) and available
+      def skills
+        @skills ||= begin
+          unlock = lowest_rarities(person['skills'])
+          equipped = lowest_rarities(person['skills'].map { |slots| slots.first(EQUIPPED_SLOTS) })
+          unlock.to_h { |id, rarity| [id, { 'default' => equipped.fetch(id, 0), 'unlock' => rarity }] }
+        end
+      end
+
       # the highest cost of the skills it knows, by category
       def skills_sp
-        known = person['skills'].flatten.compact.uniq.map { |id| @skills.fetch(id) }
+        known = skills.keys.map { |id| @records.fetch(id) }
         known.group_by { |skill| skill['category'] }
              .transform_values { |list| list.map { |skill| skill['sp_cost'] }.max }
       end
 
       private
+
+      # rarities: the skills of each one
+      def lowest_rarities(rarities)
+        rarities.each.with_index(1).with_object({}) do |(ids, rarity), lowest|
+          ids.compact.each { |id| lowest[id] ||= rarity }
+        end
+      end
 
       def tag = person['id_tag']
       def special = person['legendary'] || {}
