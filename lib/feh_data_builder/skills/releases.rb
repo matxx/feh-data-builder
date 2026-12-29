@@ -19,7 +19,7 @@ module FehDataBuilder
       def initialize(records:, heroes:, updates:)
         @heroes = heroes
         @listed = Listed.new(records:, heroes:, updates:).releases
-        @remixes = Remixes.new(records:, updates:)
+        @remixes = Remixes.new(records:, heroes:, updates:)
       end
 
       # => { 'release_date', 'version', 'release_date_verified' }

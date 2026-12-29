@@ -117,6 +117,14 @@ RSpec.describe FehDataBuilder::Skills do
       expect { rows([weapon('Sword')], updates:) }.to raise_error(ArgumentError, /Bob: Hero/)
     end
 
+    it 'refuses an unknown hero or skill in a remix' do
+      { 'Bob: Hero' => 'A1', 'Ann: Hero' => 'A3' }.each do |unit, name|
+        updates = [update('10.4', '2026-04-07', remixes: [{ 'unit' => unit, 'skills' => [name] }])]
+        expect { build([skill('A1')], heroes: [hero('Ann', [%w[SID_A1]])], updates:).skills }
+          .to raise_error(ArgumentError, /#{unit == 'Ann: Hero' ? 'A3 \(Ann: Hero\)' : unit}/)
+      end
+    end
+
     it 'refuses an unknown inheritable skill' do
       updates = [update('10.4', '2026-04-07', inheritables: [{ 'skill' => 'Swrod', 'new' => true }])]
       expect { rows([weapon('Sword')], updates:) }.to raise_error(ArgumentError, /Swrod/)

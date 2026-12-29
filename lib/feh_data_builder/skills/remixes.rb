@@ -29,10 +29,11 @@ module FehDataBuilder
       }.freeze
 
       # records: all the skills, by id
-      def initialize(records:, updates:)
+      def initialize(records:, heroes:, updates:)
         @records = records
         @updates = updates
         @remixes = {}
+        check(heroes.to_h { |hero| [hero.game_name, hero] })
       end
 
       # { skill id => { 'date', 'version', 'remix' } }, of its first remix
@@ -47,13 +48,21 @@ module FehDataBuilder
 
       private
 
+      # every name must be the one of a hero, or of one of its skills
+      def check(heroes)
+        @updates.remixes.each do |remix|
+          hero = heroes[remix['unit']] || Updates.unknown(remix['unit'])
+          missing = remix['skills'] - remixable(hero).map(&:game_name)
+          Updates.unknown("#{missing.join(', ')} (#{remix['unit']})") if missing.any?
+        end
+      end
+
+      # (the new weapons are in the refines)
+      def remixable(hero) = hero.skills.keys.map { |id| @records.fetch(id) }.reject(&:weapon?)
+
       def listed_skills(hero, update, names)
         release = { **update.slice('date', 'version'), 'remix' => true }
-        found = hero.skills.keys.select do |id|
-          skill = @records.fetch(id)
-          !skill.weapon? && names.include?(skill.game_name)
-        end
-        found.map { |id| [id, release] }
+        remixable(hero).select { |skill| names.include?(skill.game_name) }.map { |skill| [skill.id, release] }
       end
 
       # they came with the remix, except the exclusive ones

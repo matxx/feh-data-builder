@@ -41,7 +41,7 @@ module FehDataBuilder
         own.find { |skill| skill.game_name == name } || @bases.fetch(name, []).find(&:weapon?)
       end
 
-      def unknown(name) = raise(ArgumentError, "unknown name in the updates: #{name}")
+      def unknown(name) = Updates.unknown(name)
     end
   end
 end
