@@ -7,7 +7,8 @@ on:
     branches: [main]
     paths: # what may change the export, not the specs or the docs
       - 'lib/**'
-      - bin/export
+      - 'bin/export*'
+      - 'db/**'
       - Gemfile
       - Gemfile.lock
   workflow_dispatch:

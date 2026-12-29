@@ -13,8 +13,8 @@ Builds the JSON files of [feh-data](https://github.com/matxx/feh-data) which onl
 - **the heroes**, their arts, stats and ranks: see [units.rb](lib/feh_data_builder/units.rb);
 - **their skills**, with the descriptions and the owners: see [skills.rb](lib/feh_data_builder/skills.rb).
 
-feh-data still takes the files of the heroes and of their skills from
-[feh-scrapper](https://github.com/matxx/feh-scrapper).
+What only the websites know (availabilities, ratings, exact release dates...) comes from
+[feh-scrapper](https://github.com/matxx/feh-scrapper), once a day.
 
 ## Usage
 
@@ -31,5 +31,5 @@ if set, else `feh-assets-json` next to this repo.
 - `bin/coverage [count] [prefix]`: sentences and skills fully understood, then the most frequent unknown parts.
 - `bundle exec rspec`, `bundle exec rubocop`.
 
-`db/updates.json` has the date, the refines and the remixes of each version. It is a copy: the one of feh-scrapper is the
-one to edit, until feh-data takes the heroes from here.
+`db/updates.json` has the date, the refines and the remixes of each version, which the files of the game do not tell. The
+Claude skill `.claude/skills/update-refines-and-remixes` adds a version. feh-scrapper reads this file too.
