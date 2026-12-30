@@ -86,4 +86,86 @@ RSpec.describe FehDataBuilder::Description do
       expect(body(text).last['effects'].first['type']).to eq('grant')
     end
   end
+
+  describe 'Divine Veins around the closest foes with the lowest Def' do
+    let(:clause) do
+      body('At start of turn (except for in Pawns of Loki) and at start of enemy phase (except for in Summoner Duels ' \
+           'and Pawns of Loki), if there are no Divine Vein ice effects (such as Ice or Icicle) currently applied by ' \
+           'unit or allies, applies【Divine Vein (Ice)】to spaces 2 spaces away from foes with the lowest Def among ' \
+           'foes closest to unit for 1 turn (excludes spaces occupied by a foe, destructible terrain other than ' \
+           'Divine Vein, and warp spaces in Rival Domains) and applies【Divine Vein (Water)】to spaces of foes with ' \
+           'the lowest Def among foes closest to unit and to spaces within 2 spaces of those foes for 1 turn ' \
+           '(excluding spaces that have had【Divine Vein (Ice)】applied by this effect).').first
+    end
+
+    it 'reads when they are applied' do
+      expect(clause.values_at('timing', 'if'))
+        .to eq(['start_of_phase', { 'type' => 'no_vein', 'veins' => %w[Ice Icicle] }])
+    end
+
+    it 'reads the area of each vein' do
+      expect(clause['effects'].map { |effect| [effect['vein'], effect['area']] })
+        .to eq([['Ice', { 'of' => 'nearest_foes', 'lowest' => 'def', 'at' => 2 }],
+                ['Water', { 'of' => 'nearest_foes', 'lowest' => 'def', 'within' => 2 }],])
+    end
+
+    it 'reads the spaces left out by each vein' do
+      expect(clause['effects'].map { |effect| effect.slice('exclude', 'exclude_vein') })
+        .to eq([{ 'exclude' => %w[foes destructible warp_spaces] }, { 'exclude_vein' => 'Ice' }])
+    end
+  end
+
+  it 'reads the passive stats after the effect of a beast weapon' do
+    clauses = body("Effect:【Beast (Armored)】\nGrants HP+7.\nAccelerates Special trigger (cooldown count-1).")
+    expect(clauses.map { |clause| clause['effects'].first })
+      .to eq([{ 'type' => 'keyword', 'keyword' => 'Beast (Armored)' },
+              { 'type' => 'stats', 'stats' => ['hp'], 'value' => 7 },
+              { 'type' => 'special_cooldown', 'value' => -1 },])
+  end
+
+  it 'reads the first combat of a phase after another condition' do
+    clause = body("If unit is not adjacent to an ally, or if it is unit's first combat in player phase or enemy " \
+                  'phase, unit deals +15 damage during combat.').first
+    expect(clause['if']).to eq('any' => [{ 'type' => 'near_ally', 'who' => 'unit', 'within' => 1, 'negated' => true },
+                                         { 'type' => 'first_combat_of_turn' },])
+  end
+
+  it 'reads a phase as the combats of its team' do
+    clause = body('If unit has already acted at least once on the current turn, or during enemy phase (except for in ' \
+                  'Summoner Duels and Pawns of Loki), grants Atk/Spd/Def/Res+4 to allies within 3 rows or 3 columns ' \
+                  'centered on unit during combat.').first
+    expect(clause['if']).to include('any' => [{ 'type' => 'acted_this_turn', 'who' => 'unit' },
+                                              { 'type' => 'initiates', 'who' => 'foe' },])
+  end
+
+  describe 'the protection of the units with Savior' do
+    let(:clause) do
+      body('If foe initiates combat against unit or against an ally on the map who is equipped with a skill that can ' \
+           "trigger the Savior effect or has been granted the Savior effect, reduces damage from foe's follow-up " \
+           "attack to a maximum of 1 during combat (only twice per turn for player's whole team; this effect is " \
+           'counted as having triggered even if foe does not perform a follow-up attack during combat).').first
+    end
+
+    it 'is for whoever is attacked' do
+      expect(clause.values_at('for', 'if'))
+        .to eq([{ 'who' => 'allies', 'include' => 'unit', 'map' => true,
+                  'savior_skill' => true, 'savior_status' => true, },
+                { 'type' => 'initiates', 'who' => 'foe' },])
+    end
+
+    it 'keeps the maximum of the follow-up' do
+      expect(clause['effects']).to eq([{ 'type' => 'damage_cap', 'value' => 1, 'on' => 'follow_up' }])
+    end
+
+    it 'is limited for the whole team' do
+      expect(clause).to include('uses' => 2, 'uses_per' => 'map_turn')
+    end
+  end
+
+  it 'reads the highest Great Talent of the allies' do
+    clause = body("Grants Special cooldown count-Y to unit before unit's first attack during combat (Y = 25% of the " \
+                  'maximum Res【Great Talent】among allies on the map, rounded down; max 3).').first
+    talent = { 'great_talent' => ['res'], 'among' => { 'who' => 'allies', 'map' => true } }
+    expect(clause.dig('variables', 'Y', 'cases', 0, 'value', 'formula')).to eq('percent' => 25, 'term' => talent)
+  end
 end

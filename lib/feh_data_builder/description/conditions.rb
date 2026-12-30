@@ -184,7 +184,7 @@ module FehDataBuilder
          ->(m) { { 'type' => 'can_trigger_special', 'who' => m[:who].sub("unit's or foe", 'unit_or_foe') } },],
         [/\A#{WHO}'s max Special cooldown count value #{COMPARE} (?<value>\d+)\z/o,
          ->(m) { { 'type' => 'max_cooldown', 'who' => m[:who], 'op' => m[:op], 'value' => m[:value].to_i } },],
-        [/\Ait is unit's first combat initiated by (?:foe|unit) or first combat initiated by (?:unit|foe) that turn\z/,
+        [/\Ait is unit's first combat (?:initiated by (?:foe|unit) or first combat initiated by (?:unit|foe) that turn|in player phase or enemy phase)\z/,
          ->(_) { { 'type' => 'first_combat_of_turn' } },],
         [/\Ait is (?<who>unit's or ally's|foe's) first combat (?:they initiate|initiated against them) this turn\z/,
          ->(m) { { 'type' => 'first_combat_of_turn', 'who' => m[:who] == "foe's" ? 'foe' : 'unit_or_ally', 'by' => 'unit' } },],

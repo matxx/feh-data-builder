@@ -129,7 +129,7 @@ module FehDataBuilder
          "After combat, if \\k<hp>, and if unit survived with Miracle, \\k<gains> (#{SPENT}). " \
          "After combat, if \\k<hp>, and if unit survived with Miracle, and if unit initiates combat, \\k<action> (#{SPENT})",],
         # a sentence without its period
-        [/\A(?<effect>Effect: ?#{KEYWORD}) (?=Accelerates)/o, '\k<effect>. '],
+        [/\A(?<effect>Effect: ?#{KEYWORD}) (?=Accelerates|Grants HP\+)/o, '\k<effect>. '],
       ].freeze
 
       CONDITIONS = [
