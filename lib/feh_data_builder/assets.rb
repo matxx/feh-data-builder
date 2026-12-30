@@ -41,6 +41,15 @@ module FehDataBuilder
     # the resplendent costumes
     def costumes = read('files/assets/Common/SubscriptionCostume/*.json')
 
+    # by points gained from level 1 to 40, then by vector: the n-th bit tells whether the stat increases when reaching
+    # the level n
+    def growth_vectors
+      vectors = JSON.parse(File.read(File.join(root, 'files/assets/Common/SRPG/Grow.json')))
+      raise ArgumentError, 'new kind of growth vectors' unless vectors.map(&:size) == [64] * 40
+
+      vectors
+    end
+
     # the maps by id, sorted; those which are only in the extras of the repo included
     def maps
       files = Dir.glob(File.join(root, '{extras,files/assets/Common}/SRPGMap/*.json'))
