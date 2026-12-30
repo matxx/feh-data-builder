@@ -139,12 +139,15 @@ RSpec.describe FehDataBuilder::Description do
   end
 
   describe 'the protection of the units with Savior' do
-    let(:clause) do
-      body('If foe initiates combat against unit or against an ally on the map who is equipped with a skill that can ' \
-           "trigger the Savior effect or has been granted the Savior effect, reduces damage from foe's follow-up " \
-           "attack to a maximum of 1 during combat (only twice per turn for player's whole team; this effect is " \
-           'counted as having triggered even if foe does not perform a follow-up attack during combat).').first
+    let(:parsed) do
+      described_class.parse(
+        'If foe initiates combat against unit or against an ally on the map who is equipped with a skill that can ' \
+        "trigger the Savior effect or has been granted the Savior effect, reduces damage from foe's follow-up " \
+        "attack to a maximum of 1 during combat (only twice per turn for player's whole team; this effect is " \
+        'counted as having triggered even if foe does not perform a follow-up attack during combat).',
+      )
     end
+    let(:clause) { parsed['body'].flatten.first }
 
     it 'is for whoever is attacked' do
       expect(clause.values_at('for', 'if'))
@@ -159,6 +162,11 @@ RSpec.describe FehDataBuilder::Description do
 
     it 'is limited for the whole team' do
       expect(clause).to include('uses' => 2, 'uses_per' => 'map_turn')
+    end
+
+    it 'shows the Savior skill and the Savior effect, for the allies only' do
+      expect(FehDataBuilder::Description::Renderer.render(parsed).lines.first)
+        .to include('for {unit}, and {allies} on map with a Savior skill or [Savior]:')
     end
   end
 

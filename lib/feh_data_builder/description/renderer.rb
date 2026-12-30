@@ -282,10 +282,12 @@ module FehDataBuilder
                elsif node['within'] then " ≤#{node['within']}"
                elsif node['cardinal'] then ' in line'
                end
-        include = node['include'] ? "#{WHO[node['include']]}+" : ''
+        # the unit itself needs no Savior
+        joint = node['savior_status'] ? ', and ' : '+'
+        include = node['include'] ? "#{WHO[node['include']]}#{joint}" : ''
         move = node['move'] && "#{Array(node['move']).join('/')} "
         status = node['status'] && " with [#{node['status']}]"
-        savior = node['savior_status'] && ' with [Savior]'
+        savior = node['savior_status'] && ' with a Savior skill or [Savior]'
         scope = SCOPES[node['scope']]
         of = node['of'] && " of #{WHO.fetch(node['of'], node['of'].tr('_', ' '))}"
         best = node['highest'] || node.dig('otherwise', 'highest')
