@@ -23,6 +23,8 @@ module FehDataBuilder
       }.freeze
       # the `ability_id` of the Specials which are effective against all: they have no `wep_effective`
       EFFECTIVE_AGAINST_ALL = 383
+      # the one of the area-of-effect Specials
+      AREA_OF_EFFECT = 12
 
       attr_reader :record
 
@@ -78,7 +80,13 @@ module FehDataBuilder
         { 'sp' => (sp unless category == 'passivex'),
           'range' => (record['range'] if record['range'].positive?),
           'might' => (record['might'] if weapon?),
-          'cd' => (record['cooldown_count'] if category == 'special'), }
+          'cd' => (record['cooldown_count'] if category == 'special'),
+          'area_shape' => area_shape, }
+      end
+
+      # the number the game gives to the spaces an area-of-effect Special hits: the second parameter of the ability
+      def area_shape
+        record['skill_params']['atk'] if category == 'special' && record['ability_id'] == AREA_OF_EFFECT
       end
 
       # the staves have two

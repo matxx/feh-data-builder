@@ -64,6 +64,22 @@ RSpec.describe FehDataBuilder::Units do
     expect(icons).to eq([1, 2, 3].map { |icon| { 'is_mythic' => true, 'mythic_icon' => icon } })
   end
 
+  it 'gives the skill of the duo, harmonized and emblem heroes' do
+    fields = %w[duo_skill_id emblem_skill_id]
+    skills = [2, 3, 7].map do |kind|
+      unit(legendary: { 'kind' => kind, 'bst' => 0, 'duo_skill_id' => 'SID_B' }).values_at(*fields)
+    end
+    expect(skills).to eq([['SID_B', nil], ['SID_B', nil], [nil, 'SID_B']])
+  end
+
+  it 'gives the stats a hero grants to its allies' do
+    none = { 'hp' => 0, 'atk' => 0, 'spd' => 0, 'def' => 0, 'res' => 0 }
+    boosts = [{ 'hp' => 3, 'atk' => 2 }, {}].map do |given|
+      unit(legendary: { 'kind' => 1, 'element' => 1, 'bst' => 0, 'bonus_effect' => none.merge(given) })['ally_boost']
+    end
+    expect(boosts).to eq([{ 'hp' => 3, 'atk' => 2 }, nil])
+  end
+
   it 'sorts the heroes by name, without the accents' do
     heroes = %w[A B C].map { |id| person(id) }
     expect(build(*heroes, names: { 'A' => 'Lyn', 'B' => 'Líf', 'C' => 'Þor' }).units.map { |unit| unit['name'] })

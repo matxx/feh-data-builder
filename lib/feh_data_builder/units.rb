@@ -55,7 +55,7 @@ module FehDataBuilder
 
     def unit(hero)
       { 'id' => hero.id, **hero.names, 'abbreviated_name' => AbbreviatedName.call(hero), **hero.guesses,
-        **hero.record, **hero.kinds, **dates(hero.game_name), 'version' => hero.version,
+        **hero.record, **hero.kinds, **hero.powers, **dates(hero.game_name), 'version' => hero.version,
         'image_url_for_portrait' => hero.portrait, 'bst' => hero.stats.level40['bst'], **Scores.call(hero), }.compact
     end
 
