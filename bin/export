@@ -2,8 +2,8 @@
 # frozen_string_literal: true
 
 # Write out/skill-effects.json, out/skill-effects.min.json (see FehDataBuilder::Compact), out/maps.json (see
-# FehDataBuilder::Maps) and out/enemies.json (see FehDataBuilder::Enemies),
-# from a feh-assets-json checkout (see FehDataBuilder::Assets).
+# FehDataBuilder::Maps), out/enemies.json (see FehDataBuilder::Enemies) and out/statuses.json (see
+# FehDataBuilder::Statuses), from a feh-assets-json checkout (see FehDataBuilder::Assets).
 require_relative '../lib/feh_data_builder'
 
 # one line per item: git stores and shows small changes well
@@ -27,6 +27,13 @@ File.write(File.join(out, 'skill-effects.min.json'), JSON.generate(compact))
 checks = entries.map { |entry| entry['check'] }
 puts "skill-effects.json: #{entries.size} skills; " \
      "#{checks.sum { |check| check['found'] }}/#{checks.sum { |check| check['checked'] }} numbers confirmed"
+
+statuses = FehDataBuilder::Statuses.new(assets, entries)
+rows = statuses.data
+File.write(File.join(out, 'statuses.json'), "#{JSON.pretty_generate(rows)}\n")
+puts "statuses.json: #{rows.size} statuses"
+# feh-peeler shows their name instead of their icon
+warn "WARNING: statuses without an icon: #{statuses.unknown.join(' | ')}" if statuses.unknown.any?
 
 maps = FehDataBuilder::Maps.new(assets)
 data = maps.data
