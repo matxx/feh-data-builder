@@ -11,9 +11,6 @@ module FehDataBuilder
   # `abbreviated_name` made from them are guessed (see `Guesses`), and can be missing. The `units-extras.json` of
   # feh-data, made from the wiki, overrides them once the wiki knows the hero.
   class Units
-    # their id was another one in the wiki, and it is in the links and in the saved data of feh-peeler
-    IDS = { 'PID_シャロン2味方' => 'PID_シャロン22025味方' }.freeze
-
     def initialize(assets = Assets.new, updates = Updates.new)
       @assets = assets
       @updates = updates

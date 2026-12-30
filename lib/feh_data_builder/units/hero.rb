@@ -31,7 +31,7 @@ module FehDataBuilder
         @resplendent = resplendent
       end
 
-      def id = IDS.fetch(tag, tag)
+      def id = tag
       def name = @messages.fetch("M#{tag}")
       def title = @messages.fetch("M#{tag.sub('PID_', 'PID_HONOR_')}")
       # as in `Updates`

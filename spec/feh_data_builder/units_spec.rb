@@ -64,10 +64,6 @@ RSpec.describe FehDataBuilder::Units do
     expect(icons).to eq([1, 2, 3].map { |icon| { 'is_mythic' => true, 'mythic_icon' => icon } })
   end
 
-  it 'keeps the id of the hero who had another one' do
-    expect(build(person('シャロン2味方')).units.first['id']).to eq('PID_シャロン22025味方')
-  end
-
   it 'sorts the heroes by name, without the accents' do
     heroes = %w[A B C].map { |id| person(id) }
     expect(build(*heroes, names: { 'A' => 'Lyn', 'B' => 'Líf', 'C' => 'Þor' }).units.map { |unit| unit['name'] })
