@@ -10,6 +10,8 @@ Builds the JSON files of [feh-data](https://github.com/matxx/feh-data) which onl
 - **the maps** of the story, the paralogues, the Tactics Drills, Aether Raids..., with their enemies: see
   [maps.rb](lib/feh_data_builder/maps.rb) and [stages.rb](lib/feh_data_builder/stages.rb);
 - **the enemies** and the skills no hero has, which are on these maps: see [enemies.rb](lib/feh_data_builder/enemies.rb);
+- **the icons of the statuses**: see [statuses.rb](lib/feh_data_builder/statuses.rb), to complete by hand when the game
+  has new statuses;
 - **the heroes**, their arts, stats and ranks: see [units.rb](lib/feh_data_builder/units.rb);
 - **their skills**, with the descriptions and the owners: see [skills.rb](lib/feh_data_builder/skills.rb).
 
@@ -23,7 +25,8 @@ if set, else `feh-assets-json` next to this repo.
 
 - `bin/export`: writes `out/skill-effects.min.json` (the effects alone, without repetitions, for a browser) and
   `out/skill-effects.json`, one entry per skill with a description (`effects`, `simplified`,
-  `check`). Then `out/maps.json` and `out/enemies.json`.
+  `check`). Then `out/maps.json`, `out/enemies.json` and `out/statuses.json`. It warns about the statuses
+  without an icon.
 - `bin/export_units`: writes `out/units.json`, `out/units-arts.json`, `out/units-stats.json`,
   `out/units-stats-ranks.json` and `out/growth-vectors.json` (which levels raise a stat).
 - `bin/export_skills`: writes `out/skills.json`, `out/skills-descriptions.json`, `out/skills_units.json` and
