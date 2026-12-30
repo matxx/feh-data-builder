@@ -14,7 +14,7 @@ module FehDataBuilder
 
     def data
       { **SKILLS.to_h { |name| ["skills_max_#{name}", @skills.filter_map { |skill| skill[name] }.max] },
-        'units_genders' => all(@units, 'gender'), 'games' => all(@units, 'games'),
+        'units_genders' => all(@units, 'gender'),
         'keywords' => (all(@descriptions, 'base_keywords') + all(@descriptions, 'upgrade_keywords')).uniq.sort,
         'units_count' => @units.size, **Units::Stats::NAMES.map { |name| highest(name, "level40_#{name}", @stats) }
                                                            .inject(:merge), **highest('bst', 'bst', @units), }

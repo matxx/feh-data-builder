@@ -33,7 +33,7 @@ RSpec.describe FehDataBuilder::Units do
     expect(unit).to eq(
       'id' => 'PID_A', 'name' => 'Ann', 'title' => 'Sun’s Dawn', 'full_name' => "Ann: Sun's Dawn",
       'abbreviated_name' => 'Ann', 'gender' => 'F', 'move_type' => 'Infantry', 'weapon_type' => 'Red Sword',
-      'games' => ['Fire Emblem: Mystery of the Emblem'], 'id_int' => 5, 'origin' => '010000000200', 'book' => 11,
+      'games' => [1], 'id_int' => 5, 'origin' => '010000000200', 'book' => 11,
       'max_df' => 5, 'version' => '11.0', 'bst' => 159, 'max_score' => 760, 'skills_max_sp' => 2600,
       'image_url_for_portrait' => 'https://data.feh-peeler.com/assets/high/Common/Face/ch01_00_Ann_F_Normal/Face_FC.png',
     )
@@ -41,7 +41,7 @@ RSpec.describe FehDataBuilder::Units do
 
   it 'puts the main game first' do
     expect(unit(series: 16, origins: 0b10000000000000001)['games'])
-      .to eq(["Fire Emblem: Fortune's Weave", 'Fire Emblem Heroes'])
+      .to eq([16, 0])
   end
 
   it 'dates the refines and the remixes from the first update' do
