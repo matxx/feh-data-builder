@@ -62,6 +62,13 @@ module FehDataBuilder
          'if \k<if>, \k<effect> \k<before> during combat (\k<y>;',],
         [/For allies with ?【?(?<status>Fire Emblem)】? ?active, when Canto triggers, if ally is within (?<n>\d+) spaces of unit, ally can move to a space within (?<m>\d+) spaces of unit, even if that movement exceeds the Canto distance limit/,
          'Allies with 【\k<status>】 can move with Canto to a space within \k<m> spaces of unit from within \k<n> spaces',],
+        # a phase is the combats which its team initiates
+        [/(?<=unit has already acted at least once on the current turn, or )during enemy phase/, 'if foe initiates combat'],
+        # whoever is attacked is the one protected
+        [/If foe initiates combat against unit or against an ally on the map who is (?<savior>equipped with a skill that can trigger the Savior effect or has been granted the Savior effect), /,
+         'For unit and allies on the map \k<savior>, if foe initiates combat, ',],
+        # amounts are always rounded down
+        [/(?<=【Great Talent】 among allies on the map), rounded down/, ''],
         # damage, whatever the stats
         [/For unit's first attack during combat, #{TOO_LOW}/o, "Unit#{MINIMUM.delete_prefix('unit')} with unit's first attack during combat"],
         [/for unit's first attack during combat, #{TOO_LOW}/o, "#{MINIMUM} with unit's first attack"],
@@ -186,6 +193,8 @@ module FehDataBuilder
          },],
       ].freeze
       TARGETS = [
+        [/\Aunit and allies on the map equipped with a skill that can trigger the Savior effect or has been granted the Savior effect\z/,
+         ->(_) { { 'who' => 'allies', 'include' => 'unit', 'map' => true, 'savior_skill' => true, 'savior_status' => true } },],
         [/\Aclosest foes in cardinal directions without (?<status>#{KEYWORD}) and with (?<stat>Atk|Spd|Def|Res) ≤ unit's (?:Atk|Spd|Def|Res)\+(?<plus>\d+) - distance × (?<n>\d+)\z/o,
          lambda { |m|
            { 'who' => 'nearest_foes', 'cardinal' => true, 'without' => Vocabulary.keyword(m[:status]),

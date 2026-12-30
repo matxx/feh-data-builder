@@ -17,10 +17,11 @@ module FehDataBuilder
       VARIABLE = /\A(?:(?<case>.+?),? )?(?<name>[ABXYZ]) ?= (?<expr>.+)\z/
       # `max 14; if <condition>, value is treated as 14`, `Y = ...; max 3; if <condition>, Y is treated as 3`
       TREATED_AS = /\A(?<case>if .+), (?:then the )?(?:value|[XYZ]) is treated as (?<n>\d+)\z/
-      USES = /\b(?<count>once|twice) per (?<per>turn for the entire map|turn on player phase and enemy phase(?: for the entire map)?|combat|turn|map)\b/
+      USES = /\b(?<count>once|twice) per (?<per>turn for the entire map|turn for player's whole team|turn on player phase and enemy phase(?: for the entire map)?|combat|turn|map)\b/
       # for the whole team, or once in each phase of the turn
       LONG_LIMITS = {
-        'turn for the entire map' => 'map_turn', 'turn on player phase and enemy phase' => 'phase',
+        'turn for the entire map' => 'map_turn', "turn for player's whole team" => 'map_turn',
+        'turn on player phase and enemy phase' => 'phase',
         'turn on player phase and enemy phase for the entire map' => 'map_phase',
       }.freeze
       # the turn when it triggers, and the next two

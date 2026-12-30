@@ -183,6 +183,7 @@ A tree of `all`, `any`, `not`, and atoms:
 | `area_special_triggered` | `who` | unit's area-of-effect Special triggered |
 | `can_counter` | `who` | foe can counter |
 | `target_exists` | `target`, `negated` | there is only one ally with the highest HP among … |
+| `first_combat_of_turn` without `who` and `by` | | it is unit's first combat in player phase or enemy phase |
 | `first_combat_of_turn` with `negated` | | it is neither the first combat initiated by unit nor the first one initiated by foe |
 | `special_accelerated` | `who` | the maximum cooldown of the Special is reduced |
 | `same_range` | | both fighters have the same Range |
@@ -247,6 +248,7 @@ damage reductions count as those of a Special. A Value with `treated_as` (`if`, 
 | (any area) | `most_bonus_effects` | the foe with the most Bonus effects, excluding stat bonuses |
 | (any area) | `lowest` (stats), `by_range` | the foes with the lowest Def, for each Range |
 | (any area) | `savior_skill` | foes equipped with a skill that can trigger Savior |
+| (any area) | `savior_skill` with `savior_status` | allies equipped with a skill that can trigger Savior, or granted the Savior effect; `include` adds unit whatever its skills |
 | (any area) | `or.support_pair` | also allies in a support-partner pair |
 | `foes` with `canto_within` | | foes that trigger Canto within n spaces of unit |
 | (any area) | `most_damaged` | the ally that has been dealt the most damage |
@@ -528,7 +530,7 @@ Nodes of a formula, besides numbers:
 | `max_cooldown`, `cooldown` | who | unit's max Special cooldown count value |
 | `damage_reduced` | `special` | damage reduced by the Special which has just triggered |
 | `combats` | `phase` | number of combats of all units this phase, before this one |
-| `great_talent` | list of stats, or `each` (the stat being changed); `of` or `among` | Atk 【Great Talent】 of unit |
+| `great_talent` | list of stats, or `each` (the stat being changed); `of` or `among` | Atk 【Great Talent】 of unit; with `among`, the highest value of these units |
 | `distance` | `foe` | distance from unit to foe |
 | `dragonflowers` | who | number of times unit has been enhanced using Dragonflowers |
 | `titles` | target | number of distinct game titles among allies |

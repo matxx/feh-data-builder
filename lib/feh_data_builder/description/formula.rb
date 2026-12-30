@@ -88,6 +88,8 @@ module FehDataBuilder
         [%r{\A(?:total )?value of (?<stats>#{STAT}(?:(?:/| and )#{STAT})*) ?【Great Talent】\z}o,
          ->(m) { { 'great_talent' => Vocabulary.stats(m[:stats].gsub(' and ', '/')), 'of' => 'unit' } },],
         [/\Avalue of (?<of>unit|foe)'s ?【Great Talent】\z/, ->(m) { { 'great_talent' => 'each', 'of' => m[:of] } }],
+        [/\A(?:the )?maximum (?<stat>#{STAT}) ?【Great Talent】 ?among (?<area>.+)\z/o,
+         ->(m) { among({ 'great_talent' => Vocabulary.stats(m[:stat]) }, m[:area]) },],
         [/\Amaximum value of ?【Great Talent】 ?among (?<area>.+)\z/, ->(m) { among({ 'great_talent' => 'each' }, m[:area]) }],
         [/\Anumber of times unit has attacked in the current combat\z/, ->(_) { { 'strikes' => 'unit' } }],
         [/\Anumber of times unit has attacked in the current combat, including this one,?\z/,

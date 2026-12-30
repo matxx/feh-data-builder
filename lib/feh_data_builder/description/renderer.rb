@@ -282,16 +282,19 @@ module FehDataBuilder
                elsif node['within'] then " ≤#{node['within']}"
                elsif node['cardinal'] then ' in line'
                end
-        include = node['include'] ? "#{WHO[node['include']]}+" : ''
+        # the unit itself needs no Savior
+        joint = node['savior_status'] ? ', and ' : '+'
+        include = node['include'] ? "#{WHO[node['include']]}#{joint}" : ''
         move = node['move'] && "#{Array(node['move']).join('/')} "
         status = node['status'] && " with [#{node['status']}]"
+        savior = node['savior_status'] && ' with a Savior skill or [Savior]'
         scope = SCOPES[node['scope']]
         of = node['of'] && " of #{WHO.fetch(node['of'], node['of'].tr('_', ' '))}"
         best = node['highest'] || node.dig('otherwise', 'highest')
         best &&= " with the highest #{best.map { |stat| stat_name(stat) }.join('+')}"
         splash = node['splash'] && " +{foes} ≤#{node['splash']}"
         filter = node['filter'] && " with #{stat_name(node['filter']['stat'])} #{node['filter']['op']} {unit}"
-        "#{include}#{move}#{who}#{best}#{area}#{of}#{splash}#{' on map' if node['map']}#{status}#{filter}#{" (#{scope})" if scope}"
+        "#{include}#{move}#{who}#{best}#{area}#{of}#{splash}#{' on map' if node['map']}#{status}#{savior}#{filter}#{" (#{scope})" if scope}"
       end
     end
   end

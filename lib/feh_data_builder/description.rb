@@ -29,6 +29,8 @@ module FehDataBuilder
       'At start of turn, at start of enemy phase (except for in Summoner Duels), and after combat' =>
         'start_of_phase_and_after_combat',
       'At start of turn, and at start of enemy phase (except for in Summoner Duels)' => 'start_of_phase',
+      'At start of turn (except for in Pawns of Loki) and at start of enemy phase (except for in Summoner Duels and ' \
+      'Pawns of Loki)' => 'start_of_phase',
       'At start of turn, and after unit acts (if Canto triggers, after Canto)' => 'start_of_turn_and_after_action',
       'At start of turn and after unit acts (if Canto triggers, after Canto)' => 'start_of_turn_and_after_action',
       'At start of turn and after unit acts' => 'start_of_turn_and_after_action',
