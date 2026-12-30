@@ -4,15 +4,6 @@ module FehDataBuilder
   class Units
     # A hero: its record in `SRPG/Person`, read as in `units.json`.
     class Hero
-      # `origins` has the bit of each of its games, `series` is the index of the main one
-      GAMES = [
-        'Fire Emblem Heroes', 'Fire Emblem: Mystery of the Emblem', 'Fire Emblem Echoes: Shadows of Valentia',
-        'Fire Emblem: Genealogy of the Holy War', 'Fire Emblem: Thracia 776', 'Fire Emblem: The Binding Blade',
-        'Fire Emblem: The Blazing Blade', 'Fire Emblem: The Sacred Stones', 'Fire Emblem: Path of Radiance',
-        'Fire Emblem: Radiant Dawn', 'Fire Emblem Awakening', 'Fire Emblem Fates', 'Fire Emblem: Three Houses',
-        'Tokyo Mirage Sessions ♯FE Encore', 'Fire Emblem Engage', 'Fire Emblem Shadows',
-        "Fire Emblem: Fortune's Weave",
-      ].freeze
       ELEMENTS = [nil, 'Fire', 'Water', 'Wind', 'Earth', 'Light', 'Dark', 'Astra', 'Anima'].freeze
       MYTHIC_ELEMENTS = %w[Light Dark Astra Anima].freeze
       # `legendary.kind`, which is 1 for both the legendary and the mythic heroes
@@ -122,10 +113,10 @@ module FehDataBuilder
         special['ae_extra'] ? 2 : 1
       end
 
-      # the main one first
+      # their indexes, the main one first: `origins` has the bit of each game, `series` is the index of the main one
       def games
         indexes = (0...person['origins'].bit_length).select { |index| person['origins'][index] == 1 }
-        indexes.sort_by { |index| [index == person['series'] ? 0 : 1, index] }.map { |index| GAMES.fetch(index) }
+        indexes.sort_by { |index| [index == person['series'] ? 0 : 1, index] }
       end
 
       def image(file, suffix = nil) = "#{IMAGES}/#{person['face_folder']}#{suffix}/#{file}.png"
