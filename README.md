@@ -24,8 +24,8 @@ if set, else `feh-assets-json` next to this repo.
 - `bin/export`: writes `out/skill-effects.min.json` (the effects alone, without repetitions, for a browser) and
   `out/skill-effects.json`, one entry per skill with a description (`effects`, `simplified`,
   `check`). Then `out/maps.json` and `out/enemies.json`.
-- `bin/export_units`: writes `out/units.json`, `out/units-arts.json`, `out/units-stats.json` and
-  `out/units-stats-ranks.json`.
+- `bin/export_units`: writes `out/units.json`, `out/units-arts.json`, `out/units-stats.json`,
+  `out/units-stats-ranks.json` and `out/growth-vectors.json` (which levels raise a stat).
 - `bin/export_skills`: writes `out/skills.json`, `out/skills-descriptions.json`, `out/skills_units.json` and
   `out/constants.json`. It stops at a name of `db/updates.json` which the game does not
   have, and warns about the descriptions which use a keyword without its definition.

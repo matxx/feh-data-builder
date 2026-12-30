@@ -52,6 +52,13 @@ RSpec.describe FehDataBuilder::Skills do
     expect(rows['SID_Hero']).to include('is_prf' => true)
   end
 
+  it 'gives the area of the area-of-effect Specials' do
+    area = { ability_id: 12, skill_params: { 'atk' => 4 } }
+    rows = rows([skill('Area', category: 2, **area), skill('Other', category: 2), skill('Passive', **area)])
+    expect(rows.transform_values { |row| row['area_shape'] })
+      .to eq('SID_Area' => 4, 'SID_Other' => nil, 'SID_Passive' => nil)
+  end
+
   it 'keeps the refines with an effect' do
     skills = [weapon('Sword'), refine('Sword_A', 'Sword', 1), refine('Sword_ATK', 'Sword', 101, sp_cost: 450),
               refine('Sword_神_RES', 'Sword', 1),]

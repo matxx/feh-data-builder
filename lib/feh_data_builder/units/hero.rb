@@ -63,6 +63,12 @@ module FehDataBuilder
                                               'mythic_icon' => (mythic_icon if kind?('mythic')),)
       end
 
+      # what its kind gives, for the simulator of battles
+      def powers
+        { 'duo_skill_id' => (custom_skill if kind?('duo', 'harmonized')),
+          'emblem_skill_id' => (custom_skill if kind?('emblem')), 'ally_boost' => ally_boost, }
+      end
+
       def version = VERSIONS.fetch(tag) { person['version_num'].divmod(100).join('.') }
 
       def portrait = image('Face_FC')
@@ -105,6 +111,12 @@ module FehDataBuilder
       def element = ELEMENTS.fetch(special['element'])
       def mythic_or_legendary = MYTHIC_ELEMENTS.include?(element) ? 'mythic' : 'legendary'
       def sort_keys = { series: person['series'], sort_value: person['sort_value'] }
+
+      # what a legendary or mythic hero gives to its blessed allies, an entwined one to its support partner and itself
+      def ally_boost
+        boost = (special['bonus_effect'] || {}).select { |_, value| value.positive? }
+        boost unless boost.empty?
+      end
 
       # the row of its icon on the sprite sheet of the game: the more extra effects, the higher
       def mythic_icon

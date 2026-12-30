@@ -2,11 +2,12 @@
 # frozen_string_literal: true
 
 # Write out/units.json, out/units-arts.json, out/units-stats.json and out/units-stats-ranks.json (see
-# FehDataBuilder::Units), from a feh-assets-json checkout (see FehDataBuilder::Assets).
+# FehDataBuilder::Units), then out/growth-vectors.json, from a feh-assets-json checkout (see FehDataBuilder::Assets).
 require 'fileutils'
 require_relative '../lib/feh_data_builder'
 
-units = FehDataBuilder::Units.new
+assets = FehDataBuilder::Assets.new
+units = FehDataBuilder::Units.new(assets)
 out = File.expand_path('../out', __dir__)
 FileUtils.mkdir_p(out)
 { 'units' => units.units, 'units-arts' => units.arts, 'units-stats' => units.stats,
@@ -14,3 +15,7 @@ FileUtils.mkdir_p(out)
   File.write(File.join(out, "#{name}.json"), "#{JSON.pretty_generate(rows)}\n")
   puts "#{name}.json: #{rows.size} units"
 end
+
+vectors = assets.growth_vectors
+File.write(File.join(out, 'growth-vectors.json'), "[\n#{vectors.map { |row| "  #{row}" }.join(",\n")}\n]\n")
+puts "growth-vectors.json: #{vectors.size} rows"
