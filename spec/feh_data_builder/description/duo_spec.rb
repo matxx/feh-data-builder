@@ -41,6 +41,13 @@ RSpec.describe FehDataBuilder::Description::Duo do
       one = { 'who' => 'ally', 'highest' => ['hp'], 'only_one' => true, 'within' => 2, 'acted' => true }
       expect(targets(text)).to eq([one.merge('or_unit' => true)] * 2)
     end
+
+    it 'has already acted, even where only the Japanese text says it' do
+      text = 'Grants another action, Atk/Spd/Def/Res+3, and the "unit can move to a space adjacent to any ally ' \
+             'within 2 spaces" status to adjacent ally with the highest HP for 1 turn.'
+      one = { 'who' => 'ally', 'highest' => ['hp'], 'only_one' => true, 'within' => 1, 'acted' => true }
+      expect(targets(text)).to eq([one] * 2)
+    end
   end
 
   it 'reads what it needs to be used' do

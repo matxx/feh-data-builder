@@ -112,9 +112,10 @@ module FehDataBuilder
            one = "#{ONE} #{m[:near]} who have already acted"
            "#{action_and_canto(one)}. Grants #{m[:items]} to #{one} for 1 turn"
          },],
+        # the Japanese text says 行動済みの味方, and so does the game: an ally who has yet to act is never the target
         [/Grants another action, (?<stats>#{STATS}\+\d+), and the (?<status>"[^"]+") status to adjacent ally with the highest HP for 1 turn/o,
          lambda { |m|
-           one = "#{ONE} within 1 spaces of unit"
+           one = "#{ONE} within 1 spaces of unit who have already acted"
            "#{ACTION} #{one}. Grants #{m[:stats]} and #{m[:status]} to #{one} for 1 turn"
          },],
         [/unit, (?<allies>allies #{SAME_TITLES}), and allies with the (?<status>[A-Z][^,.]+?) effect active/o,
