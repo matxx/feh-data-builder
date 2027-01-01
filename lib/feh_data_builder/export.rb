@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 module FehDataBuilder
-  # Build the entries of `skill-effects.json`, one per skill that has a description:
-  # - `id`: the internal id of the skill (`SID_...`);
+  # Build the entries of `skill-effects.json`, one per skill that has a description, then the captain skills:
+  # - `id`: the internal id of the skill (`SID_...`, or `CAPTAIN_...`);
   # - `description`: the in-game text (`USEN/Message/Data`, key `MSID_H_...`);
   # - `effects`: the parsed sentences, with `text` nodes where the text is not understood yet;
   # - `simplified`: the effects rendered as a short bullet list with `{icon}` placeholders;
@@ -12,7 +12,10 @@ module FehDataBuilder
       @assets = assets
     end
 
-    def data
+    def data = skills + CaptainSkills.new(@assets).effects
+
+    # without the captain skills
+    def skills
       messages = @assets.messages
       records = @assets.skills
       by_id = records.to_h { |skill| [skill['id_tag'], skill] }

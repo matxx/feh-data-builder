@@ -285,6 +285,7 @@ module FehDataBuilder
         # the unit itself needs no Savior
         joint = node['savior_status'] ? ', and ' : '+'
         include = node['include'] ? "#{WHO[node['include']]}#{joint}" : ''
+        range = node['range'] && " range #{node['range']}"
         move = node['move'] && "#{Array(node['move']).join('/')} "
         status = node['status'] && " with [#{node['status']}]"
         savior = node['savior_status'] && ' with a Savior skill or [Savior]'
@@ -294,7 +295,7 @@ module FehDataBuilder
         best &&= " with the highest #{best.map { |stat| stat_name(stat) }.join('+')}"
         splash = node['splash'] && " +{foes} ≤#{node['splash']}"
         filter = node['filter'] && " with #{stat_name(node['filter']['stat'])} #{node['filter']['op']} {unit}"
-        "#{include}#{move}#{who}#{best}#{area}#{of}#{splash}#{' on map' if node['map']}#{status}#{savior}#{filter}#{" (#{scope})" if scope}"
+        "#{include}#{move}#{who}#{range}#{best}#{area}#{of}#{splash}#{' on map' if node['map']}#{status}#{savior}#{filter}#{" (#{scope})" if scope}"
       end
     end
   end
