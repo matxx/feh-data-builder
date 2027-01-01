@@ -54,6 +54,10 @@ RSpec.describe FehDataBuilder::Description::Captains do
     expect(target(burden)).to eq('who' => 'foes', 'cardinal' => true, 'of' => 'unit_and_target', 'range' => 2)
   end
 
+  it 'keeps the range of the foes in the simplified text' do
+    expect(FehDataBuilder::Description::Renderer.render(parse(burden))).to include('{foes} range 2 in line')
+  end
+
   it 'reads the limit of uses' do
     expect(sentence(burden)).to include('uses' => 1, 'uses_per' => 'turn')
   end
