@@ -108,7 +108,7 @@ module FehDataBuilder
          "neutralizes all 【Bonus】 effects (excluding stat bonuses) on foes within #{THREE} with ≥ \\k<n> Bonus effects",],
         [/grants the (?:【Bonus】|Bonus) ?effects active on the foe with the most (?:【Bonus】|Bonus) ?effects active \(excluding stat bonuses\) to unit and allies within (?<n>\d) spaces for 1 turn, and neutralizes (?:【Bonus】|Bonus) ?effects active on that foe/,
          'grants the 【Bonus】 effects of the foe with the most Bonus effects to unit and allies within \k<n> spaces of unit for 1 turn, and ' \
-         'neutralizes all 【Bonus】 effects (excluding stat bonuses) on the foe with the most Bonus effects',],
+         'neutralizes all 【Bonus】 effects on the foe with the most Bonus effects',],
         [/inflicts (?:【Penalty】|Penalty) ?effects active on unit on closest foes and any foe within (?<n>\d) spaces of those foes, and neutralizes any (?:【Penalty】|Penalty) ?effects active on unit/,
          'inflicts the 【Penalty】 effects of unit on closest foes and foes within \k<n> spaces of those foes, and neutralizes any 【Penalty】 on unit',],
         [/grants the following effect to unit and target allies \((?<note>if support partner is on player team, targets any support partner within (?<n>\d) spaces of unit; otherwise, [^)]+)\): if #{AT_MAX}, grants Special cooldown count-(?<a>\d); if #{AT_MAX} - 1, grants Special cooldown count-(?<b>\d)/o,
@@ -248,10 +248,13 @@ module FehDataBuilder
          ->(m) { { 'type' => 'heal', 'value' => Values.parse("#{m[:n]}% of unit's #{m[:stat]}"), 'target' => { 'who' => 'unit' } } },],
         [/\Arestores (?<n>[XYZ])% of unit's maximum HP\z/i,
          ->(m) { { 'type' => 'heal', 'value' => Values.parse("#{m[:n]}% of unit's max HP"), 'target' => { 'who' => 'unit' } } },],
+        # the stat bonuses do not count to find this foe, but they go with the statuses (Thief, in game)
+        [/\Aneutralizes all 【Bonus】 effects on (?<target>the foe with the most Bonus effects)\z/i,
+         ->(m) { { 'type' => 'neutralize', 'what' => 'bonus_effects', 'target' => Targets.parse(m[:target]) } },],
         [/\Aneutralizes all 【Bonus】 effects \(excluding stat bonuses\) on (?<target>.+)\z/i,
          ->(m) { { 'type' => 'neutralize', 'what' => 'bonus_effects', 'statuses_only' => true, 'target' => Targets.parse(m[:target]) } },],
         [/\Agrants the 【Bonus】 effects of the foe with the most Bonus effects to (?<target>.+)\z/i,
-         ->(m) { { 'type' => 'copy_bonuses', 'from' => 'foe_with_most', 'target' => Targets.parse(m[:target]) } },],
+         ->(m) { { 'type' => 'copy_bonuses', 'from' => 'foe_with_most', 'with_stats' => true, 'target' => Targets.parse(m[:target]) } },],
         [/\Ainflicts the 【Penalty】 effects of unit on (?<target>.+)\z/i,
          ->(m) { { 'type' => 'copy_penalties', 'from' => 'unit', 'target' => Targets.parse(m[:target]) } },],
         [/\Aunit can move to a space within (?<n>\d) space of an ally with ?(?<status>#{KEYWORD}) ?within (?<ally>\d) spaces of unit\z/io,
