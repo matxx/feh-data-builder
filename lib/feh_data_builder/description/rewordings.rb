@@ -130,6 +130,8 @@ module FehDataBuilder
 
       # --- the effects
       EFFECTS = [
+        # without an area, only the foe which unit fights: 敵の in Japanese, as "on foe" elsewhere
+        [/(?<=\AInflicts |\. Inflicts )(?<stats>#{STATS}-\d+) on foes, (?=[^.]*during combat)/o, '\k<stats> on foe, '],
         [/unit deals (?<x>[XYZ]) damage(?! to)/, 'unit deals +\k<x> damage'],
         [/deals (?<x>[XYZ]) damage \((?<def>\k<x> = )total number of Bonuses and Penalties active on foe and any foe within (?<n>\d) spaces of foe,/,
          'unit deals +\k<x> damage (\k<def>number of Bonus effects and Penalty effects active on target and foes within \k<n> spaces of target,',],

@@ -18,6 +18,12 @@ RSpec.describe FehDataBuilder::Description do
                                                  { 'type' => 'range', 'who' => 'foe', 'range' => 2 },])
   end
 
+  it 'only inflicts stats on the foe in combat when `foes` has no area' do
+    text = 'Inflicts Spd/Def-4 on foes, unit deals +15 damage (excluding area-of-effect Specials), and reduces ' \
+           "damage from foe's first attack by 7 during combat."
+    expect(effects(text).first).to include('type' => 'inflict', 'target' => { 'who' => 'foe' })
+  end
+
   it 'reads a range of turns' do
     text = 'At the start of turns 2 through 5, inflicts Atk/Res-7 on foes in cardinal directions of unit through ' \
            'their next actions.'
