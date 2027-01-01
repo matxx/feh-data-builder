@@ -6,6 +6,7 @@ RSpec.describe FehDataBuilder::Description do
 
   def effects(text) = body(text).flat_map { |node| node['effects'] }
 
+  let(:stolen) { { 'type' => 'copy_bonuses', 'from' => 'foe_with_most', 'with_stats' => true, 'target' => pair } }
   let(:most) { { 'who' => 'foes', 'map' => true, 'most_bonus_effects' => true } }
   let(:pair) { { 'who' => 'allies', 'include' => 'unit', 'within' => 2 } }
   let(:disabled) do
@@ -54,7 +55,7 @@ RSpec.describe FehDataBuilder::Description do
     text = 'At start of turn, grants the 【Bonus】 effects active on the foe with the most 【Bonus】 effects active ' \
            '(excluding stat bonuses) to unit and allies within 2 spaces for 1 turn, and neutralizes 【Bonus】 ' \
            'effects active on that foe.'
-    expect(effects(text)).to match([include('from' => 'foe_with_most', 'with_stats' => true, 'target' => pair),
+    expect(effects(text)).to match([include(stolen),
                                     { 'type' => 'neutralize', 'what' => 'bonus_effects', 'target' => most },])
   end
 
