@@ -7,7 +7,8 @@ module FehDataBuilder
   # - `skills_units.json`: `owners`.
   #
   # They have the skills a hero knows, those a hero can inherit, their refines with an effect, the Sacred Seals (their
-  # id starts with `SSID_`: a seal and a skill can be the same record), and the Duo, Harmonized and Emblem skills.
+  # id starts with `SSID_`: a seal and a skill can be the same record), the Duo, Harmonized and Emblem skills, and the
+  # captain skills (see `CaptainSkills`), which have no owner.
   #
   # `release_date` can be missing, or be a guess (see `Releases`). The `skills-extras.json` of feh-data overrides it.
   class Skills
@@ -23,13 +24,14 @@ module FehDataBuilder
     # sorted by name, the others by id
     def skills
       rows = (exported + seals).map { |skill| row(skill) } + custom_heroes.map { |hero| custom_row(hero) }
+      rows += captain_skills.skills
       rows.sort_by { |row| [SortableName.call(row['name']), row['id']] }
     end
 
     def descriptions
       texts = Descriptions.new(records:, messages: @assets.messages)
       rows = (exported + seals).filter_map { |skill| texts.call(skill) }
-      rows += custom_heroes.map { |hero| texts.custom(custom_id(hero), hero.custom_skill) }
+      rows += captain_skills.descriptions + custom_descriptions(texts)
       rows.sort_by { |row| row['id'] }
     end
 
@@ -74,8 +76,13 @@ module FehDataBuilder
                         .select { |skill| skill.name && !skill.enemy_only? }.map(&:to_seal)
     end
 
+    def captain_skills = @captain_skills ||= CaptainSkills.new(@assets, @updates)
     def custom_heroes = @units.heroes.select { |hero| CUSTOM.include?(hero.kind) }
     def custom_id(hero) = "#{hero.kind.upcase}_#{hero.id}"
+
+    def custom_descriptions(texts)
+      custom_heroes.map { |hero| texts.custom(custom_id(hero), hero.custom_skill) }
+    end
 
     def custom_row(hero)
       { 'id' => custom_id(hero), 'name' => hero.full_name, 'category' => hero.kind, 'is_prf' => true, 'tier' => 1,

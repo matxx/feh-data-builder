@@ -10,6 +10,9 @@ module FehDataBuilder
       @rows = rows.sort_by { |row| row['version'].split('.').map(&:to_i) }
     end
 
+    # the date of a version, nil when it is not listed
+    def date(version) = @rows.find { |row| row['version'] == version }&.fetch('date')
+
     # the date of the first refine (or new weapon) of a hero, by full name (`Name: Title`, as in the game)
     def refine_dates = @refine_dates ||= first_dates('refines')
 

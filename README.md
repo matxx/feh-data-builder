@@ -13,7 +13,9 @@ Builds the JSON files of [feh-data](https://github.com/matxx/feh-data) which onl
 - **the icons of the statuses**: see [statuses.rb](lib/feh_data_builder/statuses.rb), to complete by hand when the game
   has new statuses;
 - **the heroes**, their arts, stats and ranks: see [units.rb](lib/feh_data_builder/units.rb);
-- **their skills**, with the descriptions and the owners: see [skills.rb](lib/feh_data_builder/skills.rb).
+- **their skills**, with the descriptions and the owners: see [skills.rb](lib/feh_data_builder/skills.rb);
+- **the captain skills** of Summoner Duels, in the same files as the other skills (category `captain`): see
+  [captain_skills.rb](lib/feh_data_builder/captain_skills.rb).
 
 What only the websites know (availabilities, ratings, exact release dates...) comes from
 [feh-scraper](https://github.com/matxx/feh-scraper), once a day.

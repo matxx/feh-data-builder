@@ -29,7 +29,8 @@ RSpec.describe FehDataBuilder::Skills do
   def messages = @messages ||= {}
 
   def build(skills, heroes: [], seals: [], updates: [])
-    assets = instance_double(FehDataBuilder::Assets, messages:, skills:, costumes: [], updates: [heroes])
+    assets = instance_double(FehDataBuilder::Assets, messages:, skills:, costumes: [], updates: [heroes],
+                                                     captain_skills: [],)
     allow(assets).to receive(:records).with('Person').and_return(heroes)
     allow(assets).to receive(:records).with('SkillAccessory').and_return(seals.map { |id| { 'id_tag' => "SID_#{id}" } })
     described_class.new(assets, FehDataBuilder::Updates.new(updates))

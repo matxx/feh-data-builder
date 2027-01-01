@@ -38,6 +38,12 @@ module FehDataBuilder
       files("files/assets/Common/SRPG/#{kind}/*.json").map { |file| JSON.parse(File.read(file)) || [] }
     end
 
+    # [[name of the file, record]]: the captain skills, in the order of the game
+    def captain_skills
+      files = files("files/assets/Common/SRPG/#{CaptainSkills::FOLDER}/*.json")
+      files.flat_map { |file| JSON.parse(File.read(file)).map { |record| [File.basename(file, '.json'), record] } }
+    end
+
     # the resplendent costumes
     def costumes = read('files/assets/Common/SubscriptionCostume/*.json')
 

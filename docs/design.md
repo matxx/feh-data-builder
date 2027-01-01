@@ -261,6 +261,7 @@ damage reductions count as those of a Special. A Value with `treated_as` (`if`, 
 | (any area) | `stat_penalties` | foes with a stat penalty |
 | (any area) | `attack_special`, `cooldown_up_to` | foes whose attack can trigger their Special, with a cooldown count ≤ n |
 | (any area) | `alone` | foes who are not adjacent to another foe |
+| `foes` with `of: another_foe` | `within`, `filter` | foes adjacent to another foe |
 | (any area) | `without_target` | foes within n spaces, excluding target |
 | (any area) | `weapons` with `or_effective` | dragon allies and allies that have "effective against dragons" |
 | `nearest_foes` | `of: unit_and_target`, `splash`, `splash_savior_skill` | nearest foes to unit and to target ally, and foes within 2 spaces of them (only those with a Savior skill) |

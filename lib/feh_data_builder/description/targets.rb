@@ -62,6 +62,9 @@ module FehDataBuilder
            { 'who' => 'foes', 'within' => m[:spaces].to_i, 'of' => 'another_foe',
              'filter' => { 'stat' => Vocabulary.stats(m[:stat]).first, 'op' => m[:op] }, }
          },],
+        [/\Afoes adjacent to another foe\z/, ->(_) { { 'who' => 'foes', 'within' => 1, 'of' => 'another_foe' } }],
+        [/\Afoes in cardinal directions of unit and target with Range = (?<range>\d)\z/,
+         ->(m) { { 'who' => 'foes', 'cardinal' => true, 'of' => 'unit_and_target', 'range' => m[:range].to_i } },],
         [/\A(?:(?<include>unit) and )?(?<who>allies|foes)(?: on the map)? with (?:the ?)?(?<status>#{Vocabulary::KEYWORD}) ?(?:effect active(?: on the map)?|effect|active)\z/o,
          ->(m) { { 'who' => m[:who], 'include' => m[:include], 'map' => true, 'status' => Vocabulary.keyword(m[:status]) }.compact },],
         [/\A(?:(?<include>unit) and )?(?<who>allies) on the map with (?:the ?)?(?<a>#{Vocabulary::KEYWORD}) ?or ?(?<b>#{Vocabulary::KEYWORD}) ?effects active\z/o,
