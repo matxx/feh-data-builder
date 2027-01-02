@@ -34,6 +34,24 @@ RSpec.describe FehDataBuilder::Description::NoteLimits do
     expect([survive['uses_per'], dagger.key?('uses')]).to eq(['combat', false])
   end
 
+  it 'does the same inside a skill given to others' do
+    skill = body('Allies within 2 spaces of unit gain: "Unit deals +7 damage during combat. (Once per combat.) ' \
+                 'Grants Atk+6 to unit for 1 turn."').first['skill']
+    expect([skill.first['uses_per'], skill.last['effects'].first['type']]).to eq(%w[combat grant])
+  end
+
+  it 'reads a limit of uses whatever its case' do
+    expect(body('Unit deals +7 damage during combat (Once per Combat).').first['uses_per']).to eq('combat')
+  end
+
+  it 'gives each of three cases its own limit' do
+    variable = body("Unit deals +X damage during combat (if unit's HP ≥ 75%, X = number of allies × 25; max 75; " \
+                    "if unit's HP ≥ 25%, X = number of allies × 15; max 45; " \
+                    'otherwise, X = number of allies × 10; max 25).')
+               .first['variables']['X']
+    expect([variable['max'], *variable['cases'].map { |entry| entry['value']['max'] }]).to eq([nil, 75, 45, 25])
+  end
+
   it 'does not limit the other effects of a sentence when only one of them is' do
     first = body('Grants another action to unit and grants Atk+6 to unit for 1 turn. ' \
                  '(Additional action granted once per turn only.)').first

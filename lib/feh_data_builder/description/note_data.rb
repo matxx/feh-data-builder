@@ -18,8 +18,9 @@ module FehDataBuilder
       # `max 14; if <condition>, value is treated as 14`, `Y = ...; max 3; if <condition>, Y is treated as 3`
       TREATED_AS = /\A(?<case>if .+), (?:then the )?(?:value|[XYZ]) is treated as (?<n>\d+)\z/
       USES = /\b(?<count>once|twice) per (?<per>turn for the entire map|turn for player's whole team|turn on player phase and enemy phase(?: for the entire map)?|combat|turn|map)\b/i
-      # for the whole team, or once in each phase of the turn
-      LONG_LIMITS = {
+      # a longer one is for the whole team, or once in each phase of the turn
+      PERIODS = {
+        'combat' => 'combat', 'turn' => 'turn', 'map' => 'map',
         'turn for the entire map' => 'map_turn', "turn for player's whole team" => 'map_turn',
         'turn on player phase and enemy phase' => 'phase',
         'turn on player phase and enemy phase for the entire map' => 'map_phase',
@@ -94,11 +95,26 @@ module FehDataBuilder
         sentences.each_cons(2) do |previous, sentence|
           next unless previous.is_a?(Hash) && sentence.is_a?(Hash) && !sentence.key?('effects')
 
-          variables = { **sentence.fetch('variables', {}), **previous.fetch('variables', {}) }
-          previous.merge!({ 'except' => sentence['except'] }.compact, previous)
-          previous['variables'] = variables if variables.any?
-          lend_uses(previous['also']&.last || previous, sentence)
+          lend(previous, sentence)
         end
+      end
+
+      def lend(previous, sentence)
+        previous.merge!(sentence.slice('except', 'variables')) do |key, own, lent|
+          key == 'variables' ? { **lent, **own } : own
+        end
+        clause = previous['also']&.last || previous
+        lend_uses(clause, sentence)
+        not_lent(sentence, previous, clause)
+      end
+
+      # the sentence before already has another limit or definition: the note is not read, see `Reminders`
+      def not_lent(sentence, previous, clause)
+        sentence.delete('except') if sentence['except'] != previous['except']
+        sentence['variables']&.select! { |name, definition| previous['variables'][name] == definition }
+        return if !clause['uses'] || clause.slice('uses', 'uses_per') == sentence.slice('uses', 'uses_per')
+
+        %w[uses uses_per].each { |key| sentence.delete(key) }
       end
 
       # `Additional action granted once per turn only` is not about the other effects
@@ -121,13 +137,20 @@ module FehDataBuilder
 
       def read_text(node, text)
         variables(text).each { |name, definition| (node['variables'] ||= {})[name] = definition }
+        node.merge!(uses(text))
+      end
+
+      def uses(text)
         # `includes effects such as the "once per combat" from Armored Floe` is about others
         if (match = USES.match(text.gsub(/"[^"]*"/, '')))
-          node.merge!('uses' => match[:count].casecmp?('once') ? 1 : 2, 'uses_per' => LONG_LIMITS.fetch(match[:per], match[:per]))
+          per = PERIODS.fetch(match[:per].downcase)
+          { 'uses' => match[:count].casecmp?('once') ? 1 : 2, 'uses_per' => per }
         elsif text.match?(NOT_AGAIN)
-          node.merge!('uses' => 1, 'uses_per' => 'three_turns')
+          { 'uses' => 1, 'uses_per' => 'three_turns' }
         elsif text.match?(FIRST_COMBAT)
-          node.merge!('uses' => 1, 'uses_per' => 'turn')
+          { 'uses' => 1, 'uses_per' => 'turn' }
+        else
+          {}
         end
       end
 
@@ -164,10 +187,11 @@ module FehDataBuilder
 
       # `if <condition>, X = ...; max 75; otherwise, X = ...; max 45`: each case has its own
       def limit(definition, limits)
-        others = definition.slice(*limits.keys)
-        return definition.merge!(limits) if others.empty?
-
+        keys = limits.keys
+        others = definition.slice(*keys)
         *previous, last = definition['cases'].map { |entry| entry['value'] }
+        return definition.merge!(limits) if [definition, *previous].none? { |limited| limited.keys.intersect?(keys) }
+
         previous.each { |value| value.merge!(others) { |_, own, _| own } }
         last.merge!(limits)
         others.each_key { |key| definition.delete(key) }

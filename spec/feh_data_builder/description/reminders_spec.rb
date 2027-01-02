@@ -22,7 +22,8 @@ RSpec.describe FehDataBuilder::Description::Reminders do
   end
 
   it 'reads what is set on the node only when it is' do
-    expect([type('once per turn'), type('once per turn', uses: 1)]).to eq(%w[text reminder])
+    expect([type('once per turn'), type('once per turn', uses: 1, uses_per: 'turn'),
+            type('once per turn', uses: 2, uses_per: 'combat'),]).to eq(%w[text reminder text])
   end
 
   it 'compares a limit with the one of the amount' do
@@ -44,6 +45,26 @@ RSpec.describe FehDataBuilder::Description::Reminders do
     notes = ['X = number of allies within 2 spaces × 2; max 6',
              'X = 20% of Spd; if unit initiates combat, max 60%; otherwise, max 40%',]
     expect(notes.map { |note| parsed_type("Unit deals +X damage during combat (#{note}).") }).to all(eq('reminder'))
+  end
+
+  it 'leaves what is not stored because the node already has something else' do
+    notes = ['(twice per combat; once per turn)', '(twice per combat). (Once per turn.)',
+             "(excluding when unit's Savior effect triggers) (excluding when foe's Savior effect triggers)",
+             "(excluding when unit's Savior effect triggers). (Excluding when foe's Savior effect triggers.)",]
+    expect(notes.map { |note| parsed_type("Unit deals +7 damage during combat #{note}") }).to all(eq('text'))
+  end
+
+  it 'compares the conditions, whatever their case' do
+    aoe = { 'type' => 'aoe_special', 'who' => 'unit', 'negated' => true }
+    melee = { 'type' => 'range', 'who' => 'unit', 'range' => 1 }
+    note = "Does not trigger when equipped with an area-of-effect Special; triggers only when unit's Range = 1"
+    expect([aoe, melee, { 'all' => [melee, aoe] }].map { |only_if| type(note, only_if:) }).to eq(%w[text text reminder])
+  end
+
+  it 'leaves a definition which is not read' do
+    note = 'X = number of allies; calculates Y based on number of allies adjacent to unit: 0 allies grants +10'
+    text = "Unit deals +X damage and reduces damage from foe's attacks by Y during combat (#{note})."
+    expect(parsed_type(text)).to eq('text')
   end
 
   it 'leaves the limits of cases which are not set' do

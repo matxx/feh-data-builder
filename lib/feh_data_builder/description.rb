@@ -188,14 +188,16 @@ module FehDataBuilder
       ]
       text = wordings.reduce(text) { |result, wording| wording.normalize(result) }
       text = text.gsub(DISADVANTAGE, '. ').gsub('. if unit has weapon', '. If unit has weapon')
-      unless text.match?(STYLE_FRAME)
-        return Text.sentences(text).flat_map { |part| after_note(part) }.map { |part| sentence(part) }
-      end
+      return sentences(text) unless text.match?(STYLE_FRAME)
 
       before, name, inside, after = text.split(STYLE_FRAME, 3).then { |head, _rest| [head, *rest_frame(text)] }
       before, node = Styles.intro(before.to_s.strip.gsub(/\s*\n\s*/, ' '))
       [*paragraph(before), { 'style' => name, **node, 'body' => paragraph(inside.to_s.strip) },
        *paragraph(after.to_s.strip),]
+    end
+
+    def sentences(text)
+      Text.sentences(text).flat_map { |part| after_note(part) }.map { |part| sentence(part) }
     end
 
     # `... unit survives with 1 HP. (Once per combat.) Effect:【Dagger 7】`: the note is about the sentence before it
@@ -258,7 +260,7 @@ module FehDataBuilder
     def gain(text)
       match = GAIN.match(text)
       { 'gain' => Targets.parse(match[:target].sub(/\A./, &:downcase)),
-        'skill' => Text.sentences(match[:skill]).map { |sentence| sentence(sentence) }, }
+        'skill' => sentences(match[:skill]), }
     end
 
     # the clauses joined in a sentence: `, and also, `, `, and if ...`, `, and when ...`, `; if ...`

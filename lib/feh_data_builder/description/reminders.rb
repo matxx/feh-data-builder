@@ -4,7 +4,8 @@ module FehDataBuilder
   module Description
     # The notes which add nothing to the data: `{ 'type' => 'reminder', 'text' => <as written> }`. Each of their parts is
     # an explanation, a rule which the game applies to every effect of this kind, or something which is already set on the
-    # node (`uses`, `variables`, `max`...): this one is compared with the node. A note with any other part stays a `text`: the engine does not execute its effect.
+    # node (`uses`, `variables`, `max`...): this one is compared with the node. A note with any other part stays a
+    # `text`: the engine does not execute its effect.
     module Reminders
       EXPLANATIONS = /\A(?:#{[
         /also activates if conditions are met due to effects after combat/,
@@ -208,14 +209,14 @@ module FehDataBuilder
       # the parts which are only reminders once what they tell is set on the node
       SET = {
         /\A(?:(?:only |triggers |effect |up to |additional action granted (?:and Isolation inflicted )?)*(?:for player's team )?(?:once|twice) per (?:combat|turn|map)(?: only| on player phase and enemy phase)?(?: for the entire map| for player's whole team)?|(?:(?:this effect|effects that can trigger on turn 2(?: onward)?) )?(?:will )?not (?:trigger )?again for 2 turns after triggering(?: and does not trigger when affected by effects of traps in Aether Raids during Canto)?|only applies to first combat per turn when Style is used by unit)\z/i =>
-          ->(node, _) { node.key?('uses') },
+          ->(node, match) { NoteData.uses(match[0]) == node.slice('uses', 'uses_per') },
         /\A(?:triggers only when unit's Range = 1|does not trigger when equipped with an area-of-effect Special|excludes cavalry with Range = 2)\z/i =>
-          ->(node, _) { node.key?('only_if') },
+          ->(node, match) { only_if?(node['only_if'], Engage.conditions([match[0]])) },
         # the foes which a Special hits; elsewhere, it can change a count
         /\Aincluding target\z/i => ->(node, _) { node['type'] == 'special_hits' },
         NoteData::AS_SPECIAL => ->(node, _) { node['as_special'] },
-        Regexp.union(Savior::EXCLUDING, /\A#{Savior::OTHER_SAVIOR}\z/) => ->(node, _) { node.key?('except') },
-        /\Aexclud(?:es|ing) spaces .+\z/i => ->(node, _) { %w[exclude exclude_vein].any? { |key| NoteLimits.owner(node).key?(key) } },
+        Regexp.union(Savior::EXCLUDING, /\A#{Savior::OTHER_SAVIOR}\z/) => ->(node, match) { node['except'] == Savior.exception(match[0]) },
+        /\Aexclud(?:es|ing) spaces .+\z/i => ->(node, match) { excluded?(NoteLimits.owner(node), Veins.excluded(match[0])) },
         Values::LIMITS => ->(node, match) { limit?(NoteLimits.owner(node), Values.limits(match[0])) },
         NoteData::TREATED_AS => lambda { |node, match|
           treated = { 'if' => NoteData.case_condition(match[:case]), 'value' => match[:n].to_i }
@@ -223,8 +224,9 @@ module FehDataBuilder
         },
       }.freeze
       DEFINITION = /\b[ABXYZ] ?= |\Acalculates [XYZ] based on /i
-      # a definition, and what completes it: see `NoteData.complete`
-      DEFINED = Regexp.union(DEFINITION, Values::LIMITS, NoteData::CASE_LIMIT, NoteData::TREATED_AS, TABLE)
+      # what `NoteData.variables` reads: the definitions and what completes them, or a table which is the whole note
+      DEFINED = Regexp.union(NoteData::VARIABLE, Values::LIMITS, NoteData::CASE_LIMIT, NoteData::TREATED_AS)
+      ROWS = Regexp.union(NoteTable::TABLE, TABLE)
 
       module_function
 
@@ -255,7 +257,8 @@ module FehDataBuilder
         defined = parts.drop(before.size)
         return false if defined.any? && !stored?(node, text)
 
-        [*before, *defined.grep_v(DEFINED)].all? { |part| known?(node, part) }
+        read = [NoteTable::TABLE, Dragonflowers::TABLE].any? { |table| table.match?(text) } ? ROWS : DEFINED
+        [*before, *defined.grep_v(read)].all? { |part| known?(node, part) }
       end
 
       def defines?(part)
@@ -266,6 +269,14 @@ module FehDataBuilder
         return true if EXPLANATIONS.match?(part)
 
         SET.any? { |pattern, check| (match = pattern.match(part)) && check.call(node, match) }
+      end
+
+      def only_if?(stored, conditions)
+        conditions.any? && (conditions - [stored, *(stored || {})['all']]).empty?
+      end
+
+      def excluded?(vein, spaces)
+        spaces.any? && spaces <= vein
       end
 
       # the variables of the note, with their cases and their limits, are those of the node
