@@ -547,9 +547,25 @@ Nodes of a formula, besides numbers:
 
 ## Notes
 
-The parenthesis groups of the text: `highest_only` ("only highest value applied; does not stack"),
-`excluding_aoe`, `excluding_guaranteed`, `max`, `min`, variable definitions. The engine uses the stacking notes:
-`highest_only` effects of the same kind keep the largest value instead of adding.
+The parenthesis groups of the text, as `{ "type": ..., "text": ... }`. The engine reads the `type`, never the `text`,
+which is there for display.
+
+| `type` | meaning |
+|---|---|
+| `excluding_aoe` | the effect does not count for area-of-effect Specials |
+| `excluding_ranged_cavalry` | not on cavalry allies with Range = 2 |
+| `even_if_defeated` | applied even if the HP of the unit reaches 0 |
+| `after_movements` | judged where the units are once the movements after the combat are over |
+| `not_if_defeated_without_special` | not if the unit is defeated without having triggered its Special |
+| `not_while_style_restricted` | not while the Style cannot be used again |
+| `other_canto` | any Canto triggers it, except the one of this Special |
+| `used_without_follow_up` | a limited effect which counts as used even if the foe does not make a follow-up attack |
+| `non_special` | a reduction of a Special which does not count as one of a Special |
+| `no_stack_precombat_damage` | does not add up with the other damage dealt as combat begins |
+| `only_if_can_attack` | only if the unit can attack in the combat |
+| `after_special_combat` | the effect comes after a combat in which the Special triggered |
+| `no_stack`, `excludes_unit`, `sing_or_dance`... | see `NOTES` in `description.rb` and `assists.rb`; without a `text` |
+| `text` | not typed: a limit read elsewhere (`uses`, `variables`, `max`...), an explanation, or something unknown |
 
 ## Engine contract
 
