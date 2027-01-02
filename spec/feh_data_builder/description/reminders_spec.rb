@@ -68,6 +68,17 @@ RSpec.describe FehDataBuilder::Description::Reminders do
     expect(texts.map { |text| parsed_type(text) }).to all(eq('text'))
   end
 
+  it 'finds the limit of an additional action in each clause' do
+    text = 'Grants Atk+6 to unit for 1 turn, and also, grants another action to unit ' \
+           '(Additional action granted once per turn only).'
+    expect(parsed_type(text)).to eq('reminder')
+  end
+
+  it 'leaves a definition with a restriction which is not read' do
+    text = 'Unit deals +X damage during combat (X = number of allies (excluding cavalry allies)).'
+    expect(parsed_type(text)).to eq('text')
+  end
+
   it 'leaves the excluded spaces which are not all read' do
     vein = "Applies【Divine Vein (Stone)】to unit's space and spaces within 2 spaces of unit for 1 turn"
     notes = ['excluding spaces occupied by a foe', 'excluding spaces occupied by a foe or an ally']

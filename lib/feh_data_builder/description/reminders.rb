@@ -275,8 +275,9 @@ module FehDataBuilder
       # of the whole node, or of its additional action only
       def uses?(node, text)
         uses = NoteData.uses(text)
-        nodes = NoteData::ACTION_USES.match?(text) ? [node, *node['effects']] : [node]
-        nodes.any? { |limited| limited.slice('uses', 'uses_per') == uses }
+        clauses = [node, *node['also']]
+        nodes = NoteData::ACTION_USES.match?(text) ? [node, *clauses.flat_map { |clause| clause['effects'] }.compact] : [node]
+        uses.any? && nodes.any? { |limited| limited.slice('uses', 'uses_per') == uses }
       end
 
       def only_if?(stored, conditions)
@@ -291,6 +292,10 @@ module FehDataBuilder
       # the variables of the note, with their cases and their limits, are those of the node
       def stored?(node, text)
         variables = NoteData.variables(text)
+        # see `NoteData.variable_value`
+        values = variables.each_value.flat_map { |definition| definition['cases'] }.map { |entry| entry['value'] }
+        return false if values.any? { |value| value.key?('notes') }
+
         variables.any? && variables.all? { |name, definition| same?(definition, node.dig('variables', name)) }
       end
 

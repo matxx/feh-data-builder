@@ -26,7 +26,7 @@ module FehDataBuilder
         'turn on player phase and enemy phase for the entire map' => 'map_phase',
       }.freeze
       # the turn when it triggers, and the next ones
-      NOT_AGAIN = /\bnot (?:trigger )?again for (?<turns>[23]) turns after triggering\b/
+      NOT_AGAIN = /\bnot (?:trigger )?again for (?<turns>[23]) turns after triggering\b/i
       RESTS = { '2' => 'three_turns', '3' => 'four_turns' }.freeze
       FIRST_COMBAT = /\bonly applies to first combat per turn when Style is used by unit\b/
       # `Additional action granted once per turn only`: not the other effects
@@ -237,16 +237,22 @@ module FehDataBuilder
       end
 
       def variable_case(condition, expr)
-        value = Values.parse(expr)
-        if value['notes']
-          value.merge!(value.delete('notes').grep(Values::LIMITS).map { |group| Values.limits(group) }.reduce({}, :merge))
-        end
+        value = variable_value(expr)
         entry = { 'value' => value }
         condition = condition&.strip&.delete_suffix(',')
         return entry if condition.nil? || condition == 'otherwise'
         return entry.merge('for' => Targets.parse(condition.delete_prefix('for '))) if condition.start_with?('for ')
 
         entry.merge('if' => case_condition(condition))
+      end
+
+      # a group which is not read stays on the amount
+      def variable_value(expr)
+        value = Values.parse(expr)
+        limits, others = Array(value.delete('notes')).partition { |group| group.match?(Values::LIMITS) }
+        value = limits.map { |group| Values.limits(group) }.reduce(value, :merge)
+        others = others.grep_v(Reminders::EXPLANATIONS).map { |group| { 'type' => 'text', 'text' => group } }
+        others.any? ? { **value, 'notes' => others } : value
       end
 
       def case_condition(text)

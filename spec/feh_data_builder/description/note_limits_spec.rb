@@ -44,6 +44,18 @@ RSpec.describe FehDataBuilder::Description::NoteLimits do
     expect(body('Unit deals +7 damage during combat (Once per Combat).').first['uses_per']).to eq('combat')
   end
 
+  it 'reads a limit of turns whatever its case' do
+    clause = body('Unit deals +7 damage during combat (Not again for 3 turns after triggering).').first
+    expect(clause['uses_per']).to eq('four_turns')
+  end
+
+  it 'counts the target when a nested note tells it' do
+    text = 'Unit deals +X damage during combat (X = number of allies within 3 spaces of unit + number of foes within ' \
+           '3 spaces of target (including target); max 16).'
+    formula = body(text).first['variables']['X']['cases'].first['value']['formula']
+    expect(formula['sum'].last['count']['include']).to eq('target')
+  end
+
   it 'gives each of three cases its own limit' do
     variable = body("Unit deals +X damage during combat (if unit's HP ≥ 75%, X = number of allies × 25; max 75; " \
                     "if unit's HP ≥ 25%, X = number of allies × 15; max 45; " \
