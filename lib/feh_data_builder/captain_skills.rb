@@ -10,6 +10,7 @@ module FehDataBuilder
     NAME = 'MID_REALTIME_PVP_SKILL_'
     DESCRIPTION = 'MID_REALTIME_PVP_SKILL_H_'
     # a file of an update, ex: `v1100b_winter`. The first skills come from `211201_embla`, without version.
+    # Its version is only a guess: until 9.0, the first file of a book had the skills of its next versions too.
     VERSION = /\Av(?<major>\d{2})(?<minor>\d{2})[a-z]_/
 
     def initialize(assets = Assets.new, updates = Updates.new)
@@ -19,9 +20,12 @@ module FehDataBuilder
 
     # those of `skills.json`
     def skills
+      unknown = @updates.captain_skills.keys - named.map { |_, record| name(record) }
+      Updates.unknown(unknown.join(', ')) if unknown.any?
+
       named.map do |file, record|
         { 'id' => id(record), 'name' => name(record), 'category' => CATEGORY, 'icon_id' => record['icon_id'],
-          'tier' => 1, **release(file), }
+          'tier' => 1, **release(name(record), file), }
       end
     end
 
@@ -52,7 +56,11 @@ module FehDataBuilder
     def name(record) = @assets.messages["#{NAME}#{record['id_tag']}"]
     def text(record) = @assets.messages.fetch("#{DESCRIPTION}#{record['id_tag']}")
 
-    def release(file)
+    # from the updates, else guessed from the file
+    def release(name, file)
+      update = @updates.captain_skills[name]
+      return { 'release_date' => update['date'], 'version' => update['version'] } if update
+
       match = VERSION.match(file)
       return {} unless match
 

@@ -21,6 +21,13 @@ RSpec.describe UpdateNotes do
     expect(described_class.units_after(lines, 0)).to eq(['Lilina: Delightful Noble'])
   end
 
+  it 'reads the new captain skills, not their effects nor the updated ones' do
+    lines = ['○ New Captain Skills have been added.', '', '・ ⟦ICON:Flash of Steel⟧Flash of Steel', '',
+             '・⟦SKILL⟧Rallying Cry', '', 'At start of turns 2-5, grants Atk+6.', '・ Not a skill',
+             '○ Captain Skills are being updated.', '・ ⟦ICON:Erosion⟧Erosion',]
+    expect(described_class.captain_skills(lines)).to eq(['Flash of Steel', 'Rallying Cry'])
+  end
+
   it 'reads each version once' do
     expect(described_class.versions(['6.', '6.2', '7.0', '7.0']).tally.values.uniq).to eq([1])
   end
