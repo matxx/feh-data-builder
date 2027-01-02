@@ -51,6 +51,23 @@ RSpec.describe FehDataBuilder::Description::Reminders do
     expect(parsed_type("Unit deals damage = 20% of unit's Spd during combat (#{note}).")).to eq('text')
   end
 
+  it 'compares the limit of a case with the definition it completes' do
+    note = 'X = 20% of Spd; if unit initiates combat, max 60%; otherwise, max 40%'
+    other = { 'cases' => [{ 'value' => { 'max' => 60 } }, { 'value' => { 'max' => 40 } }] }
+    read = ->(text) { FehDataBuilder::Description::NoteData.variables(text) }
+    nodes = [read.call(note), read.call(note.sub('if unit', 'if foe')), { 'Y' => other, 'Z' => other }]
+    expect(nodes.map { |variables| type(note, variables:) }).to eq(%w[reminder text text])
+  end
+
+  it 'does not read the limits of cases without a definition' do
+    other = { 'X' => { 'cases' => [], 'max' => 60 }, 'Y' => { 'cases' => [], 'max' => 40 } }
+    expect(type("if foe's Range = 2, max 60; otherwise, max 40", variables: other)).to eq('text')
+  end
+
+  it 'keeps as text an example followed by something else, which can be a limit' do
+    expect([type('example: 5 Atk'), type('example: 5 Atk; once per turn')]).to eq(%w[reminder text])
+  end
+
   it 'leaves the notes which have another type' do
     note = { 'type' => 'excluding_aoe', 'text' => 'excluding area-of-effect Specials' }
     expect(described_class.call('notes' => [note])['notes']).to eq([note])

@@ -216,16 +216,15 @@ module FehDataBuilder
         NoteData::AS_SPECIAL => ->(node, _) { node['as_special'] },
         Regexp.union(Savior::EXCLUDING, /\A#{Savior::OTHER_SAVIOR}\z/) => ->(node, _) { node.key?('except') },
         /\Aexclud(?:es|ing) spaces .+\z/i => ->(node, _) { %w[exclude exclude_vein].any? { |key| NoteLimits.owner(node).key?(key) } },
-        Values::LIMITS => ->(node, match) { set?(node, Values.limits(match[0])) || dodge?(node, Values.limits(match[0])) },
-        NoteData::CASE_LIMIT => ->(node, match) { set?(node, Values.limits(match[:limit])) },
+        Values::LIMITS => ->(node, match) { limit?(NoteLimits.owner(node), Values.limits(match[0])) },
         NoteData::TREATED_AS => lambda { |node, match|
-          set?(node, 'expr' => match[:n]) ||
-            NoteLimits.amounts(NoteLimits.owner(node)).any? { |amount| amount.dig('treated_as', 'value') == match[:n].to_i }
+          treated = { 'if' => NoteData.case_condition(match[:case]), 'value' => match[:n].to_i }
+          NoteLimits.amounts(NoteLimits.owner(node)).any? { |amount| amount['treated_as'] == treated }
         },
-        /\b(?<name>[ABXYZ]) ?= |\Acalculates (?<table>[XYZ]) based on /i =>
-          ->(node, match) { node['variables']&.key?(match[:name] || match[:table]) },
-        TABLE => ->(node, _) { node.key?('variables') },
       }.freeze
+      DEFINITION = /\b[ABXYZ] ?= |\Acalculates [XYZ] based on /i
+      # a definition, and what completes it: see `NoteData.complete`
+      DEFINED = Regexp.union(DEFINITION, Values::LIMITS, NoteData::CASE_LIMIT, NoteData::TREATED_AS, TABLE)
 
       module_function
 
@@ -247,29 +246,51 @@ module FehDataBuilder
         text = note.is_a?(String) ? note : (note['text'] if note['type'] == 'text')
         return note unless text
 
-        known = NoteTypes.parts(text).all? { |part, _separator| reminder?(node, part.delete_suffix('.')) }
-        { 'type' => known ? 'reminder' : 'text', 'text' => text }
+        parts = NoteTypes.parts(text).map { |part, _separator| part.delete_suffix('.') }
+        { 'type' => reminder?(node, text, parts) ? 'reminder' : 'text', 'text' => text }
       end
 
-      def reminder?(node, part)
+      def reminder?(node, text, parts)
+        before = parts.take_while { |part| !defines?(part) }
+        defined = parts.drop(before.size)
+        return false if defined.any? && !stored?(node, text)
+
+        [*before, *defined.grep_v(DEFINED)].all? { |part| known?(node, part) }
+      end
+
+      def defines?(part)
+        DEFINITION.match?(part) || (TABLE.match?(part) && !EXPLANATIONS.match?(part))
+      end
+
+      def known?(node, part)
         return true if EXPLANATIONS.match?(part)
 
         SET.any? { |pattern, check| (match = pattern.match(part)) && check.call(node, match) }
       end
 
-      # `difference between stats × 4 (max 40%)`: always so, for the reductions of this kind
-      def dodge?(node, limits)
-        dodge = NoteLimits.owner(node)
-        dodge['type'] == 'dodge' && dodge['multiplier'].is_a?(Integer) && limits == { 'max' => dodge['multiplier'] * 10 }
+      # the variables of the note, with their cases and their limits, are those of the node
+      def stored?(node, text)
+        variables = NoteData.variables(text)
+        variables.any? && variables.all? { |name, definition| same?(definition, node.dig('variables', name)) }
       end
 
-      # `{ 'max' => 15 }`: in the definition of a variable, or on the amounts of the effect which owns the note
-      def set?(node, data)
-        found = false
-        NoteData.each_node([*node['variables']&.values, *NoteLimits.amounts(NoteLimits.owner(node))]) do |value|
-          found ||= value.is_a?(Hash) && data <= value
-        end
-        found
+      # `Partners` has replaced `certain target ally`, which is not understood alone
+      def same?(read, stored)
+        return true if read == stored
+        return read['who'] == 'text' || same_items?(read.sort, stored.sort) if [read, stored].all?(Hash)
+
+        [read, stored].all?(Array) && same_items?(read, stored)
+      end
+
+      def same_items?(read, stored)
+        read.size == stored.size && read.zip(stored).all? { |pair| same?(*pair) }
+      end
+
+      # `difference between stats × 4 (max 40%)`: always so, for the reductions of type `dodge`
+      def limit?(effect, limits)
+        return true if NoteLimits.amounts(effect).any? { |amount| limits <= amount }
+
+        effect['type'] == 'dodge' && effect['multiplier'].is_a?(Integer) && limits == { 'max' => effect['multiplier'] * 10 }
       end
     end
   end
