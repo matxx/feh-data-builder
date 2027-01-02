@@ -1,13 +1,13 @@
 ---
 name: update-refines-and-remixes
-description: Update db/updates.json (weapon refines, new character-specific weapons and remixed skills of each FEH version, with the units concerned) from the "What's in Store for the X.Y.0 Update" notifications, on the official site for the recent versions or on the Fandom wiki. Use when asked to add/check the refines or remixes of a version (e.g. "do 11.1"), or after a new version update.
+description: Update db/updates.json (weapon refines, new character-specific weapons and remixed skills of each FEH version, with the units concerned, and new captain skills) from the "What's in Store for the X.Y.0 Update" notifications, on the official site for the recent versions or on the Fandom wiki. Use when asked to add/check the refines, remixes or captain skills of a version (e.g. "do 11.1"), or after a new version update.
 ---
 
-# Refines & remixes of the version updates
+# Refines, remixes & captain skills of the version updates
 
 Each version update ("What's in Store for the X.Y.0 Update") lists the weapons that got a refine, the new
 character-specific weapons and the skills added to Legendary/Mythic/Emblem Heroes (remixes), with the Heroes
-concerned. They are kept in `db/updates.json`, one entry per version, sorted by version:
+concerned, and the new captain skills of Summoner Duels. They are kept in `db/updates.json`, one entry per version, sorted by version:
 
 ```json
 {
@@ -32,12 +32,15 @@ concerned. They are kept in `db/updates.json`, one entry per version, sorted by 
 - `inheritables`: only in 2.0, `[{ "skill": "Recover+", "new": true }, { "skill": "Ridersbane+" }]`, without unit. The
   inheritable skills added by the update (`"new": true`: the evolutions like "Slaying Edge+" and the staff skills like
   "Recover+"), and the inheritable weapons that only got refines. The next versions do not list them.
+- `captain_skills`: the names of the captain skills of Summoner Duels added by the update ("A new Captain Skill has been
+  added"), e.g. `["Tenderhearted"]`. The files of the game can have them several versions before their release. The ones
+  of 6.0 to 6.2, not listed by the notifications of the updates, are in `CAPTAIN_SKILLS` (in `extract.rb`).
 - Exceptions: skills added to a unit that the extraction does not find (announced in an unusual format) are listed
   in `EXCEPTIONS` (in `extract.rb`), merged into the remixes of their version. Only add one confirmed by the user or by a source, never
   deduce it from the game data (e.g. the skill slots of a unit do not tell when a skill was added):
   - 5.8: Mirror Stance 3 for Fjorm: Princess of Ice (in the 5.8 notification, but in a completely different format
     from the remixes, not parsed; her remix in 5.2 only added Ice Mirror II and Atk/Def Unity)
-- The keys of the empty lists are left out. Versions without refine nor remix are kept with only `version` and
+- The keys of the empty lists are left out. Versions without any of them are kept with only `version` and
   `date` (1.0 to 1.8 for example): the versions of the exported units & skills are deduced from these dates.
 
 `version` is `major.minor` (`"10.6"`, never `"10.6.0"`), `date` the date of the notification (`YYYY-MM-DD`),
@@ -52,7 +55,7 @@ feh-assets-json must be cloned next to this repo (or set `FEH_ASSETS_JSON`), up 
    notification on the official site if it still has it (10.0 and later), else on the wiki, prints what it found,
    and replaces the entries of those versions (the other versions are kept).
 2. Read the `WARNING` lines and fix the files by hand:
-   - `unknown unit`/`unknown skill`: the name is not in the English messages of feh-assets-json. Usually a typo on the page (fix the wiki page if possible), or a name the
+   - `unknown unit`/`unknown skill`/`unknown captain skill`: the name is not in the English messages of feh-assets-json. Usually a typo on the page (fix the wiki page if possible), or a name the
      wiki writes differently everywhere: add it to `NAME_FIXES` (in `extract.rb`), e.g. "Dark Spikes Τ" (Greek
      capital tau, U+03A4, on the wiki) for "Dark Spikes T" (Latin T in the game), then rerun
      the version: the entry already written still has the old name, and `bin/export_skills` refuses the unknown ones.
@@ -78,6 +81,9 @@ feh-assets-json must be cloned next to this repo (or set `FEH_ASSETS_JSON`), up 
     skill:" (2.2 to 2.6), "Weapon (from Name: Title)" (2.1). 2.0 only lists the weapons (`* Weapon`): the owners
     of each character-specific weapon come from the Person files of feh-assets-json (Heroes released before the
     version, `version_num`).
+  - captain skills: `○ A new Captain Skill has been added.` (or `New Captain Skills have been added`), then
+    `・ {{NewsIcon|Tenderhearted.png}}[[Tenderhearted]]`, same on the official site. "Captain Skills are being updated"
+    (6.5) is about the existing ones: skipped
   - remixes: `[[File:Hero banner …|link=Name: Title]]` before the skills of each Hero, skills as
     `{{NewsIcon|Atk Def Unity.png}}[[Atk Def Unity|Atk/Def Unity]]`, brand new ones as
     `[[File:News icon new skill.png|20px]]{{NewsIcon|Atrocity II.png}}[[Atrocity|Atrocity II]]` (5.5:

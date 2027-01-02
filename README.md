@@ -37,5 +37,5 @@ if set, else `feh-assets-json` next to this repo.
 - `bin/coverage [count] [prefix]`: sentences and skills fully understood, then the most frequent unknown parts.
 - `bundle exec rspec`, `bundle exec rubocop`.
 
-`db/updates.json` has the date, the refines and the remixes of each version, which the files of the game do not tell. The
-Claude skill `.claude/skills/update-refines-and-remixes` adds a version. feh-scraper reads this file too.
+`db/updates.json` has the date, the refines, the remixes and the new captain skills of each version, which the files of the game
+do not tell. The Claude skill `.claude/skills/update-refines-and-remixes` adds a version. feh-scraper reads this file too.

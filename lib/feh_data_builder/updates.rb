@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 module FehDataBuilder
-  # The date, refines and remixes of each version, from `db/updates.json`: the files of the game do not tell them.
-  #   { version, date, refines: [{ unit, weapon, new }], remixes: [{ unit, skills }], inheritables: [{ skill, new }] }
+  # The date, refines, remixes and new captain skills of each version, from `db/updates.json`: the files of the game
+  # do not tell them.
+  #   { version, date, refines: [{ unit, weapon, new }], remixes: [{ unit, skills }], inheritables: [{ skill, new }],
+  #     captain_skills: [name] }
   class Updates
     FILE = File.expand_path('../../db/updates.json', __dir__)
 
@@ -30,6 +32,9 @@ module FehDataBuilder
 
     # [[update, { unit, weapon, new } or { skill, new }]]: the refined skills, and the new ones (`new`)
     def skills = items('refines') + items('inheritables')
+
+    # { name of a captain skill => its update }
+    def captain_skills = @captain_skills ||= items('captain_skills').to_h(&:reverse)
 
     # a misspelled name would be ignored, and its dates would be wrong
     def self.unknown(name) = raise(ArgumentError, "unknown name in the updates: #{name}")

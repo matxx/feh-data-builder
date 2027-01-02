@@ -11,6 +11,7 @@
 # - remixes: the skills (not weapons) added to the Legendary/Mythic/Emblem Heroes of the remixes: all the skills
 #   listed for them, not only the brand new ones (flagged as new on the page), plus the EXCEPTIONS
 # - inheritables: [{ skill, new }], the inheritable skills added (with `new: true`) or refined by the update (2.0 only)
+# - captain_skills: the names of the captain skills of Summoner Duels added by the update, plus the CAPTAIN_SKILLS
 # The keys of the empty lists are left out.
 # The entries of the other versions are kept, sorted by version.
 # With --dry-run, prints the entries without writing the file.
@@ -56,6 +57,16 @@ module UpdateNotes
     # (Fjorm's remix, in 5.2, only added Ice Mirror II and Atk/Def Unity)
     '5.8' => [{ unit: 'Fjorm: Princess of Ice', skills: ['Mirror Stance 3'] }],
   }.freeze
+
+  # the first captain skills, that the notifications of the updates do not list: the ones of the first season of each
+  # version, in the "This Week's Coliseum" notifications (Dec 14, 2021, Jan 11, 2022 & Feb 8, 2022)
+  CAPTAIN_SKILLS = {
+    '6.0' => ['Earth Rendering', 'Adroit Captain', 'Secret Maneuver'],
+    '6.1' => ['Quick Draw', 'Eminence', 'Erosion'],
+    '6.2' => ['Turmoil', 'Effulgence'],
+  }.freeze
+  # (not "Captain Skills are being updated", in 6.5)
+  CAPTAIN_SKILLS_HEADER = /\A○ (?:A )?New Captain Skills? (?:has|have|is|are) (?:been|being) added/i
 
   # names written differently on the wiki than in the game (the wiki uses them everywhere, the pages keep them)
   NAME_FIXES = {
@@ -279,6 +290,14 @@ module UpdateNotes
     added.map { |skill| { skill:, new: true } } + (refined - added).map { |skill| { skill: } }
   end
 
+  # names of the captain skills: the "・ Name" lines after the header, before their effects
+  def captain_skills(lines)
+    lines.each_index.select { |i| lines[i].match?(CAPTAIN_SKILLS_HEADER) }.flat_map do |i|
+      lines[(i + 1)..].reject { |line| clean(line).empty? }.take_while { |line| line.start_with?('・') }
+                      .map { |line| clean(line).delete_prefix('・').strip }
+    end.uniq
+  end
+
   # lines of each table, from the line after the given header (and its separator) to the end of the table
   def table_lines(lines, header)
     lines.each_index.select { |i| lines[i].match?(header) }.map do |i|
@@ -306,6 +325,12 @@ module UpdateNotes
   # names of the skills
   def known_skills
     @known_skills ||= messages.filter_map { |key, name| name if key.start_with?('MSID_') }.to_set
+  end
+
+  # names of the captain skills (and their descriptions)
+  def known_captain_skills
+    @known_captain_skills ||=
+      messages.filter_map { |key, name| name if key.start_with?('MID_REALTIME_PVP_SKILL_') }.to_set
   end
 
   # full names of the heroes ("Name: Title")
@@ -395,7 +420,8 @@ module UpdateNotes
     remixes = added.map { |unit, skills| { unit:, skills: skills.uniq } }
 
     # the keys of the empty lists are left out
-    entry = { version:, date:, refines:, remixes:, inheritables: inheritables(lines) }
+    entry = { version:, date:, refines:, remixes:, inheritables: inheritables(lines),
+              captain_skills: CAPTAIN_SKILLS.fetch(version, []) | captain_skills(lines), }
     entry = entry.reject { |_, v| v.is_a?(Array) && v.empty? }
     { entry:, unparsed: found[:unparsed] }
   end
@@ -409,6 +435,9 @@ module UpdateNotes
     names += entry.fetch(:inheritables, []).map { |e| e[:skill] }
     names.uniq.each do |name|
       puts "  WARNING unknown skill \"#{name}\": check the page" unless known_skills.include?(name)
+    end
+    (entry.fetch(:captain_skills, []) - known_captain_skills.to_a).each do |name|
+      puts "  WARNING unknown captain skill \"#{name}\": check the page"
     end
     unparsed.each { |h| puts "  WARNING no \"Hero who can learn\" line in \"#{h}\": check by hand" }
   end
@@ -433,6 +462,7 @@ module UpdateNotes
       entry.fetch(:refines, []).each { |e| puts "  #{e[:new] ? 'NEW   ' : 'REFINE'} #{e[:unit]} | #{e[:weapon]}" }
       entry.fetch(:remixes, []).each { |e| puts "  REMIX  #{e[:unit]} | #{e[:skills].join(', ')}" }
       entry.fetch(:inheritables, []).each { |e| puts "  #{e[:new] ? 'NEW   ' : 'REFINE'} (inheritable) #{e[:skill]}" }
+      entry.fetch(:captain_skills, []).each { |name| puts "  NEW    (captain) #{name}" }
       check(entry, found[:unparsed])
       entry
     end

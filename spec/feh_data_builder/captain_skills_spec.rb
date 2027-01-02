@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
 RSpec.describe FehDataBuilder::CaptainSkills do
-  subject(:builder) { described_class.new(assets, FehDataBuilder::Updates.new([{ 'version' => '8.0', 'date' => '2023-12-06' }])) }
+  subject(:builder) { described_class.new(assets, FehDataBuilder::Updates.new(updates)) }
 
+  let(:updates) { [{ 'version' => '8.0', 'date' => '2023-12-06' }] }
   let(:assets) { instance_double(FehDataBuilder::Assets, captain_skills:, messages:) }
   let(:captain_skills) do
     [['211201_embla', record('無し', 0)], ['211201_embla', record('叱咤激励', 11)], ['v0800a_kakusei', record('堅塞固塁', 20)]]
@@ -23,6 +24,16 @@ RSpec.describe FehDataBuilder::CaptainSkills do
        { 'id' => 'CAPTAIN_堅塞固塁', 'name' => 'Impregnable', 'category' => 'captain', 'icon_id' => 20, 'tier' => 1,
          'release_date' => '2023-12-06', 'version' => '8.0', },],
     )
+  end
+
+  it 'prefers the version which lists the skill to the one of its file' do
+    updates << { 'version' => '8.4', 'date' => '2024-04-04', 'captain_skills' => ['Impregnable'] }
+    expect(builder.skills.last).to include('release_date' => '2024-04-04', 'version' => '8.4')
+  end
+
+  it 'refuses an unknown name' do
+    updates << { 'version' => '8.4', 'date' => '2024-04-04', 'captain_skills' => ['Impregnabel'] }
+    expect { builder.skills }.to raise_error(ArgumentError, /Impregnabel/)
   end
 
   it 'keeps the text of the game in the descriptions' do
