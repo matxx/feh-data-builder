@@ -19,7 +19,8 @@ RSpec.describe FehDataBuilder::Description::FirstAttack do
   it 'is both strikes for all the reductions of a text which says it once' do
     text = "#{reduction} #{both}.\n\nIf unit initiates combat, reduces damage from foe's first attack by 40% " \
            'during combat.'
-    expect(reductions(text)).to all(include('strikes' => 'first', 'both_strikes' => true))
+    both_strikes = { 'strikes' => 'first', 'both_strikes' => true }
+    expect(reductions(text)).to match([include('value' => 7, **both_strikes), include('percent' => 40, **both_strikes)])
   end
 
   it 'does not change the reductions of the other attacks' do
