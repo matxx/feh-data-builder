@@ -48,6 +48,7 @@ module FehDataBuilder
         lend_to_all(parsed['body'])
         parsed['body'].each { |paragraph| lend_to_next(paragraph) }
         GreatTalent.call(parsed)
+        FirstAttack.call(parsed)
         Partners.call(parsed)
         parsed
       end
