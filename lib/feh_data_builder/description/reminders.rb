@@ -39,7 +39,6 @@ module FehDataBuilder
         /excluding certain foes, such as Røkkr/,
         /effects do not stack even if ally conditions overlap/,
         /for staff Assist skills, stat value is determined after Assist skill is used/,
-        /(?:once|twice) per combat, excluding area-of-effect Specials/,
         /resets at end of combat/,
         /excluding guaranteed or prevented follow-ups/,
         /calculates each stat independently/,
@@ -162,7 +161,6 @@ module FehDataBuilder
         /(?:(?:if the "calculates damage from staff like other weapons" effect is (?:neutralized|not active), )?damage from staff is calculated after combat damage is added)/,
         /even if foe initiates combat/,
         /(?:for )?example[,:]\s.*/,
-        /Remaining damage is then reduced further by \d+/,
         /excluding damage dealt to Røkkr/,
         /calculates each stat bonus independently at start of combat/,
         /if unit's stat is highest, unit's stat will decrease/,
@@ -208,15 +206,18 @@ module FehDataBuilder
       TABLE = /\A(?:(?:(?:and )?\w+ (?:or (?:more|fewer) )?times? grants \+\d+(?:, max)?(?:, |\z))+|.+ grants \+\d+)\z/i
       # the parts which are only reminders once what they tell is set on the node
       SET = {
-        /\A(?:(?:only |triggers |effect |up to |additional action granted (?:and Isolation inflicted )?)*(?:for player's team )?(?:once|twice) per (?:combat|turn|map)(?: only| on player phase and enemy phase)?(?: for the entire map| for player's whole team)?|(?:(?:this effect|effects that can trigger on turn 2(?: onward)?) )?(?:will )?not (?:trigger )?again for 2 turns after triggering(?: and does not trigger when affected by effects of traps in Aether Raids during Canto)?|only applies to first combat per turn when Style is used by unit)\z/i =>
-          ->(node, match) { NoteData.uses(match[0]) == node.slice('uses', 'uses_per') },
+        /\A(?:(?:only |triggers |effect |up to |additional action granted (?:and Isolation inflicted )?)*(?:for player's team )?(?:once|twice) per (?:combat|turn|map)(?: only| on player phase and enemy phase)?(?: for the entire map| for player's whole team)?|(?:(?:this effect|effects that can trigger on turn 2(?: onward)?) )?(?:will )?not (?:trigger )?again for [23] turns after triggering(?: and does not trigger when affected by effects of traps in Aether Raids during Canto)?|only applies to first combat per turn when Style is used by unit)\z/i =>
+          ->(node, match) { uses?(node, match[0]) },
         /\A(?:triggers only when unit's Range = 1|does not trigger when equipped with an area-of-effect Special|excludes cavalry with Range = 2)\z/i =>
           ->(node, match) { only_if?(node['only_if'], Engage.conditions([match[0]])) },
         # the foes which a Special hits; elsewhere, it can change a count
         /\Aincluding target\z/i => ->(node, _) { node['type'] == 'special_hits' },
-        NoteData::AS_SPECIAL => ->(node, _) { node['as_special'] },
+        /\ARemaining damage is then reduced further by (?<n>\d+)\z/ => lambda { |node, match|
+          Array(node['effects']).any? { |effect| effect.slice('type', 'value') == { 'type' => 'special_twice', 'value' => match[:n].to_i } }
+        },
+        /\A#{NoteData::AS_SPECIAL}\z/ => ->(node, _) { node['as_special'] },
         Regexp.union(Savior::EXCLUDING, /\A#{Savior::OTHER_SAVIOR}\z/) => ->(node, match) { node['except'] == Savior.exception(match[0]) },
-        /\Aexclud(?:es|ing) spaces .+\z/i => ->(node, match) { excluded?(NoteLimits.owner(node), Veins.excluded(match[0])) },
+        /\Aexclud(?:es|ing) spaces .+\z/i => ->(node, match) { excluded?(NoteLimits.owner(node), match[0]) },
         Values::LIMITS => ->(node, match) { limit?(NoteLimits.owner(node), Values.limits(match[0])) },
         NoteData::TREATED_AS => lambda { |node, match|
           treated = { 'if' => NoteData.case_condition(match[:case]), 'value' => match[:n].to_i }
@@ -271,12 +272,20 @@ module FehDataBuilder
         SET.any? { |pattern, check| (match = pattern.match(part)) && check.call(node, match) }
       end
 
+      # of the whole node, or of its additional action only
+      def uses?(node, text)
+        uses = NoteData.uses(text)
+        nodes = NoteData::ACTION_USES.match?(text) ? [node, *node['effects']] : [node]
+        nodes.any? { |limited| limited.slice('uses', 'uses_per') == uses }
+      end
+
       def only_if?(stored, conditions)
         conditions.any? && (conditions - [stored, *(stored || {})['all']]).empty?
       end
 
-      def excluded?(vein, spaces)
-        spaces.any? && spaces <= vein
+      def excluded?(vein, text)
+        spaces = Veins.excluded(text)
+        spaces.any? && spaces <= vein && Veins.excluded_rest(text, vein['area']).empty?
       end
 
       # the variables of the note, with their cases and their limits, are those of the node

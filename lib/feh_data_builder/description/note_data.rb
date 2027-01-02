@@ -25,9 +25,15 @@ module FehDataBuilder
         'turn on player phase and enemy phase' => 'phase',
         'turn on player phase and enemy phase for the entire map' => 'map_phase',
       }.freeze
-      # the turn when it triggers, and the next two
-      NOT_AGAIN = /\bnot (?:trigger )?again for 2 turns after triggering\b/
+      # the turn when it triggers, and the next ones
+      NOT_AGAIN = /\bnot (?:trigger )?again for (?<turns>[23]) turns after triggering\b/
+      RESTS = { '2' => 'three_turns', '3' => 'four_turns' }.freeze
       FIRST_COMBAT = /\bonly applies to first combat per turn when Style is used by unit\b/
+      # `Additional action granted once per turn only`: not the other effects
+      ACTION_USES = /\badditional action granted(?<isolation> and Isolation inflicted)? once per turn\b/i
+      # the limits which a note of its own gives to the sentence before; the last ones are about its only clause
+      WHOLE = %w[only_if as_special].freeze
+      LIMITS = ['uses', 'uses_per', 'except', *WHOLE].freeze
       AS_SPECIAL = /\bcounts as if damage reduction is from a Special\b/
       # `Y = ...; if <condition>, max 60%; otherwise, max 40%`
       CASE_LIMIT = /\A(?:(?<case>if .+)|otherwise), (?<limit>max \d+%?)\z/
@@ -90,49 +96,75 @@ module FehDataBuilder
         !sentence['variables'] && sentence['effects'].to_s.match?(/"[XYZ]"/)
       end
 
-      # `Grants Atk+X to unit. (X = ...)`: a sentence made of a note is about the one before it
+      # `Grants Atk+X to unit. (X = ...)`: a sentence made of a note is about the last one which is not
       def lend_to_previous(sentences)
-        sentences.each_cons(2) do |previous, sentence|
-          next unless previous.is_a?(Hash) && sentence.is_a?(Hash) && !sentence.key?('effects')
-
-          lend(previous, sentence)
+        before = []
+        sentences.grep(Hash).each do |sentence|
+          lend(before, sentence) unless sentence.key?('effects')
+          before << sentence unless note_only?(sentence)
         end
       end
 
-      def lend(previous, sentence)
-        previous.merge!(sentence.slice('except', 'variables')) do |key, own, lent|
+      def note_only?(sentence)
+        sentence.key?('notes') && (sentence.keys - ['notes', 'variables', *LIMITS]).empty?
+      end
+
+      def lend(before, sentence)
+        previous = before.last || {}
+        previous.merge!(sentence.slice('except', 'variables', *(WHOLE unless previous['also']))) do |key, own, lent|
           key == 'variables' ? { **lent, **own } : own
         end
         clause = previous['also']&.last || previous
         lend_uses(clause, sentence)
-        not_lent(sentence, previous, clause)
+        not_lent(sentence, previous, clause, limited_actions(before, sentence)) if note_only?(sentence)
       end
 
-      # the sentence before already has another limit or definition: the note is not read, see `Reminders`
-      def not_lent(sentence, previous, clause)
-        sentence.delete('except') if sentence['except'] != previous['except']
+      # what the sentence before did not take, or has with another value: the note is not read, see `Reminders`
+      def not_lent(sentence, previous, clause, actions)
+        ['except', *WHOLE].each { |key| sentence.delete(key) if sentence[key] != previous[key] }
         sentence['variables']&.select! { |name, definition| previous['variables'][name] == definition }
-        return if !clause['uses'] || clause.slice('uses', 'uses_per') == sentence.slice('uses', 'uses_per')
+        return if actions || clause.slice('uses', 'uses_per') == sentence.slice('uses', 'uses_per')
 
         %w[uses uses_per].each { |key| sentence.delete(key) }
       end
 
-      # `Additional action granted once per turn only` is not about the other effects
+      OF_SENTENCE = /(?:\A|; |\. )(?:(?:once|twice) per |effects that can trigger on turn 2 onward will not )/i
+
       def lend_uses(clause, sentence)
-        return unless clause['effects']
-        return if Array(sentence['notes']).none? { |note| note['text']&.match?(/(?:\A|; |\. )(?:once|twice) per /i) }
+        return unless clause['effects'] || clause['rule']
+        return unless sentence['notes'] && texts(sentence).any?(OF_SENTENCE)
 
         clause.merge!(sentence.slice('uses', 'uses_per')) { |_, own, _| own }
       end
 
+      # the limit is on these effects, not on the others of the sentences; nil without any
+      def limited_actions(sentences, note)
+        match = texts(note).filter_map { |text| ACTION_USES.match(text) }.first
+        return unless match
+
+        clauses = sentences.flat_map { |sentence| [sentence, *sentence['also']] }
+        found = clauses.flat_map { |clause| Array(clause['effects']) }.select { |effect| limited_action?(effect, match) }
+        found.each { |effect| effect.merge!('uses' => 1, 'uses_per' => 'turn') } if found.any?
+      end
+
+      def texts(node)
+        node['notes'].filter_map { |note| note.is_a?(String) ? note : note['text'] }
+      end
+
+      def limited_action?(effect, match)
+        effect['type'] == 'another_action' ||
+          (match[:isolation] && Array(effect['items']).any? { |item| item['status'] == 'Isolation' })
+      end
+
       def read(node)
-        texts = node['notes'].filter_map { |note| note.is_a?(String) ? note : note['text'] }
+        texts = texts(node)
         NoteLimits.call(node, texts)
         Veins.exclude(node, texts)
         Savior.except(node, texts)
         Engage.only(node, texts)
         node['as_special'] = true if texts.any? { |text| text.match?(AS_SPECIAL) }
         texts.each { |text| read_text(node, text) }
+        %w[uses uses_per].each { |key| node.delete(key) } if limited_actions([node], node)
       end
 
       def read_text(node, text)
@@ -145,8 +177,8 @@ module FehDataBuilder
         if (match = USES.match(text.gsub(/"[^"]*"/, '')))
           per = PERIODS.fetch(match[:per].downcase)
           { 'uses' => match[:count].casecmp?('once') ? 1 : 2, 'uses_per' => per }
-        elsif text.match?(NOT_AGAIN)
-          { 'uses' => 1, 'uses_per' => 'three_turns' }
+        elsif (match = NOT_AGAIN.match(text))
+          { 'uses' => 1, 'uses_per' => RESTS.fetch(match[:turns]) }
         elsif text.match?(FIRST_COMBAT)
           { 'uses' => 1, 'uses_per' => 'turn' }
         else

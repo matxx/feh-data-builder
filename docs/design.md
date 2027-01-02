@@ -454,11 +454,13 @@ Types only found there: `impassable`, `allies_can_enter`, `ally_hit_first`, `bec
 An item of `grant` or `inflict` can be an effect without a name (`grants "foe cannot make a follow-up attack"`):
 `{ "type": "effect", "effect": <its text>, "body": [<clause>, ...] }`, a status with its own definition.
 
+An effect can have its own `uses`: `additional action granted once per turn only` is not about the other ones.
+
 In a clause `for` a group, `unit_or_ally` and `ally` are the member of the group, and a condition with `who: "owner"` is
 about the unit which has the skill.
 
 `uses` and `uses_per` tell how often a clause works: `combat`, `turn`, `map` (for the whole team), `three_turns` (not
-again for 2 turns after triggering), `phase` (once in the player phase, once in the enemy phase), `map_turn` (once per
+again for 2 turns after triggering), `four_turns` (not again for 3 turns), `phase` (once in the player phase, once in the enemy phase), `map_turn` (once per
 turn for the whole team) or `map_phase` (once in the player phase, once in the enemy phase, for the whole team).
 
 The turns of phrase of only one or two skills are in `description/uniques.rb`: it rewrites them like those of the others.

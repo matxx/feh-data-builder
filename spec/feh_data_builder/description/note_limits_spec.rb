@@ -55,6 +55,24 @@ RSpec.describe FehDataBuilder::Description::NoteLimits do
   it 'does not limit the other effects of a sentence when only one of them is' do
     first = body('Grants another action to unit and grants Atk+6 to unit for 1 turn. ' \
                  '(Additional action granted once per turn only.)').first
-    expect(first).not_to have_key('uses')
+    expect([first, *first['effects']].map { |node| node['uses_per'] }).to eq([nil, 'turn', nil])
+  end
+
+  it 'keeps the limit which comes before the rule of Sing and Dance' do
+    limit = 'Effects that can trigger on turn 2 onward will not trigger again for 3 turns after triggering'
+    clauses = body('Grants another action to target ally. If used on turn 2 onward, grants another action to unit. ' \
+                   "(#{limit}. Cannot target an ally with Sing or Dance. This skill treated as Sing or Dance.)")
+    expect(clauses[0..1].map { |clause| clause['uses_per'] }).to eq([nil, 'four_turns'])
+  end
+
+  it 'gives the exception of the second of two notes to the sentence, not to the first note' do
+    exception = "(excluding when unit's Savior effect triggers)"
+    clause = body("Unit deals +7 damage during combat. (rounded down.) #{exception}.").first
+    expect(clause['except']).to eq('type' => 'savior', 'who' => 'unit')
+  end
+
+  it 'gives a condition of its own to the sentence before' do
+    clause = body("Unit deals +7 damage during combat. (triggers only when unit's Range = 1).").first
+    expect(clause['only_if']).to eq('type' => 'range', 'who' => 'unit', 'range' => 1)
   end
 end

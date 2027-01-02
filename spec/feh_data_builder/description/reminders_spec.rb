@@ -61,6 +61,19 @@ RSpec.describe FehDataBuilder::Description::Reminders do
     expect([aoe, melee, { 'all' => [melee, aoe] }].map { |only_if| type(note, only_if:) }).to eq(%w[text text reminder])
   end
 
+  it 'leaves a part which is only read in part' do
+    notes = ['Remaining damage is then reduced further by 7',
+             'counts as if damage reduction is from a Special and does not trigger if unit is adjacent to an ally',]
+    texts = notes.map { |note| "Reduces damage from foe's attacks by 40% during combat (#{note})." }
+    expect(texts.map { |text| parsed_type(text) }).to all(eq('text'))
+  end
+
+  it 'leaves the excluded spaces which are not all read' do
+    vein = "Applies【Divine Vein (Stone)】to unit's space and spaces within 2 spaces of unit for 1 turn"
+    notes = ['excluding spaces occupied by a foe', 'excluding spaces occupied by a foe or an ally']
+    expect(notes.map { |note| parsed_type("#{vein} (#{note}).") }).to eq(%w[reminder text])
+  end
+
   it 'leaves a definition which is not read' do
     note = 'X = number of allies; calculates Y based on number of allies adjacent to unit: 0 allies grants +10'
     text = "Unit deals +X damage and reduces damage from foe's attacks by Y during combat (#{note})."
