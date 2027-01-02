@@ -165,7 +165,7 @@ module FehDataBuilder
         'body' => segments[:body].map { |paragraph| paragraph(paragraph) },
         'glossary' => segments[:glossary].to_h { |term, text| [term, definition(term, text)] },
       }
-      NoteTypes.call(Cadenza.call(NoteData.call(Those.call(Typing.call(Scopes.call(parsed))))))
+      Reminders.call(NoteTypes.call(Cadenza.call(NoteData.call(Those.call(Typing.call(Scopes.call(parsed)))))))
     end
 
     def definition(term, text)
