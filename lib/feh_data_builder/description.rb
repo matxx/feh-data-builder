@@ -188,12 +188,21 @@ module FehDataBuilder
       ]
       text = wordings.reduce(text) { |result, wording| wording.normalize(result) }
       text = text.gsub(DISADVANTAGE, '. ').gsub('. if unit has weapon', '. If unit has weapon')
-      return Text.sentences(text).map { |sentence| sentence(sentence) } unless text.match?(STYLE_FRAME)
+      unless text.match?(STYLE_FRAME)
+        return Text.sentences(text).flat_map { |part| after_note(part) }.map { |part| sentence(part) }
+      end
 
       before, name, inside, after = text.split(STYLE_FRAME, 3).then { |head, _rest| [head, *rest_frame(text)] }
       before, node = Styles.intro(before.to_s.strip.gsub(/\s*\n\s*/, ' '))
       [*paragraph(before), { 'style' => name, **node, 'body' => paragraph(inside.to_s.strip) },
        *paragraph(after.to_s.strip),]
+    end
+
+    # `... unit survives with 1 HP. (Once per combat.) Effect:【Dagger 7】`: the note is about the sentence before it
+    def after_note(text)
+      close = Text.closing_paren(text) if text.start_with?('(')
+      rest = close ? text[(close + 1)..].strip.delete_prefix('.').strip : ''
+      rest.empty? ? [text] : [text[0..close], *after_note(rest)]
     end
 
     def rest_frame(text)
@@ -212,10 +221,6 @@ module FehDataBuilder
       return style if style
 
       return { 'rule' => 'text', 'text' => body } if body.match?(RULE) && !RULES.key?(body)
-      if body.start_with?('(') && (close = Text.closing_paren(body))
-        return { 'notes' => [note(body[1...close])], **sentence(body[(close + 1)..].strip) }
-      end
-
       return gain(body) if body.match?(GAIN)
 
       known = Duo.sentence(body)

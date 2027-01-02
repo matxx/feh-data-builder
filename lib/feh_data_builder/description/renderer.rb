@@ -224,6 +224,7 @@ module FehDataBuilder
 
       def signed(amount)
         return format('%+d', amount) if amount.is_a?(Integer)
+        return "+#{value(amount)}" if amount.is_a?(Hash)
 
         amount.to_s.start_with?('-') ? amount.to_s : "+#{amount}"
       end

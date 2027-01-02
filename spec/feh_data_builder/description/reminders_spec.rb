@@ -11,24 +11,44 @@ RSpec.describe FehDataBuilder::Description::Reminders do
   end
 
   it 'reads the notes of any case, with or without a full stop' do
-    expect(type('Once per turn. Does not stack.')).to eq('reminder')
+    expect(type('Does not stack. Rounded down.')).to eq('reminder')
   end
 
   it 'leaves a note with a part which is not understood' do
-    expect(type('rounded down; except on a Tuesday')).to eq('text')
+    notes = ['rounded down; except on a Tuesday',
+             'this effect has priority over other similar effects; does not trigger if unit is adjacent to an ally',
+             'Using this skill has no effect on Special cooldown charge. Grants another action to unit',]
+    expect(notes.map { |note| type(note) }).to all(eq('text'))
   end
 
-  it 'reads a limit only when it is set on the amount' do
-    limited = { 'value' => { 'max' => 15 } }
-    also = [{ 'effects' => [limited] }]
-    nodes = [{ effects: [{}, limited] }, { effects: [limited, {}] }, { effects: [{}], also: }]
-    expect(nodes.map { |node| type('max 15', **node) }).to eq(%w[reminder text reminder])
+  it 'reads what is set on the node only when it is' do
+    expect([type('once per turn'), type('once per turn', uses: 1)]).to eq(%w[text reminder])
   end
+
+  it 'compares a limit with the one of the amount' do
+    expect([{}, { value: { 'max' => 5 } }, { percent: { 'max' => 60 } }].map { |node| type('max 60%', **node) })
+      .to eq(%w[text text reminder])
+  end
+
+  it 'reads the limit of a sentence on its last effect' do
+    limited = { 'value' => { 'max' => 15 } }
+    also = [{ 'effects' => [{}] }]
+    nodes = [{ effects: [{}, limited] }, { effects: [limited, {}] }, { effects: [limited], also: }]
+    expect(nodes.map { |node| type('max 15', **node) }).to eq(%w[reminder text text])
+  end
+
+  # [the last type of note, for a whole description]
+  def parsed_type(text) = FehDataBuilder::Description.parse(text).to_s.scan(/"type" => "(text|reminder)"/).last&.first
 
   it 'reads the definition of a variable with its limits and its cases' do
-    notes = ['X = number of allies × 2; max 6',
-             'X = 20% of Spd; if foe has a shield, max 60%; otherwise, max 40%',]
-    expect(notes.map { |note| type(note) }).to all(eq('reminder'))
+    notes = ['X = number of allies within 2 spaces × 2; max 6',
+             'X = 20% of Spd; if unit initiates combat, max 60%; otherwise, max 40%',]
+    expect(notes.map { |note| parsed_type("Unit deals +X damage during combat (#{note}).") }).to all(eq('reminder'))
+  end
+
+  it 'leaves the limits of cases which are not set' do
+    note = "if foe's Range = 2, max 60; otherwise, max 40"
+    expect(parsed_type("Unit deals damage = 20% of unit's Spd during combat (#{note}).")).to eq('text')
   end
 
   it 'leaves the notes which have another type' do

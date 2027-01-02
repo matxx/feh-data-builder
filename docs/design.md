@@ -565,7 +565,7 @@ which is there for display.
 | `only_if_can_attack` | only if the unit can attack in the combat |
 | `after_special_combat` | the effect comes after a combat in which the Special triggered |
 | `no_stack`, `excludes_unit`, `sing_or_dance`... | see `NOTES` in `description.rb` and `assists.rb`; without a `text` |
-| `reminder` | nothing to do: each part is an explanation, a rule which the game applies to every effect of this kind, or already set on the node (`uses`, `variables`, `max`...); see `reminders.rb` |
+| `reminder` | nothing to do: each part is an explanation, a rule which the game applies to every effect of this kind, or already set on the node (`uses`, `variables`, `max`...), which is checked; see `reminders.rb` |
 | `text` | not understood: the engine does not execute the effect |
 
 A sentence which only explains is `{ "rule": "reminder", "text": ... }`, and `{ "rule": "text", ... }` if it is not
