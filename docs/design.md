@@ -563,7 +563,7 @@ which is there for display.
 | `non_special` | a reduction of a Special which does not count as one of a Special |
 | `no_stack_precombat_damage` | does not add up with the other damage dealt as combat begins |
 | `only_if_can_attack` | only if the unit can attack in the combat |
-| `after_special_combat` | the Special triggers after the combat in which it is ready |
+| `after_special_combat` | the effect comes after a combat in which the Special triggered |
 | `no_stack`, `excludes_unit`, `sing_or_dance`... | see `NOTES` in `description.rb` and `assists.rb`; without a `text` |
 | `text` | not typed: a limit read elsewhere (`uses`, `variables`, `max`...), an explanation, or something unknown |
 

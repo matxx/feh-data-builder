@@ -23,6 +23,19 @@ RSpec.describe FehDataBuilder::Description::NoteTypes do
               { 'type' => 'excluding_aoe', 'text' => 'excluding area-of-effect Specials' },])
   end
 
+  it 'reads a note which starts a sentence' do
+    types = notes('Max 5. This effect does not trigger if unit has not triggered Special and unit is defeated ' \
+                  'during combat. Activates only when unit can attack in combat.').map { |note| note['type'] }
+    expect(types).to eq(%w[text not_if_defeated_without_special only_if_can_attack])
+  end
+
+  it 'leaves what is quoted or between brackets to what it is about' do
+    ['X = number of allies with "reduces damage by 30%; excluding area-of-effect Specials; once per combat"; max 15',
+     'X = 5 (rounded down; excluding area-of-effect Specials; once per combat); max 15',].each do |other|
+      expect(notes(other)).to eq([text(other)])
+    end
+  end
+
   it 'leaves the other notes as they are' do
     other = 'excluding Røkkr area-of-effect Specials; max 5.'
     expect(notes(other)).to eq([text(other)])
