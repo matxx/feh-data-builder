@@ -44,6 +44,8 @@ module FehDataBuilder
         # `number of Bonus effects active on foe + 10 (max 14; excluding stat bonuses)`
         groups = groups.flat_map { |group| group.match?(LIMITED_EXCLUSION) ? group.split('; ') : [group] }
         expr = "#{expr}, #{groups.delete(groups.grep(EXCLUSION).first)}" if groups.any?(EXCLUSION)
+        # `number of foes within 3 spaces of target (including target)`
+        expr = "#{expr}, including target" if groups.delete('including target')
         [expr.delete_suffix(','), groups]
       end
 
