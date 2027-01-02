@@ -57,7 +57,7 @@ module FehDataBuilder
       # --- the effects
       EFFECTS = [
         [/grants (?<stats>#{STATS}\+\d+) and (?<charge>#{CHARGE} per unit's attack)(?: to unit)? during combat/o, 'grants \k<stats> to unit and grants \k<charge> during combat'],
-        [/grants #{ALL_STATS}\+X to unit during combat \(X = current penalty on each of those stats × 2, \+ (?<n>\d); example:[^)]*\), and the following effects will occur based on unit's HP at start of combat:\s+if unit's HP ≥ (?<a>\d+)%, (?<follow>unit makes a guaranteed follow-up attack); if unit's HP ≥ (?<b>\d+)%, (?<deals>deals \+\d+ damage) during combat as well \(except when dealing damage with area-of-effect Specials\)/o,
+        [/grants #{ALL_STATS}\+X to unit during combat \(X = current penalty on each of those stats × 2, \+ (?<n>\d); example:[^)]*\), and the following effects will occur based on unit's HP at start of combat:\s+if unit's HP ≥ (?<a>\d+)%, (?<follow>unit makes a guaranteed follow-up attack); if unit's HP ≥ (?<b>\d+)%, (?<deals>deals \+\d+ damage) during combat as well \(excluding area-of-effect Specials\)/o,
          "grants #{ALL_STATS}+\\k<n> to unit and grants bonus to unit's #{ALL_STATS} = current penalty on each of those stats × 2 during combat. " \
          "At start of combat, if unit's HP ≥ \\k<a>%, \\k<follow>. " \
          "At start of combat, if unit's HP ≥ \\k<b>%, \\k<deals> during combat (excluding area-of-effect Specials)",],

@@ -29,6 +29,25 @@ RSpec.describe FehDataBuilder::Description::Phrasings do
       .to eq('product' => [{ 'sum' => [{ 'strikes' => 'unit' }, 1] }, 5])
   end
 
+  [
+    'area-of effect Specials', 'area of-effect Specials', 'area- of-effect Specials',
+  ].each do |spelling|
+    it "reads #{spelling} as area-of-effect Specials" do
+      expect(sentences("Unit deals +5 damage during combat (excluding #{spelling})."))
+        .to eq(sentences('Unit deals +5 damage during combat (excluding area-of-effect Specials).'))
+    end
+  end
+
+  [
+    'excludes area-of-effect Specials', 'except when dealing damage with area-of-effect Specials',
+    'excluding when dealing damage with an area-of-effect Special',
+  ].each do |note|
+    it "writes the note (#{note}) in the usual way" do
+      expect(sentences("Unit deals +5 damage during combat (#{note})."))
+        .to eq(sentences('Unit deals +5 damage during combat (excluding area-of-effect Specials).'))
+    end
+  end
+
   it 'reads a second use of the damage reductions of a Special' do
     text = 'Any "reduces damage by X%" effect that can be triggered only once per combat by unit\'s equipped Special ' \
            'skill can be triggered up to twice per combat.'
