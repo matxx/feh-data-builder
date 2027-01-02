@@ -318,7 +318,7 @@ Each effect has a `type`, its fields and an optional `who` (default: the clause 
 | `triangle_color` | `who`, `color`, `of`, `against`: unit of the color `of` counts as `color` in the weapon triangle against a foe which counts as `against`, not for the other effects |
 | `minimum_damage` | `foe_hp_minus`, `on` (`first`, `all`): before reductions, an attack deals at least foe's HP minus this |
 | `pierce_damage_reduction` | `percent` (a number or a Value): this part of the foe's non-Special reductions is ignored |
-| `damage_reduction` | `percent` or `value`, `from` (display); `strikes` (`all`, `first`, `second_of_first`, `follow_up`, `second_onward`, `next`, `adjacent`, `none`), `special` (only the foe's Specials), `aoe` (also area-of-effect Specials); without `strikes`, not understood; `consecutive`: the percentage for the attacks foe makes without a counterattack in between |
+| `damage_reduction` | `percent` or `value`, `from` (display); `strikes` (`all`, `first`, `second_of_first`, `follow_up`, `second_onward`, `next`, `adjacent`, `none`), `special` (only the foe's Specials), `aoe` (also area-of-effect Specials); without `strikes`, not understood; `both_strikes` with `first`: the text says that the first attack of "attacks twice" means its two strikes, otherwise only the first one; `consecutive`: the percentage for the attacks foe makes without a counterattack in between |
 | `true_damage` / `fixed_damage` | `value` |
 | `precombat_damage` | `value`, `who` |
 | `heal` | `value`, `when` |
